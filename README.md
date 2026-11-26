@@ -80,6 +80,7 @@ Abre **http://localhost:3000**. Para jugar en clase, los demás entran con la IP
 - **Servidor**: Node.js + Express + Socket.IO (`server/`).
 - **Cliente**: Three.js + Vite (`client/`). Sala de juegos con tele de tubo, nevera, radio, sofá, diana, gato, pato de goma y balón, todo interactivo.
 - **Personajes**: 50 personajes de plastilina **esculpidos por código** (`client/src/personajes/`). Cada uno se modela con volúmenes que se funden (campo de distancias + *surface nets*), con cuencas y surcos excavados, relieve de huellas, arrugas y mechones, y sombras horneadas. Sale una sola malla con esqueleto (SkinnedMesh), que se hornea en *Web Workers* y se guarda en IndexedDB para que la segunda vez cargue al instante.
+- **Personajes 2D** (`client/src/plastilina2d/`): 12 animales y criaturas originales dibujados en SVG con aspecto de plastilina (degradados, filtro de relieve y bordes blandos). Tienen 5 expresiones (neutral, feliz, sospecha, miedo y victoria), respiración, parpadeo, tambaleo tipo *ragdoll* al moverlos o lanzarlos y la reacción de «¡PILLADO!». Página de prueba: `/personajes.html`.
 - **Animaciones**: procedurales (respirar, parpadear, mirar, celebrar, asustarse, llorar y 8 emotes).
 - **Pruebas**: `npm test` (reglas, partida completa entre bots, seguridad de la vista y validación de entradas).
 
