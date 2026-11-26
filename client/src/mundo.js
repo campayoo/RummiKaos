@@ -4,6 +4,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { arcilla } from './personajes/materiales.js';
 import { crearTaberna, asiento, MESA } from './escena/taberna.js';
 import { Fichas3D } from './escena/fichas3d.js';
 import { crearPersonaje } from './personajes/fabrica.js';
@@ -32,19 +34,23 @@ export class Mundo {
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.2;
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 0.95;
     contenedor.appendChild(this.renderer.domElement);
     this.canvas = this.renderer.domElement;
 
     this.taberna = crearTaberna(this.calidad);
     this.scene = this.taberna.scene;
-    this.camera = new THREE.PerspectiveCamera(esMovil ? 72 : 64, innerWidth / innerHeight, 0.05, 40);
+    // Reflejos suaves de "estudio" para que la plastilina y los brillos se vean vivos
+    const pmrem = new THREE.PMREMGenerator(this.renderer);
+    this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    this.scene.environmentIntensity = 0.3;
+    this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 40);
     this.fichas = new Fichas3D(this.scene);
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.5, 0.6, 0.85);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.5, 0.92);
     this.bloom.enabled = this.calidad.bloom;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -52,12 +58,13 @@ export class Mundo {
     this.personajes = new Map(); // jugadorId -> { grupo, anim, cabeza, k }
     this.miId = null;
     this.n = 4;
-    this.yaw = 0; this.pitch = -0.28; this.lean = 0; this.leanSuave = 0;
+    this.yaw = 0; this.pitch = -0.36; this.lean = 0; this.leanSuave = 0;
     this.vistaArriba = 0; this.quiereArriba = false;
     this.modo = 'menu'; // menu | partida
     this.seleccion = new Set();
     this.alClicar = () => {};
     this.alGolpear = () => {};
+    this.alCargar = () => {};
     this.reloj = new THREE.Clock();
     this.rayo = new THREE.Raycaster();
     this.fps = []; this.ajustado = false;
@@ -71,7 +78,7 @@ export class Mundo {
 
   redimensionar() {
     this.camera.aspect = innerWidth / innerHeight;
-    this.camera.fov = innerWidth < innerHeight ? 85 : (esMovil ? 72 : 64);
+    this.camera.fov = innerWidth < innerHeight ? 80 : 60;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(innerWidth, innerHeight);
     this.composer.setSize(innerWidth, innerHeight);
@@ -131,26 +138,34 @@ export class Mundo {
     if (t === 'dado') this.taberna.tirarDado(o);
     if (t === 'gato') this.taberna.saltarGato();
     if (t === 'diana') this.taberna.dardo();
+    if (['pato', 'cuco', 'alce', 'gramola', 'tele'].includes(t)) this.taberna.accion(t);
     this.alClicar('objeto', t);
   }
 
   // ---------- Personajes ----------
   sentar(id, clave, k, n, { esYo = false } = {}) {
     const def = CATALOGO[clave] || CATALOGO.bigoton;
-    const p = crearPersonaje(def);
+    const p = crearPersonaje(def, { resolucion: this.nivel === 'baja' ? 0.014 : this.nivel === 'media' ? 0.011 : 0.0095 });
+    // hasta que la plastilina sale del horno, el personaje no se ve (ni sus ojos flotando)
+    p.grupo.visible = false;
+    p.listo.then(() => { p.grupo.visible = !esYo; this.alCargar(); }).catch((e) => console.error('Horno:', e));
     const a = asiento(k, n);
     p.grupo.position.copy(a.pos);
     p.grupo.rotation.y = a.rotY;
     p.grupo.traverse((m) => { m.userData.jugador = id; });
-    // silla
+    // silla de madera con cojín de color
     const silla = new THREE.Group();
-    const mat = new THREE.MeshStandardMaterial({ color: '#5a3420', roughness: 0.8 });
-    const asientoM = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.06, 0.45), mat); asientoM.position.y = 0.44;
-    const resp = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.75, 0.06), mat); resp.position.set(0, 0.82, -0.25);
-    [asientoM, resp].forEach((m) => { m.castShadow = true; m.receiveShadow = true; silla.add(m); });
+    const mat = new THREE.MeshStandardMaterial({ color: '#a8602f', roughness: 0.6 });
+    const asientoM = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.06, 28), mat); asientoM.position.y = 0.44;
+    const cojin = new THREE.Mesh(new THREE.SphereGeometry(0.24, 24, 12), arcilla(['#e8524a', '#3fb6a8', '#ffc93c', '#7c4dbe'][k % 4])); cojin.scale.y = 0.18; cojin.position.y = 0.48;
+    const resp = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.035, 10, 24, Math.PI), mat); resp.position.set(0, 0.62, -0.22); resp.rotation.x = -0.15;
+    const barrote = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.2, 8), mat); barrote.position.set(0, 0.55, -0.24);
+    silla.add(asientoM, cojin, resp, barrote);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, z]) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.44, 8), mat); p.position.set(x * 0.17, 0.22, z * 0.17); silla.add(p); });
+    silla.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } });
     silla.position.copy(a.pos); silla.rotation.y = a.rotY;
     this.scene.add(silla, p.grupo);
-    p.grupo.visible = !esYo; // a ti no te ves (primera persona)
+
     const anim = new Animador(p, { fase: k * 1.7, sudaSiempre: !!def.sudaSiempre });
     this.personajes.set(id, { ...p, anim, k, silla, esYo, nombre: def.nombre });
   }
@@ -163,7 +178,11 @@ export class Mundo {
   demoMenu() {
     this.modo = 'menu';
     this.limpiarPersonajes();
-    ['bigoton', 'sapo', 'paloma', 'rata'].forEach((c, k) => this.sentar('demo' + k, c, k, 4));
+    // cuatro clientes al azar en el menú (cada vez que entras, otros)
+    const todos = Object.keys(CATALOGO);
+    const elegidos = [];
+    while (elegidos.length < 4) { const c = todos[Math.floor(Math.random() * todos.length)]; if (!elegidos.includes(c)) elegidos.push(c); }
+    elegidos.forEach((c, k) => this.sentar('demo' + k, c, k, 4));
   }
 
   // Sala/partida: sienta a los jugadores en el mismo orden que el servidor
@@ -200,6 +219,11 @@ export class Mundo {
     }
   }
 
+  // Efectos de los eventos sorpresa
+  temblor(seg = 1.2) { this.temblando = seg; }
+  apagon(ms) { this.taberna.ponerLuz(0.06); this.renderer.toneMappingExposure = 0.4; this.scene.environmentIntensity = 0.05; clearTimeout(this.tApagon); this.tApagon = setTimeout(() => { this.taberna.ponerLuz(1); this.renderer.toneMappingExposure = 0.95; this.scene.environmentIntensity = 0.3; }, ms); }
+  fiesta(ms) { this.taberna.fiesta(ms); for (const p of this.personajes.values()) p.anim.emote('bailar'); }
+
   inclinar(d) { this.lean = this.lean === d ? 0 : d; return this.lean; }
   alternarVista() { this.quiereArriba = !this.quiereArriba; return this.quiereArriba; }
 
@@ -215,20 +239,26 @@ export class Mundo {
     this.vistaArriba += ((this.quiereArriba ? 1 : 0) - this.vistaArriba) * 0.08;
     if (this.modo === 'menu') {
       const a = t * 0.08;
-      this.camera.position.set(Math.sin(a) * 2.6, 1.7, Math.cos(a) * 2.6);
-      this.camera.lookAt(0, 0.95, 0);
+      this.camera.position.set(Math.sin(a) * 3.9, 2.5, Math.cos(a) * 3.9);
+      this.camera.lookAt(0, 0.85, 0);
     } else {
       const s = this.miAsiento;
       const th = s.rotY + this.yaw;
       const derecha = new THREE.Vector3(-Math.cos(s.rotY), 0, Math.sin(s.rotY));
-      const ojos = s.pos.clone().multiplyScalar(0.94).add(new THREE.Vector3(0, 1.28 - Math.abs(this.leanSuave) * 0.05, 0)).addScaledVector(derecha, this.leanSuave * 0.38);
+      const ojos = s.pos.clone().multiplyScalar(1.0).add(new THREE.Vector3(0, 1.34 - Math.abs(this.leanSuave) * 0.05, 0)).addScaledVector(derecha, this.leanSuave * 0.42);
       const dir = new THREE.Vector3(Math.sin(th) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(th) * Math.cos(this.pitch));
       const mira = ojos.clone().add(dir);
-      const arriba = new THREE.Vector3(0, 2.55, 0).addScaledVector(s.pos.clone().normalize(), 0.25);
+      const arriba = new THREE.Vector3(0, 3.0, 0).addScaledVector(s.pos.clone().normalize(), 0.3);
       this.camera.position.lerpVectors(ojos, arriba, this.vistaArriba);
       this.camera.lookAt(mira.lerp(new THREE.Vector3(0, MESA.alto, 0), this.vistaArriba));
       this.camera.rotateZ(-this.leanSuave * 0.1 * (1 - this.vistaArriba));
-      this.taberna.lampara.position.y = 3.35 + this.vistaArriba * 0.9; // la lámpara sube para no tapar
+      if (this.temblando > 0) {
+        this.temblando -= dt;
+        const f = Math.min(1, this.temblando) * 0.03;
+        this.camera.position.x += (Math.random() - 0.5) * f; this.camera.position.y += (Math.random() - 0.5) * f;
+        this.camera.rotateZ((Math.random() - 0.5) * f);
+      }
+      this.taberna.lampara.position.y = 3.55 + this.vistaArriba * 1.6; // la lámpara sube para no tapar
     }
     // personajes
     const cabezas = [];

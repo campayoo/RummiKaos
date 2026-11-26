@@ -5,7 +5,9 @@ const PERSONAJES = new Set([
   'bigoton', 'nervioso', 'paloma', 'sapo', 'rata', 'tejon', 'cactus', 'platano', 'ladron2', 'futbolista',
   'huesitos', 'arquera_punk', 'llama', 'ladron', 'chiqui', 'gruni', 'forzudo', 'chaval', 'heroe', 'goblin',
   'barbara', 'alquimista', 'bardo', 'enano', 'ninja', 'mago', 'picaro', 'caballera', 'orco', 'elfa',
-  'pirata', 'golem', 'diablilla', 'clerigo'
+  'pirata', 'golem', 'diablilla', 'clerigo',
+  'zapatitos', 'michi', 'ciclado', 'toni', 'noob', 'abuela', 'manitas', 'npc', 'streamer', 'zombi', 'alien', 'shiba',
+  'gaviota', 'influencer', 'caballero', 'patito'
 ]);
 export const LISTA_PERSONAJES = [...PERSONAJES];
 

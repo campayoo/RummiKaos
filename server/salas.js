@@ -1,13 +1,12 @@
 // salas.js — Salas con código de 4 letras, jugadores humanos y bots, reconexión.
 import { randomBytes, randomInt } from 'node:crypto';
 import { Partida } from './partida.js';
-import { turnoBot, miradaBot } from './bots.js';
+import { turnoBot, miradaBot, botDuelo } from './bots.js';
 import { LISTA_PERSONAJES } from './validar.js';
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I para que no se confundan
 const MAX_JUGADORES = 4;
-const NOMBRES_BOT = ['Bot Paloma', 'Bot Sapo', 'Bot Rata', 'Bot Tejón', 'Bot Huesitos', 'Bot Llamarada'];
-const BOT_PERSONAJE = { 'Bot Paloma': 'paloma', 'Bot Sapo': 'sapo', 'Bot Rata': 'rata', 'Bot Tejón': 'tejon', 'Bot Huesitos': 'huesitos', 'Bot Llamarada': 'llama' };
+import { CATALOGO } from '../client/src/personajes/catalogo.js';
 
 export class Salas {
   constructor(io) {
@@ -15,6 +14,7 @@ export class Salas {
     this.salas = new Map(); // codigo -> sala
     setInterval(() => this.tic(), 1000).unref();
     setInterval(() => this.enviarMiradas(), 100).unref();
+    setInterval(() => this.ticRapido(), 100).unref();
   }
 
   nuevoCodigo() {
@@ -75,10 +75,12 @@ export class Salas {
     if (sala.partida) return 'La partida ya ha empezado.';
     if (sala.anfitrion !== quienId) return 'Solo el anfitrión puede empezar.';
     // rellenar con bots
-    const libres = NOMBRES_BOT.filter((n) => !sala.jugadores.some((j) => j.nombre === n));
+    // los bots son personajes del catálogo al azar que nadie haya elegido
+    const usados = new Set(sala.jugadores.map((j) => j.personaje));
+    const libres = LISTA_PERSONAJES.filter((k) => !usados.has(k));
     while (sala.jugadores.length < MAX_JUGADORES) {
-      const nombre = libres.shift();
-      sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre, personaje: BOT_PERSONAJE[nombre] || LISTA_PERSONAJES[randomInt(LISTA_PERSONAJES.length)], bot: true, socketId: null });
+      const personaje = libres.splice(randomInt(libres.length), 1)[0] || 'bigoton';
+      sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre: (CATALOGO[personaje]?.nombre || 'Bot').slice(0, 16), personaje, bot: true, socketId: null });
     }
     sala.partida = new Partida(sala.jugadores.map(({ id, nombre, personaje, bot }) => ({ id, nombre, personaje, bot })), {
       avisar: (ev) => this.io.to(sala.codigo).emit('evento', ev),
@@ -92,11 +94,24 @@ export class Salas {
 
   programarBot(sala) {
     const p = sala.partida;
-    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer) return;
+    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.duelo) return;
     sala.botTimer = setTimeout(() => {
       sala.botTimer = null;
+      if (p.duelo) return; // al acabar el duelo, cambio() vuelve a programarlo
       try { turnoBot(p, p.actual); } catch (e) { console.error('Error en bot:', e); p.robarOPasar(p.actual.id); }
     }, 2500 + randomInt(3000));
+  }
+
+  // Duelos: avanzan sus fases y los bots juegan sus minijuegos
+  ticRapido() {
+    for (const sala of this.salas.values()) {
+      const p = sala.partida;
+      if (!p || !p.duelo) continue;
+      try {
+        for (const j of p.jugadores) if (j.bot) botDuelo(p, j);
+        p.ticRapido();
+      } catch (e) { console.error('Error en duelo:', e); p.duelo = null; p.pausarReloj(false); }
+    }
   }
 
   tic() {

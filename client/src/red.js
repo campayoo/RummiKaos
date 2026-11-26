@@ -46,6 +46,9 @@ export class Red {
   acusar(id) { return this.pedir('acusar', id); }
   espiar(lado) { return this.pedir('espiar', lado); }
   emote(nombre) { return this.pedir('emote', nombre); }
+  retar(id) { return this.pedir('retar', id); }
+  // minijuegos: sin respuesta (pueden ser muchas pulsaciones por segundo)
+  duelo(accion, valor) { this.socket.emit('duelo', valor ? { accion, valor } : { accion }); }
   // la mirada va sin respuesta y como mucho 10 veces por segundo
   mirar(yaw, pitch, lean) {
     const t = performance.now();

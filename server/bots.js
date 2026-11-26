@@ -71,6 +71,12 @@ export function turnoBot(partida, bot) {
     const otros = partida.jugadores.filter((j) => j !== bot);
     partida.acusar(bot.id, otros[Math.floor(rng() * otros.length)].id);
   }
+  // Retar a alguien de vez en cuando (si el duelo empieza, el turno sigue cuando acabe)
+  if (rng() < 0.08 && bot.retos > 0 && !partida.duelo) {
+    const otros = partida.jugadores.filter((j) => j !== bot);
+    partida.retar(bot.id, otros[Math.floor(rng() * otros.length)].id);
+    if (partida.duelo) return 'duelo';
+  }
   const jugadas = buscarJugadas(bot.mano);
   let mesa = partida.mesa.map((j) => j.slice());
   const ids = (jug) => jug.map((f) => f.id);
@@ -99,4 +105,17 @@ export function miradaBot(partida, bot, t) {
   while (rel > Math.PI) rel -= 2 * Math.PI;
   while (rel < -Math.PI) rel += 2 * Math.PI;
   return { yaw: rel + Math.sin(t / 900 + yo) * 0.08, pitch: -0.1, lean: 0 };
+}
+
+// Lo que hace un bot durante un minijuego (se llama cada 100 ms)
+export function botDuelo(partida, bot) {
+  const d = partida.duelo;
+  if (!d || d.fase !== 'juego' || (bot.id !== d.retador && bot.id !== d.rival)) return;
+  const t = partida.ahora();
+  const rng = partida.rng;
+  d.reaccionBot ??= {};
+  if (d.reaccionBot[bot.id] == null) d.reaccionBot[bot.id] = 280 + Math.floor(rng() * 500);
+  if (d.juego === 'reflejos' && d.yaAvisado && t >= d.tYa + d.reaccionBot[bot.id]) partida.accionDuelo(bot.id, 'pulsar');
+  else if (d.juego === 'contar' && rng() < 0.72) partida.accionDuelo(bot.id, 'pulsar');
+  else if (d.juego === 'ppt' && !d.eleccion[bot.id] && rng() < 0.15) partida.accionDuelo(bot.id, 'ppt', ['piedra', 'papel', 'tijera'][Math.floor(rng() * 3)]);
 }

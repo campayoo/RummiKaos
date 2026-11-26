@@ -114,7 +114,7 @@ export class Animador {
       const u = o.userData;
       if (!u.pupila) continue;
       const tam = clamp(p.ojos, 0.2, 1.6);
-      u.pupila.scale.set(tam > 1.2 ? 0.7 : 1, tam > 1.2 ? 0.7 : 1, 0.5);
+      u.pupila.scale.set(tam > 1.2 ? 0.75 : 1, tam > 1.2 ? 0.75 : 1, 1);
       u.pupila.position.x = clamp(m.yaw - yawCab * 0.7, -0.5, 0.5) * u.r * 0.4;
       u.pupila.position.y = clamp(m.pitch, -0.5, 0.5) * u.r * 0.3;
       const abierto = tam < 1 ? lerp(0.1, -1.3, tam) : -1.5;

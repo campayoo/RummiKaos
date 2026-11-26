@@ -5,7 +5,7 @@ import { MESA } from './taberna.js';
 
 export const TINTA = { r: '#d7262d', b: '#1f5fc4', o: '#e8841a', k: '#1b1720', j: '#d7262d' };
 const caras = new Map();
-const W = 0.07, H = 0.095, G = 0.016;
+const W = 0.068, H = 0.092, G = 0.016;
 
 function cara(n, c) {
   const k = n + c;
@@ -72,9 +72,9 @@ export class Fichas3D {
     // atril de madera
     const madera = new THREE.MeshStandardMaterial({ color: '#6b3f22', roughness: 0.7 });
     this.base = new THREE.Group();
-    const tabla = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.03, 0.2), madera);
-    const respaldo = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.025), madera);
-    respaldo.position.set(0, 0.06, -0.09); respaldo.rotation.x = -0.3;
+    const tabla = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.03, 0.16), madera);
+    const respaldo = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.1, 0.025), madera);
+    respaldo.position.set(0, 0.05, -0.07); respaldo.rotation.x = -0.25;
     [tabla, respaldo].forEach((m) => { m.castShadow = true; m.receiveShadow = true; this.base.add(m); });
     this.atril.add(this.base);
   }
@@ -87,38 +87,42 @@ export class Fichas3D {
   // Coloca el atril delante del asiento propio
   colocarAtril(asiento) {
     const dir = asiento.pos.clone().normalize();
-    this.atril.position.copy(dir.multiplyScalar(MESA.radio - 0.18)).setY(MESA.alto + 0.015);
-    this.atril.rotation.y = asiento.rotY + Math.PI;
+    this.atril.position.copy(dir.multiplyScalar(MESA.radio - 0.2)).setY(MESA.alto + 0.015);
+    this.atril.rotation.y = asiento.rotY + Math.PI; // su +Z mira hacia el jugador
     this.mesa.rotation.y = asiento.rotY + Math.PI; // las jugadas se leen desde tu sitio
   }
 
   pintarMano(mano, seleccion = new Set()) {
     [...this.atril.children].forEach((c) => { if (c !== this.base) this.atril.remove(c); });
-    const porFila = 13;
+    const porFila = mano.length > 30 ? Math.ceil(mano.length / 3) : (mano.length > 15 ? Math.ceil(mano.length / 2) : 15);
     mano.forEach((f, i) => {
       const m = this.obtener(f);
+      m.scale.setScalar(1);
       const fila = Math.floor(i / porFila), col = i % porFila;
       const enFila = Math.min(porFila, mano.length - fila * porFila);
-      m.position.set((col - (enFila - 1) / 2) * (W + 0.006), 0.06 + fila * 0.105 + (seleccion.has(f.id) ? 0.03 : 0), 0.03 - fila * 0.04);
-      m.rotation.set(-0.3, 0, 0); // la cara mira hacia ti
+      m.position.set((col - (enFila - 1) / 2) * (W + 0.006), 0.062 + fila * 0.1 + (seleccion.has(f.id) ? 0.03 : 0), -0.02 - fila * 0.045);
+      m.rotation.set(-0.25, 0, 0); // la cara mira hacia ti, un poco tumbada
       this.atril.add(m);
     });
   }
 
   pintarMesa(jugadas, pozo) {
     this.mesa.clear();
-    const anchoMax = 1.5;
-    let x = -anchoMax / 2, z = -0.42;
+    // en la mesa se ven más grandes para poder leerlas desde la silla
+    const E = jugadas.flat().length > 60 ? 1.15 : 1.4;
+    const anchoMax = 1.75;
+    let x = -anchoMax / 2, z = -0.5;
     jugadas.forEach((j) => {
-      const ancho = j.length * (W + 0.004);
-      if (x + ancho > anchoMax / 2) { x = -anchoMax / 2; z += H + 0.03; }
+      const ancho = j.length * (W + 0.004) * E;
+      if (x + ancho > anchoMax / 2) { x = -anchoMax / 2; z += (H + 0.03) * E; }
       j.forEach((f, i) => {
         const m = this.obtener(f);
-        m.position.set(x + i * (W + 0.004) + W / 2, MESA.alto + 0.012, z);
+        m.scale.setScalar(E);
+        m.position.set(x + (i * (W + 0.004) + W / 2) * E, MESA.alto + 0.012 * E, z);
         m.rotation.set(-Math.PI / 2, 0, 0);
         this.mesa.add(m);
       });
-      x += ancho + 0.05;
+      x += ancho + 0.06;
     });
     this.pozo.children.forEach((c, i) => { c.visible = i < Math.ceil(pozo / 4); });
   }

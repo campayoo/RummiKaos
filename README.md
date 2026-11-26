@@ -7,7 +7,9 @@ Siéntate a la mesa con tus amigos (o con bots) y juega una partida de Rummikub 
 - esconde fichas en la manga;
 - inclínate para espiar al de al lado;
 - acusa a quien creas que hace trampa;
-- lanza una pelota a la cabeza de un rival;
+- reta a alguien a un **duelo 1 contra 1** (ruleta de premios + minijuego);
+- sobrevive a los **eventos sorpresa** (terremoto, apagón, fiesta, ronda relámpago…);
+- lanza un balón a la cabeza de un rival;
 - y provócale con emotes.
 
 ---
@@ -33,12 +35,14 @@ Abre **http://localhost:3000**. Para jugar en clase, los demás entran con la IP
 |---|---|---|
 | Mirar alrededor | Arrastrar con el ratón | Arrastrar con el dedo |
 | Seleccionar ficha | Clic en el atril | Tocar en el atril |
-| Mover fichas a la mesa | `V` (abre el tablero) | Botón «Mover fichas» |
+| Ver / mover la mesa | `V` (tablero azul: arrastra las fichas) | Botón «Mover fichas» |
 | Robar / pasar | `D` | Botón |
 | Esconder en la manga | `H` | Botón |
 | Acusar | `A` | Botón |
 | Espiar izquierda / derecha | `Q` / `E` | Botones ← → |
-| Emotes | `1` a `8` | Botón ☺ |
+| Retar a un duelo | `R` | Botón «Retar 1v1» |
+| Pulsar en el minijuego | `Espacio` | Botón gigante |
+| Emotes | `1` a `8` | Botón 😄 |
 | Tocar objetos (pelota, velas, gato, dados…) | Clic | Toque |
 
 ## 📜 Reglas
@@ -57,6 +61,11 @@ Abre **http://localhost:3000**. Para jugar en clase, los demás entran con la IP
 - **Espiar**: te inclinas y ves 2 fichas del vecino… pero puede pillarte. Además, todos ven tu personaje inclinarse.
 - **Miradas**: la cabeza de tu personaje sigue a tu cámara y los demás lo ven en directo.
 
+### Duelos y eventos sorpresa
+
+- **Retar 1v1** (2 veces por partida): una ruleta elige el premio (endosar 2 fichas, que el otro robe 2, ver su mano entera o robarle un comodín) y luego toca un minijuego al azar: **reflejos**, **machacar el botón** o **piedra, papel o tijera**. Mientras dura el duelo, el reloj del turno se para.
+- **Eventos sorpresa** cada pocos turnos: terremoto (todos pasan una ficha a la izquierda), apagón (nadie ve las trampas), el gato trae un «regalo» al que va ganando, ronda relámpago (15 s por movimiento), fiesta y duelo sorpresa.
+
 ## 🛡️ Seguridad (por qué no se puede hacer trampa de verdad)
 
 - **El servidor manda**: reparte, baraja, valida cada jugada y lleva el reloj.
@@ -69,8 +78,9 @@ Abre **http://localhost:3000**. Para jugar en clase, los demás entran con la IP
 ## 🧱 Tecnología
 
 - **Servidor**: Node.js + Express + Socket.IO (`server/`).
-- **Cliente**: Three.js + Vite (`client/`). Taberna con velas que parpadean, sombras suaves, bloom y tone mapping ACES.
-- **Personajes**: 34 personajes de plastilina **hechos por código** (`client/src/personajes/`), cada uno con su esqueleto. Las animaciones (respirar, parpadear, mirar, celebrar, asustarse, llorar y 8 emotes) también son procedurales.
+- **Cliente**: Three.js + Vite (`client/`). Sala de juegos con tele de tubo, nevera, radio, sofá, diana, gato, pato de goma y balón, todo interactivo.
+- **Personajes**: 50 personajes de plastilina **esculpidos por código** (`client/src/personajes/`). Cada uno se modela con volúmenes que se funden (campo de distancias + *surface nets*), con cuencas y surcos excavados, relieve de huellas, arrugas y mechones, y sombras horneadas. Sale una sola malla con esqueleto (SkinnedMesh), que se hornea en *Web Workers* y se guarda en IndexedDB para que la segunda vez cargue al instante.
+- **Animaciones**: procedurales (respirar, parpadear, mirar, celebrar, asustarse, llorar y 8 emotes).
 - **Pruebas**: `npm test` (reglas, partida completa entre bots, seguridad de la vista y validación de entradas).
 
 ```
@@ -80,7 +90,7 @@ client/   index.html · src/ (main, red, mundo, tablero, escena/, personajes/) �
 
 ## 🗺️ Hoja de ruta
 
-Ver [PLAN.md](PLAN.md). Próximo: retos 1 contra 1 con ruleta y minijuegos, eventos sorpresa, sonidos y despliegue en Render.
+Ver [PLAN.md](PLAN.md). Próximo: sonidos, más minijuegos y despliegue en Render.
 
 ---
 © Pablo Campayo Viñes. Diseño de personajes original del autor.

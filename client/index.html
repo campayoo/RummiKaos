@@ -3,9 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#0b0708">
+  <meta name="theme-color" content="#ffc93c">
   <title>RummiKaos</title>
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="/src/estilo.css" rel="stylesheet">
 </head>
 <body>
   <div id="mundo"></div>
@@ -57,20 +58,21 @@
       <span id="turno-de" class="etiqueta">TU TURNO</span>
       <span id="segundos">0:30</span>
       <div class="barra"><div id="barra-tiempo"></div></div>
-      <span class="sub">30 s por movimiento</span>
+      <span id="sub-reloj" class="sub">30 s por movimiento</span>
     </div>
     <div id="narrador"><b>NARRADOR</b> <span id="texto-narrador"></span></div>
     <div id="destello"></div>
 
     <div id="acciones">
-      <button id="btn-tablero" class="b b-amarillo">Mover fichas <kbd>V</kbd></button>
+      <button id="btn-tablero" class="b b-amarillo"><span id="txt-tablero">Mover fichas</span> <kbd>V</kbd></button>
       <button id="btn-robar" class="b b-claro">Robar / pasar <kbd>D</kbd></button>
       <button id="btn-esconder" class="b b-morado">Esconder <kbd>H</kbd></button>
       <button id="btn-acusar" class="b b-coral">Acusar <kbd>A</kbd></button>
+      <button id="btn-retar" class="b b-turquesa">Retar 1v1 <kbd>R</kbd></button>
       <div class="fila">
         <button id="btn-espiar-i" class="b b-morado" aria-label="Espiar a la izquierda">← Q</button>
         <button id="btn-espiar-d" class="b b-morado" aria-label="Espiar a la derecha">E →</button>
-        <button id="btn-emotes" class="b b-turquesa" aria-label="Emotes">☺</button>
+        <button id="btn-emotes" class="b b-claro" aria-label="Emotes">😄</button>
       </div>
     </div>
 
@@ -78,25 +80,39 @@
     <div id="manga-dom" class="manga" hidden><span>MANGA</span><div id="manga-fichas"></div></div>
 
     <div id="emotes" class="emotes" hidden></div>
-    <div id="elegir-acusado" class="panel flotante" hidden><span class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar"></div><button class="b b-claro cerrar">Cancelar</button></div>
+    <div id="elegir-acusado" class="panel flotante" hidden><span id="titulo-elegir" class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar" class="lista-elegir"></div><button class="b b-claro cerrar">Cancelar</button></div>
+
+    <!-- Duelo 1 contra 1: ruleta de premio + minijuego -->
+    <div id="duelo" class="panel duelo" hidden>
+      <div class="duelo-cab"><span class="etiqueta">¡DUELO!</span><span id="duelo-juego" class="sub"></span></div>
+      <div class="duelo-vs">
+        <div class="duelista"><img id="duelo-img-a" alt=""><b id="duelo-a"></b></div>
+        <span class="vs">VS</span>
+        <div class="duelista"><img id="duelo-img-b" alt=""><b id="duelo-b"></b></div>
+      </div>
+      <div id="duelo-ruleta" class="ruleta-caja"><div class="flecha">▼</div><div id="ruleta" class="ruleta"></div><p id="duelo-premio" class="premio"></p></div>
+      <div id="duelo-zona" class="duelo-zona"></div>
+      <p id="duelo-texto" class="duelo-texto"></p>
+    </div>
+
+    <!-- Fichas vistas (espiar / chivato) -->
+    <div id="vistas" class="panel vistas" hidden><span id="vistas-titulo" class="etiqueta"></span><div id="vistas-fichas" class="fila"></div></div>
   </section>
 
-  <!-- ============ TABLERO (mover fichas) ============ -->
-  <section id="p-tablero" class="pantalla capa">
-    <div class="tapete">
-      <div class="cabecera-tablero"><span class="etiqueta">TOCA UNA FICHA Y LUEGO DÓNDE PONERLA</span><span id="aviso-tablero" class="sub"></span></div>
-      <div id="jugadas" class="jugadas"></div>
-      <button id="btn-nueva" class="b b-claro">+ Nueva jugada</button>
-      <div class="sub">Tu mano:</div>
-      <div id="mano-tablero" class="mano-tablero"></div>
-      <div class="fila">
-        <button id="btn-ordenar-n" class="b b-claro">Ordenar 1-13</button>
-        <button id="btn-ordenar-c" class="b b-claro">Ordenar color</button>
-        <button id="btn-deshacer" class="b b-claro">Deshacer</button>
-        <button id="btn-cerrar-tablero" class="b b-claro">Cerrar</button>
-        <button id="btn-confirmar" class="b b-coral">CONFIRMAR JUGADA</button>
-      </div>
+  <!-- ============ TABLERO (la mesa desde arriba, para jugar) ============ -->
+  <section id="p-tablero" class="pantalla tablero">
+    <div id="t-jugadores" class="t-jugadores"></div>
+    <div id="jugadas" class="t-mesa"></div>
+    <div class="t-lado">
+      <button id="btn-cerrar-tablero" class="t-boton t-plegar" aria-label="Volver a la taberna">«</button>
+      <button id="btn-ordenar-c" class="t-boton" aria-label="Ordenar por escaleras">789</button>
+      <button id="btn-ordenar-n" class="t-boton" aria-label="Ordenar por grupos">777</button>
+      <button id="btn-deshacer" class="t-boton t-chico" aria-label="Deshacer">↶</button>
+      <button id="btn-confirmar" class="t-boton t-ok" aria-label="Confirmar jugada">✓</button>
+      <button id="btn-robar-t" class="t-boton t-mas" aria-label="Robar y pasar">+<small><span class="t-icono-pozo">▭</span><span id="t-pozo">0</span></small></button>
     </div>
+    <div class="t-atril-caja"><div id="mano-tablero" class="t-atril"></div><span class="t-marca">RummiKaos</span></div>
+    <p id="aviso-tablero" class="t-aviso"></p>
   </section>
 
   <!-- ============ FIN ============ -->
