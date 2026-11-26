@@ -1,0 +1,27 @@
+{
+  "name": "rummikaos",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RummiKaos: Rummikub online en primera persona, con trampas, en una taberna 3D.",
+  "author": "Pablo Campayo Viñes",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "npm run build && node server/index.js",
+    "build": "vite build",
+    "servidor": "node server/index.js",
+    "dev:servidor": "node --watch server/index.js",
+    "dev:cliente": "vite",
+    "test": "node --test server/test/reglas.test.js server/test/partida.test.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "socket.io": "^4.8.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.0",
+    "three": "^0.170.0",
+    "vite": "^5.4.0"
+  }
+}

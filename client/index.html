@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0708">
+  <title>RummiKaos</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div id="mundo"></div>
+
+  <!-- ============ MENÚ ============ -->
+  <section id="p-menu" class="pantalla activa">
+    <div class="menu-izq">
+      <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
+      <p class="lema">Rummikub · Trampas · Plastilina</p>
+    </div>
+    <div class="menu-der panel">
+      <button id="btn-retrato" class="retrato-grande" aria-label="Cambiar de personaje"><img id="img-retrato" alt=""><span id="nombre-personaje"></span><small>Toca para cambiar</small></button>
+      <label class="campo">Tu nombre<input id="in-nombre" maxlength="16" autocomplete="nickname" placeholder="Pablo"></label>
+      <button id="btn-crear" class="b b-coral b-grande">CREAR SALA</button>
+      <div class="fila">
+        <input id="in-codigo" class="codigo" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" aria-label="Código de sala">
+        <button id="btn-unirse" class="b b-amarillo">UNIRSE</button>
+      </div>
+      <button id="btn-ajustes" class="b b-claro">Ajustes</button>
+      <p id="msg-menu" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- ============ ELEGIR PERSONAJE ============ -->
+  <section id="p-personajes" class="pantalla">
+    <div class="cabecera"><button class="b b-claro volver" data-ir="p-menu">← Volver</button><h2>ELIGE TU PERSONAJE</h2></div>
+    <div id="rejilla-personajes" class="rejilla"></div>
+  </section>
+
+  <!-- ============ SALA ============ -->
+  <section id="p-sala" class="pantalla">
+    <div class="panel sala">
+      <span class="etiqueta">CÓDIGO DE LA SALA · compártelo con tu clase</span>
+      <div id="codigo-sala" class="codigo-grande"></div>
+      <ul id="lista-sala" class="lista-sala"></ul>
+      <p class="sub">Si faltan jugadores, se rellenan con bots al empezar.</p>
+      <div class="fila">
+        <button id="btn-salir-sala" class="b b-claro">Salir</button>
+        <button id="btn-empezar" class="b b-coral b-grande">EMPEZAR</button>
+      </div>
+      <p id="msg-sala" class="msg"></p>
+    </div>
+  </section>
+
+  <!-- ============ HUD DE PARTIDA ============ -->
+  <section id="p-juego" class="pantalla hud">
+    <div id="hud-jugadores" class="panel mini"></div>
+    <div id="hud-reloj" class="panel mini">
+      <span id="turno-de" class="etiqueta">TU TURNO</span>
+      <span id="segundos">0:30</span>
+      <div class="barra"><div id="barra-tiempo"></div></div>
+      <span class="sub">30 s por movimiento</span>
+    </div>
+    <div id="narrador"><b>NARRADOR</b> <span id="texto-narrador"></span></div>
+    <div id="destello"></div>
+
+    <div id="acciones">
+      <button id="btn-tablero" class="b b-amarillo">Mover fichas <kbd>V</kbd></button>
+      <button id="btn-robar" class="b b-claro">Robar / pasar <kbd>D</kbd></button>
+      <button id="btn-esconder" class="b b-morado">Esconder <kbd>H</kbd></button>
+      <button id="btn-acusar" class="b b-coral">Acusar <kbd>A</kbd></button>
+      <div class="fila">
+        <button id="btn-espiar-i" class="b b-morado" aria-label="Espiar a la izquierda">← Q</button>
+        <button id="btn-espiar-d" class="b b-morado" aria-label="Espiar a la derecha">E →</button>
+        <button id="btn-emotes" class="b b-turquesa" aria-label="Emotes">☺</button>
+      </div>
+    </div>
+
+    <div id="atril-dom" class="atril"></div>
+    <div id="manga-dom" class="manga" hidden><span>MANGA</span><div id="manga-fichas"></div></div>
+
+    <div id="emotes" class="emotes" hidden></div>
+    <div id="elegir-acusado" class="panel flotante" hidden><span class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar"></div><button class="b b-claro cerrar">Cancelar</button></div>
+  </section>
+
+  <!-- ============ TABLERO (mover fichas) ============ -->
+  <section id="p-tablero" class="pantalla capa">
+    <div class="tapete">
+      <div class="cabecera-tablero"><span class="etiqueta">TOCA UNA FICHA Y LUEGO DÓNDE PONERLA</span><span id="aviso-tablero" class="sub"></span></div>
+      <div id="jugadas" class="jugadas"></div>
+      <button id="btn-nueva" class="b b-claro">+ Nueva jugada</button>
+      <div class="sub">Tu mano:</div>
+      <div id="mano-tablero" class="mano-tablero"></div>
+      <div class="fila">
+        <button id="btn-ordenar-n" class="b b-claro">Ordenar 1-13</button>
+        <button id="btn-ordenar-c" class="b b-claro">Ordenar color</button>
+        <button id="btn-deshacer" class="b b-claro">Deshacer</button>
+        <button id="btn-cerrar-tablero" class="b b-claro">Cerrar</button>
+        <button id="btn-confirmar" class="b b-coral">CONFIRMAR JUGADA</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FIN ============ -->
+  <section id="p-fin" class="pantalla capa">
+    <div class="panel fin">
+      <h2 id="titulo-fin" class="c-amarillo"></h2>
+      <ol id="lista-fin"></ol>
+      <button id="btn-volver-menu" class="b b-coral b-grande">VOLVER AL MENÚ</button>
+    </div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section id="p-ajustes" class="pantalla capa">
+    <div class="panel ajustes">
+      <h2>AJUSTES</h2>
+      <label class="campo">Calidad gráfica
+        <select id="sel-calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (móviles)</option></select>
+      </label>
+      <label class="campo">Sensibilidad de la cámara <input id="rng-sens" type="range" min="0.4" max="2" step="0.1"></label>
+      <button class="b b-coral b-grande" data-ir-atras>LISTO</button>
+    </div>
+  </section>
+
+  <noscript>RummiKaos necesita JavaScript.</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
