@@ -4,8 +4,10 @@ import { Red } from './red.js';
 import { Mundo } from './mundo.js';
 import { htmlFicha } from './tablero.js';
 import { Tablero3D } from './tablero3d.js';
+import { Duelo } from './duelo.js';
 import { generarRetratos } from './personajes/retratos3d.js';
-import { CATALOGO, CLAVES } from './personajes/catalogo.js';
+import { CATALOGO, CLAVES, GRUPOS } from './personajes/catalogo.js';
+import { VistaPrevia } from './personajes/vista_previa.js';
 import { LISTA_EMOTES } from './personajes/animador.js';
 import { version as VERSION } from '../../package.json';
 
@@ -82,25 +84,58 @@ generarRetratos(CATALOGO).then((r) => {
   if ($('p-personajes').classList.contains('activa')) pintarRejilla();
   if (estado) pintarHud();
 }).catch((e) => console.warn('Retratos:', e));
-$('btn-retrato').onclick = () => { pintarRejilla(); ir('p-personajes'); };
+$('btn-retrato').onclick = () => { ir('p-personajes'); pintarRejilla(); };
 
+// ---------------- Catálogo: escaparate 3D + personajes ordenados por grupos ----------------
+let vista = null, mirando = null;
+const FONDO_PJ = {
+  platano: ['#9fdcff', '#3d8fe0'], cactus: ['#ffd0c2', '#f0705a'], tostada: ['#c6f5dd', '#3fb68a'], aguacate: ['#ffe2b8', '#f09a3a'],
+  pato: ['#c9d6ff', '#5a78f0'], ficha: ['#fff1b0', '#f0b420'], croqueta: ['#e0d0ff', '#8a5ae0'], gelatina: ['#ffd6e8', '#ff6fa8'],
+  brocoli: ['#fff3b0', '#e8b820'], rosco: ['#c8f0ff', '#3fb6e8'], calcetin: ['#d8f5c8', '#6cc04a'], guindilla: ['#ffe9c2', '#ff9a3a']
+};
+function mirar(k) {
+  mirando = k;
+  const p = CATALOGO[k];
+  $('pj-nombre').textContent = p.nombre; $('pj-bio').textContent = p.bio;
+  const [a, b] = FONDO_PJ[k] || ['#ffe9c2', '#f0a050'];
+  $('vitrina').style.setProperty('--fondo-a', a); $('vitrina').style.setProperty('--fondo-b', b);
+  $('btn-elegir-pj').textContent = k === miPersonaje ? '✓ ES EL TUYO' : '¡ME LO QUEDO!';
+  document.querySelectorAll('.mini-pj').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pj === k)));
+  vista?.mostrar(k, p.modelo);
+}
 function pintarRejilla() {
+  if (!vista) { try { vista = new VistaPrevia($('vitrina')); } catch (e) { console.warn('Sin vista previa 3D:', e); } }
+  if (vista) vista.visible = true;
   const r = $('rejilla-personajes');
   r.replaceChildren();
-  for (const k of CLAVES) {
-    const b = document.createElement('button');
-    b.className = 'carta-personaje' + (k === miPersonaje ? ' elegido' : '');
-    const img = document.createElement('img'); img.src = retrato(k); img.alt = ''; img.loading = 'lazy';
-    const n = document.createElement('b'); n.textContent = CATALOGO[k].nombre;
-    const s = document.createElement('small'); s.textContent = CATALOGO[k].bio;
-    b.append(img, n, s);
-    if (k === miPersonaje) { const e = document.createElement('span'); e.className = 'sello'; e.textContent = '✓ TÚ'; b.appendChild(e); }
-    b.style.setProperty('--retraso', `${CLAVES.indexOf(k) * 30}ms`);
-    b.onclick = () => { elegirPersonaje(k); ir('p-menu'); };
-    r.appendChild(b);
+  let n = 0;
+  for (const g of GRUPOS) {
+    const claves = CLAVES.filter((k) => CATALOGO[k].grupo === g.id);
+    if (!claves.length) continue;
+    const h = document.createElement('h3'); h.textContent = g.nombre;
+    const sm = document.createElement('small'); sm.textContent = g.texto; h.appendChild(sm);
+    const estante = document.createElement('div'); estante.className = 'estante';
+    for (const k of claves) {
+      const b = document.createElement('button');
+      b.className = 'mini-pj'; b.dataset.pj = k; b.setAttribute('aria-label', CATALOGO[k].nombre);
+      b.style.setProperty('--retraso', `${n++ * 25}ms`);
+      const img = document.createElement('img'); img.src = retrato(k); img.alt = '';
+      const nb = document.createElement('b'); nb.textContent = CATALOGO[k].nombre;
+      b.append(img, nb);
+      if (k === miPersonaje) b.append(Object.assign(document.createElement('span'), { className: 'sello', textContent: 'TÚ' }));
+      else if (CATALOGO[k].nuevo) b.append(Object.assign(document.createElement('span'), { className: 'sello nuevo', textContent: 'NUEVO' }));
+      b.onclick = () => mirar(k);
+      b.ondblclick = () => { mirar(k); $('btn-elegir-pj').click(); };
+      estante.appendChild(b);
+    }
+    r.append(h, estante);
   }
   $('cuenta-pj').textContent = `${CLAVES.length} personajes`;
+  mirar(mirando && CATALOGO[mirando] ? mirando : miPersonaje);
 }
+$('btn-saludar').onclick = () => vista?.saludar();
+$('btn-elegir-pj').onclick = () => { elegirPersonaje(mirando); if (vista) vista.visible = false; ir('p-menu'); };
+document.querySelector('#p-personajes .volver').addEventListener('click', () => { if (vista) vista.visible = false; });
 
 function nombre() {
   const v = $('in-nombre').value.trim();
@@ -397,7 +432,10 @@ addEventListener('keydown', (e) => {
   if (k === 'q') espiar(-1);
   if (k === 'e') espiar(1);
   if (k === 'r') $('btn-retar').click();
-  if (k === ' ' && duelo.activo) { e.preventDefault(); pulsarDuelo(); }
+  if (duelo.activo) {
+    if (k === ' ') { e.preventDefault(); if (!e.repeat) pulsarDuelo(); return; }
+    if (duelo.tecla(k)) return;
+  }
   const n = Number(k);
   if (n >= 1 && n <= LISTA_EMOTES.length) lanzarEmote(LISTA_EMOTES[n - 1]);
 });
@@ -421,85 +459,31 @@ function mostrarFichas(titulo, fichas, ms) {
   clearTimeout(tVistas); tVistas = setTimeout(() => { $('vistas').hidden = true; }, ms);
 }
 
-// ---------------- Duelos 1 contra 1: ruleta + minijuego ----------------
-const NOMBRE_JUEGO = { reflejos: '⚡ Reflejos: pulsa cuando se ponga VERDE', contar: '👆 Machaca el botón: quien más pulse en 5 s', ppt: '✊✋✌️ Piedra, papel o tijera' };
-const PREMIOS_TXT = { regalar: 'Ganador endosa 2 fichas', castigo: 'Perdedor roba 2', chivato: 'Ganador ve la mano', comodin: 'Ganador roba comodín' };
-const PREMIOS_ORDEN = ['regalar', 'castigo', 'chivato', 'comodin'];
-const duelo = { activo: false, yo: false, juego: null, pulsos: 0, giro: 0 };
-(function montarRuleta() {
-  const r = $('ruleta');
-  PREMIOS_ORDEN.forEach((p, i) => {
-    const sp = document.createElement('span');
-    sp.textContent = PREMIOS_TXT[p];
-    const a = i * 90 + 45;
-    sp.style.transform = `rotate(${a}deg) translateY(-48px) rotate(${-a}deg)`;
-    sp.style.marginTop = '-7px';
-    r.appendChild(sp);
-  });
-})();
-function pulsarDuelo() {
-  if (!duelo.activo || !duelo.yo) return;
-  red.duelo('pulsar');
-  if (duelo.juego === 'contar') { duelo.pulsos++; const b = $('duelo-zona').querySelector('.boton-gordo'); if (b) b.textContent = `¡PULSA! ${duelo.pulsos}`; }
-}
+// ---------------- Duelos 1 contra 1 (ver duelo.js) ----------------
+const duelo = new Duelo({
+  lienzo: $('lienzo-duelo'), red, retrato,
+  jugador: (id) => estado?.jugadores.find((j) => j.id === id),
+  yo: () => red.id
+});
+function pulsarDuelo() { duelo.pulsar(); }
+let tDuelo;
 function eventoDuelo(ev) {
-  const panel = $('duelo');
-  if (ev.fase === 'ruleta') {
-    cerrarPaneles();
-    if (tableroAbierto()) { cerrarTablero(); }
-    duelo.activo = true; duelo.yo = ev.retador === red.id || ev.rival === red.id; duelo.juego = ev.juego; duelo.pulsos = 0;
-    const a = estado?.jugadores.find((j) => j.id === ev.retador), b = estado?.jugadores.find((j) => j.id === ev.rival);
-    $('duelo-a').textContent = a?.nombre || '¿?'; $('duelo-b').textContent = b?.nombre || '¿?';
-    $('duelo-img-a').src = retrato(a?.personaje || 'platano'); $('duelo-img-b').src = retrato(b?.personaje || 'platano');
-    $('duelo-juego').textContent = NOMBRE_JUEGO[ev.juego];
-    $('duelo-ruleta').hidden = false; $('duelo-premio').textContent = '';
-    $('duelo-zona').replaceChildren(); $('duelo-texto').textContent = duelo.yo ? '¡Te toca! Prepárate…' : 'Mira el duelo…';
-    // la ruleta gira y se para en el premio que ha decidido el servidor
-    const i = PREMIOS_ORDEN.indexOf(ev.premio);
-    duelo.giro += 360 * 4 + ((360 - (i * 90 + 45)) - (duelo.giro % 360) + 360) % 360;
-    $('ruleta').style.transform = `rotate(${duelo.giro}deg)`;
-    setTimeout(() => { $('duelo-premio').textContent = '🎁 ' + PREMIOS_TXT[ev.premio]; }, 3200);
-    panel.hidden = false;
+  duelo.evento(ev);
+  if (ev.fase === 'presentacion') {
+    cerrarPaneles(); clearTimeout(tDuelo);
+    if (tableroAbierto()) cerrarTablero();
+    $('duelo').hidden = false;
     mundo.emote(ev.retador, 'senalar');
     narrar(ev.texto);
   }
-  if (ev.fase === 'juego') {
-    $('duelo-ruleta').hidden = true;
-    const zona = $('duelo-zona');
-    zona.replaceChildren();
-    if (!duelo.yo) { $('duelo-texto').textContent = 'Los duelistas están jugando…'; return; }
-    if (ev.juego === 'ppt') {
-      zona.className = 'duelo-zona ppt';
-      [['piedra', '✊'], ['papel', '✋'], ['tijera', '✌️']].forEach(([v, ico]) => {
-        const b = document.createElement('button'); b.className = 'b b-claro'; b.textContent = ico; b.setAttribute('aria-label', v);
-        b.onclick = () => { red.duelo('ppt', v); zona.querySelectorAll('button').forEach((x) => { x.disabled = true; }); b.classList.add('elegido'); $('duelo-texto').textContent = 'Esperando al rival…'; };
-        zona.appendChild(b);
-      });
-      $('duelo-texto').textContent = 'Elige rápido (6 s)';
-    } else {
-      zona.className = 'duelo-zona';
-      const b = document.createElement('button');
-      b.className = 'b boton-gordo ' + (ev.juego === 'reflejos' ? 'espera' : 'b-amarillo');
-      b.textContent = ev.juego === 'reflejos' ? 'ESPERA…' : '¡PULSA!';
-      b.onpointerdown = (e) => { e.preventDefault(); pulsarDuelo(); };
-      zona.appendChild(b);
-      $('duelo-texto').textContent = ev.juego === 'reflejos' ? 'Si pulsas antes de tiempo, pierdes' : 'Espacio o toca el botón';
-    }
-  }
-  if (ev.fase === 'ya') {
-    const b = $('duelo-zona').querySelector('.boton-gordo');
-    if (b) { b.classList.remove('espera'); b.classList.add('ya'); b.textContent = '¡¡YA!!'; }
-  }
   if (ev.fase === 'fin') {
-    duelo.activo = false;
-    $('duelo-zona').replaceChildren();
-    $('duelo-texto').textContent = ev.texto + (ev.detalle ? ` (${ev.detalle})` : '');
     mundo.animo(ev.ganador, 'gana', 3); mundo.animo(ev.perdedor, 'llora', 3);
-    destello(ev.ganador === red.id ? '¡GANAS EL DUELO!' : (ev.perdedor === red.id ? '¡PIERDES EL DUELO!' : '¡DUELO!'), ev.ganador === red.id ? '#4cc96a' : '#ff5a5f');
     narrar(ev.texto);
-    setTimeout(() => { if (!duelo.activo) panel.hidden = true; }, 3200);
+    clearTimeout(tDuelo);
+    tDuelo = setTimeout(() => { if (!duelo.activo) { $('duelo').hidden = true; duelo.ocultar(); } }, 4200);
   }
 }
+$('btn-cerrar-duelo').onclick = () => { if (!duelo.activo) { $('duelo').hidden = true; duelo.ocultar(); } };
 
 // ---------------- Eventos sorpresa ----------------
 function eventoSorpresa(ev) {

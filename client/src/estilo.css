@@ -386,3 +386,51 @@ body.en-mesa .boton-pausa { display: none; }
   .rejilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
   .carta-personaje img { height: 150px; }
 }
+
+/* ===================== Duelos (lienzo) ===================== */
+.duelo-capa { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(40, 22, 10, .55); backdrop-filter: blur(3px); animation: entrar-capa .3s cubic-bezier(.3, 1.5, .5, 1); }
+.duelo-capa canvas { width: min(960px, 96vw, calc((100vh - 24px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; border: var(--borde); border-radius: 22px; box-shadow: 0 8px 0 var(--tinta); background: #fff8ec; touch-action: none; cursor: pointer; }
+.cerrar-duelo { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; }
+
+/* ===================== Catálogo de personajes ===================== */
+#p-personajes { padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 14px max(14px, env(safe-area-inset-left)); }
+#p-personajes.activa { display: grid; grid-template-columns: minmax(280px, 400px) 1fr; grid-template-rows: auto 1fr; gap: 14px 22px; overflow: hidden; }
+#p-personajes .cabecera { grid-column: 1 / -1; position: static; margin: 0; }
+.escaparate { grid-row: 2; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.vitrina { position: relative; flex: 1; min-height: 260px; border: var(--borde); border-radius: 24px; box-shadow: 0 6px 0 var(--tinta); overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, var(--fondo-a, #9fdcff), var(--fondo-b, #3d8fe0)); transition: background .4s; }
+.vitrina canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+.vitrina canvas:active { cursor: grabbing; }
+.vitrina .pista-vitrina { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); background: rgba(59, 31, 14, .7); color: #fff; font-size: 12px; padding: 3px 10px; border-radius: 99px; pointer-events: none; white-space: nowrap; }
+.vitrina .cargando-pj { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 700; color: #fff; text-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+.ficha-pj { background: var(--panel); border: var(--borde); border-radius: 20px; padding: 12px 16px; box-shadow: 0 5px 0 var(--tinta); }
+.ficha-pj h3 { margin: 0; font: 24px Bungee, sans-serif; color: var(--coral); }
+.ficha-pj p { margin: 4px 0 10px; line-height: 1.35; }
+.ficha-pj .fila .b { flex: 1; }
+.estanteria { grid-row: 2; overflow-y: auto; padding: 4px 6px 40px 4px; }
+.estanteria h3 { font: 15px Bungee, sans-serif; letter-spacing: 1px; margin: 14px 0 8px; display: flex; align-items: center; gap: 8px; }
+.estanteria h3:first-child { margin-top: 0; }
+.estanteria h3 small { font: 600 13px Fredoka, sans-serif; color: var(--suave); letter-spacing: 0; }
+.estante { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 12px; }
+.mini-pj { position: relative; padding: 0; border: var(--borde); border-radius: 18px; overflow: hidden; background: #fff; box-shadow: 0 4px 0 var(--tinta); color: var(--tinta);
+  transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); animation: aparecer .35s backwards; animation-delay: var(--retraso, 0ms); }
+.mini-pj:hover { transform: translateY(-4px) rotate(-2deg); }
+.mini-pj img { width: 100%; aspect-ratio: 1; object-fit: cover; object-position: 50% 30%; display: block; border-bottom: 3px solid var(--tinta); }
+.mini-pj b { display: block; padding: 6px 6px 7px; font: 12px Bungee, sans-serif; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini-pj[aria-pressed="true"] { background: var(--amarillo); transform: translateY(-4px); box-shadow: 0 0 0 4px var(--coral), 0 4px 0 var(--tinta); }
+.mini-pj .sello { position: absolute; top: 6px; right: 6px; font: 10px Bungee, sans-serif; background: var(--coral); color: #fff; border: 2px solid var(--tinta); border-radius: 99px; padding: 2px 7px; transform: rotate(6deg); }
+.mini-pj .sello.nuevo { background: var(--turquesa); color: var(--tinta); }
+@media (max-width: 760px), (max-height: 520px) {
+  #p-personajes.activa { grid-template-columns: 1fr; grid-template-rows: auto auto 1fr; overflow: hidden; }
+  .escaparate { grid-row: 2; flex-direction: row; }
+  .vitrina { min-height: 0; height: 190px; flex: 0 0 46%; }
+  .ficha-pj { flex: 1; padding: 8px 10px; }
+  .ficha-pj h3 { font-size: 18px; } .ficha-pj p { font-size: 13px; }
+  .estanteria { grid-row: 3; }
+  .estante { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  #p-personajes.activa { grid-template-columns: minmax(220px, 300px) 1fr; grid-template-rows: auto 1fr; }
+  .escaparate { flex-direction: column; } .vitrina { height: auto; flex: 1; }
+  .estanteria { grid-row: 2; }
+}

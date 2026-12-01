@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Partida } from '../partida.js';
 import { turnoBot, buscarJugadas, botDuelo } from '../bots.js';
-import { lanzarEvento } from '../caos.js';
+import { lanzarEvento, nivelTostada, DORADO } from '../caos.js';
 import { mesaValida, limpiarNombre, crearLimitador } from '../validar.js';
 
 function nueva(seed = 1) {
@@ -125,14 +125,14 @@ test('validación de entradas', () => {
 
 const total = (p) => p.mesa.flat().length + p.pozo.length + p.jugadores.reduce((s, j) => s + j.mano.length + j.manga.length, 0);
 
-test('reto 1v1: ruleta, minijuego de reflejos y premio', () => {
+test('reto 1v1: presentación, minijuego de reflejos y premio', () => {
   const { p, eventos, avanzar } = nueva(3);
   assert.ok(p.retar('a', 'b'));
   assert.equal(p.jugadores[0].retos, 1);
   assert.equal(p.retar('c', 'd'), false, 'solo un duelo a la vez');
-  assert.equal(p.vistaPara('c').duelo.fase, 'ruleta');
+  assert.equal(p.vistaPara('c').duelo.fase, 'presentacion');
   p.duelo.juego = 'reflejos';
-  avanzar(3700); p.ticRapido();
+  avanzar(7100); p.ticRapido();
   assert.equal(p.duelo.fase, 'juego');
   // pulsar antes del ¡YA! es perder
   assert.ok(p.accionDuelo('b', 'pulsar'));
@@ -148,7 +148,7 @@ test('reto: contar pulsaciones ignora los autoclickers y no se juega durante un 
   const otro = p.jugadores.find((j) => j !== turno);
   p.retar(otro.id, turno.id);
   p.duelo.juego = 'contar';
-  avanzar(3700); p.ticRapido();
+  avanzar(7100); p.ticRapido();
   assert.equal(p.jugar(turno.id, []), false);
   for (let i = 0; i < 50; i++) p.accionDuelo(turno.id, 'pulsar'); // 50 a la vez: solo cuenta 1
   for (let i = 0; i < 5; i++) { avanzar(100); p.accionDuelo(otro.id, 'pulsar'); }
@@ -162,7 +162,7 @@ test('reto: piedra, papel o tijera', () => {
   const { p, eventos, avanzar } = nueva(5);
   p.retar('a', 'c');
   p.duelo.juego = 'ppt';
-  avanzar(3700); p.ticRapido();
+  avanzar(7100); p.ticRapido();
   assert.equal(p.accionDuelo('a', 'ppt', 'lanzallamas'), false);
   p.accionDuelo('a', 'ppt', 'papel');
   p.accionDuelo('c', 'ppt', 'piedra');
@@ -178,4 +178,51 @@ test('eventos sorpresa conservan las fichas y el apagón impide ver la manga', (
   const antes = privados.length;
   for (let i = 0; i < 20; i++) { const b = p.jugadores[1]; p.esconder('b', b.mano[0].id); p.sacarDeLaManga('b', b.manga[0].id); }
   assert.equal(privados.filter((x) => x[1].tipo === 'sospecha').length, privados.slice(0, antes).filter((x) => x[1].tipo === 'sospecha').length);
+});
+
+test('reto: la tostada gana quien más se acerque al dorado', () => {
+  const { p, eventos, avanzar } = nueva(7);
+  p.retar('a', 'b');
+  p.duelo.juego = 'tostada';
+  avanzar(7100); p.ticRapido();
+  const t0 = p.duelo.t0;
+  // a para cerca del dorado; b, cruda
+  let ms = 0; while (Math.abs(nivelTostada(ms) - DORADO) > 0.03) ms += 10;
+  avanzar(ms - (p.ahora() - t0)); assert.ok(p.accionDuelo('a', 'pulsar'));
+  assert.equal(p.accionDuelo('a', 'pulsar'), false, 'solo se para una vez');
+  while (Math.abs(nivelTostada(p.ahora() - t0) - DORADO) < 0.3) avanzar(20);
+  p.accionDuelo('b', 'pulsar');
+  assert.ok(eventos.some((e) => e.fase === 'parado'));
+  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
+  assert.equal(fin.ganador, 'a');
+});
+
+test('reto: croqueta caliente, solo la pasa quien la tiene y explota en sus manos', () => {
+  const { p, eventos, avanzar } = nueva(8);
+  p.retar('a', 'b');
+  p.duelo.juego = 'croqueta';
+  avanzar(7100); p.ticRapido();
+  const primero = p.duelo.quien, otro = primero === 'a' ? 'b' : 'a';
+  assert.equal(p.accionDuelo(otro, 'pulsar'), false, 'no puedes pasar lo que no tienes');
+  assert.equal(p.accionDuelo(primero, 'pulsar'), false, 'hay que agarrarla un momento');
+  avanzar(400); assert.ok(p.accionDuelo(primero, 'pulsar'));
+  assert.equal(p.duelo.quien, otro);
+  avanzar(20000); p.ticRapido();
+  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
+  assert.equal(fin.perdedor, otro);
+  assert.equal(total(p), 106);
+});
+
+test('reto: cuenta patos gana quien más se acerque', () => {
+  const { p, eventos, avanzar } = nueva(9);
+  p.retar('a', 'b');
+  p.duelo.juego = 'patos';
+  avanzar(7100); p.ticRapido();
+  const juego = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'juego').at(-1);
+  const real = juego.cosas.filter((c) => c.pato).length;
+  for (let i = 0; i < real; i++) { avanzar(100); p.accionDuelo('a', 'pulsar'); }
+  avanzar(20000); p.ticRapido();
+  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
+  assert.equal(fin.ganador, 'a');
+  assert.equal(fin.real, real);
 });

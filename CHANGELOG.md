@@ -8,6 +8,9 @@ Primera versión pública.
 
 ### Añadido
 - 5 personajes nuevos: Tembleque, Brocolino, Rosco, Tufo y Guindi. Ya son 12.
+- Catálogo de personajes nuevo: ordenado por grupos (huerta, cocina, dulces y cosas raras), con tu personaje en 3D que puedes girar y que te saluda.
+- Duelos rehechos: sin ruleta. Se barajan las cartas de los minijuegos, sale uno con su premio y sus reglas, cuenta atrás y a jugar. Todo dibujado a pantalla completa, también para los que miran.
+- 3 minijuegos nuevos en los duelos: ¡Que salte la tostada!, Croqueta caliente y Cuenta patos. Los de siempre tienen aspecto nuevo: Ojo al huevo y Carrera de mantequilla (la rival se ve avanzar en directo).
 - Pantalla de carga con barra de progreso.
 - Menú nuevo: el personaje se cambia con flechas y se ve su descripción.
 - Guía «Cómo se juega» dentro del juego, con pestañas de objetivo, jugadas, trampas y controles.

@@ -22,7 +22,7 @@ Pero aquí puedes esconder fichas en la manga, espiar al de al lado y acusar al 
 
 - 🃏 **Rummikub de verdad**: 106 fichas, grupos, escaleras, comodines y primera bajada de 30 puntos.
 - 🫣 **Trampas**: esconde fichas en la manga, espía al vecino y acusa a quien creas que hace trampa.
-- ⚔️ **Duelos 1 contra 1** con ruleta de premios y minijuegos: reflejos, machacar el botón y piedra, papel o tijera.
+- ⚔️ **Duelos 1 contra 1** con presentación de fiesta y 6 minijuegos: Ojo al huevo, Carrera de mantequilla, Piedra, papel o tijera, ¡Que salte la tostada!, Croqueta caliente y Cuenta patos.
 - 🎉 **Eventos sorpresa**: terremoto, apagón, el gato, ronda relámpago, fiesta y duelo sorpresa.
 - 🧑‍🍳 **12 personajes** esculpidos por código, con esqueleto, animaciones y 8 emotes. Su cabeza sigue a tu cámara y los demás ven a quién miras.
 - 🍺 **Una taberna llena de cosas** con las que enredar: pelota, gato, gramola, dardos, tele…
@@ -97,7 +97,7 @@ La guía completa, con un probador de jugadas, está en la **[web de documentaci
 client/                 el juego en el navegador
   index.html            todas las pantallas
   public/models/        los 12 personajes (.glb)
-  src/                  main, mundo 3D, red, tablero, escena/ y personajes/
+  src/                  main, mundo 3D, red, tablero, duelo, escena/ y personajes/
 server/                 la partida: salas, reglas, caos, bots y validación
 herramientas/escultura/ el escultor que genera los personajes
 docs/                   la web de GitHub Pages

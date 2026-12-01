@@ -56,7 +56,15 @@
   <!-- ============ ELEGIR PERSONAJE ============ -->
   <section id="p-personajes" class="pantalla">
     <div class="cabecera"><button class="b b-claro volver" data-ir="p-menu">← Volver</button><h2>ELIGE TU PERSONAJE</h2><span class="sub" id="cuenta-pj"></span></div>
-    <div id="rejilla-personajes" class="rejilla"></div>
+    <div class="escaparate">
+      <div class="vitrina" id="vitrina"><div class="cargando-pj">Cargando…</div><span class="pista-vitrina">Arrastra para girarlo</span></div>
+      <div class="ficha-pj">
+        <h3 id="pj-nombre"></h3>
+        <p id="pj-bio"></p>
+        <div class="fila"><button id="btn-saludar" class="b b-claro">👋 Saluda</button><button id="btn-elegir-pj" class="b b-coral">¡ME LO QUEDO!</button></div>
+      </div>
+    </div>
+    <div class="estanteria" id="rejilla-personajes"></div>
   </section>
 
   <!-- ============ SALA ============ -->
@@ -106,17 +114,10 @@
     <div id="emotes" class="emotes" hidden></div>
     <div id="elegir-acusado" class="panel flotante" hidden><span id="titulo-elegir" class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar" class="lista-elegir"></div><button class="b b-claro cerrar">Cancelar</button></div>
 
-    <!-- Duelo 1 contra 1: ruleta de premio + minijuego -->
-    <div id="duelo" class="panel duelo" hidden>
-      <div class="duelo-cab"><span class="etiqueta">¡DUELO!</span><span id="duelo-juego" class="sub"></span></div>
-      <div class="duelo-vs">
-        <div class="duelista"><img id="duelo-img-a" alt=""><b id="duelo-a"></b></div>
-        <span class="vs">VS</span>
-        <div class="duelista"><img id="duelo-img-b" alt=""><b id="duelo-b"></b></div>
-      </div>
-      <div id="duelo-ruleta" class="ruleta-caja"><div class="flecha">▼</div><div id="ruleta" class="ruleta"></div><p id="duelo-premio" class="premio"></p></div>
-      <div id="duelo-zona" class="duelo-zona"></div>
-      <p id="duelo-texto" class="duelo-texto"></p>
+    <!-- Duelo 1 contra 1: presentación + minijuego (se dibuja en el lienzo, ver duelo.js) -->
+    <div id="duelo" class="duelo-capa" hidden>
+      <canvas id="lienzo-duelo" width="960" height="540" aria-label="Duelo 1 contra 1"></canvas>
+      <button id="btn-cerrar-duelo" class="b b-claro cerrar-duelo" aria-label="Cerrar el resultado del duelo">✕</button>
     </div>
 
     <!-- Fichas vistas (espiar / chivato) -->
@@ -185,7 +186,7 @@
         <p>🫣 <b>Manga</b>: esconde hasta 2 fichas. Si te pillan, las devuelves y robas 2.</p>
         <p>👉 <b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
         <p>👀 <b>Espiar</b>: te inclinas y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
-        <p>⚔️ <b>Retar 1v1</b>: 2 veces por partida. Una ruleta decide el premio y un minijuego, el ganador.</p>
+        <p>⚔️ <b>Retar 1v1</b>: 2 veces por partida. Se baraja un minijuego al azar y el ganador se lleva el premio.</p>
         <p>🎉 <b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago… pasan cuando menos te lo esperas.</p>
       </div>
       <div class="pest" id="pest-controles" hidden>
