@@ -1,0 +1,109 @@
+// app.js — Lo que se mueve en la web de documentación: lluvia de fichas, menú del móvil,
+// el reparto de personajes, el probador de jugadas y las secciones que aparecen al bajar.
+
+const $ = (s) => document.querySelector(s);
+
+// ---------- lluvia de fichas en la portada
+const COLORES = ['r', 'b', 'o', 'k'];
+const lluvia = $('.lluvia');
+if (lluvia && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  for (let i = 0; i < 16; i++) {
+    const f = document.createElement('span');
+    const c = COLORES[i % 4];
+    f.className = 'ficha ' + c;
+    f.textContent = 1 + ((i * 7) % 13);
+    f.style.left = `${(i * 6.3 + 2) % 98}%`;
+    f.style.animationDuration = `${9 + (i % 5) * 2.3}s`;
+    f.style.animationDelay = `${-i * 1.7}s`;
+    f.style.setProperty('--giro', `${(i % 2 ? 1 : -1) * (120 + i * 20)}deg`);
+    f.style.color = { r: '#d7262d', b: '#1f5fc4', o: '#e8841a', k: '#1b1720' }[c];
+    lluvia.appendChild(f);
+  }
+}
+
+// ---------- menú del móvil
+const nav = $('#nav'), botonMenu = $('.menu-movil');
+botonMenu.addEventListener('click', () => { const abrir = !nav.classList.contains('abierto'); nav.classList.toggle('abierto', abrir); botonMenu.setAttribute('aria-expanded', String(abrir)); });
+nav.addEventListener('click', (e) => { if (e.target.tagName === 'A') { nav.classList.remove('abierto'); botonMenu.setAttribute('aria-expanded', 'false'); } });
+
+// ---------- marcar en el menú la sección que se está leyendo
+const enlaces = [...nav.querySelectorAll('a[href^="#"]')];
+const vigia = new IntersectionObserver((entradas) => {
+  for (const e of entradas) if (e.isIntersecting) enlaces.forEach((a) => a.setAttribute('aria-current', String(a.getAttribute('href') === '#' + e.target.id)));
+}, { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('main > section[id]').forEach((s) => vigia.observe(s));
+
+// ---------- reparto (los mismos textos que client/src/personajes/catalogo.js)
+const REPARTO = [
+  ['platano', 'Don Plátano', 'Gafas de sol día y noche. Si pierde, se resbala.'],
+  ['cactus', 'Pincho', 'Cactus vaquero. Abrazos no, gracias. Fichas sí.'],
+  ['tostada', 'Tostadín', 'Siempre cae del lado de la mantequilla. Y de las fichas buenas.'],
+  ['aguacate', 'Guaca', 'Tiene un hueso en la barriga y un as en la manga.'],
+  ['pato', 'Cuac', 'Pato de goma con flotador. Se cree el rey de la bañera. Y de la mesa.'],
+  ['ficha', 'Trece', 'Una ficha de Rummikub con patas. Nadie la juega nunca y está harta.'],
+  ['croqueta', 'Capitán Croqueta', 'Rebozado y valiente. Su superpoder: estar siempre crujiente.'],
+  ['gelatina', 'Tembleque', 'Flan de gelatina con su guinda. Tiembla cuando miente. O sea, siempre.'],
+  ['brocoli', 'Brocolino', 'Va de duro con sus gafas y su cadena, pero llora con la cebolla.'],
+  ['rosco', 'Rosco', 'Dónut de fresa al que le falta un mordisco. Culpa a todo el mundo.'],
+  ['calcetin', 'Tufo', 'Calcetín desparejado con moscas de mascota. Perdió a su pareja en la lavadora.'],
+  ['guindilla', 'Guindi', 'Pica tanto que suda y echa fuego. Se enfada si pierde. Y si gana.']
+];
+$('#reparto').append(...REPARTO.map(([id, nombre, bio]) => {
+  const a = document.createElement('article'); a.className = 'pj aparece';
+  const img = document.createElement('img'); img.src = `img/personajes/${id}.jpg`; img.alt = `Retrato de ${nombre}`; img.loading = 'lazy'; img.width = img.height = 320;
+  const h = document.createElement('h3'); h.textContent = nombre;
+  const p = document.createElement('p'); p.textContent = bio;
+  a.append(img, h, p); return a;
+}));
+
+// ---------- probador de jugadas (copia de esGrupo, esEscalera y puntosJugada de server/reglas.js)
+const esComodin = (f) => f.n === 0;
+function esGrupo(fs) {
+  if (fs.length < 3 || fs.length > 4) return false;
+  const normales = fs.filter((f) => !esComodin(f)); if (!normales.length) return true;
+  const n = normales[0].n; if (normales.some((f) => f.n !== n)) return false;
+  return new Set(normales.map((f) => f.c)).size === normales.length;
+}
+function esEscalera(fs) {
+  if (fs.length < 3 || fs.length > 13) return false;
+  const idx = fs.findIndex((f) => !esComodin(f)); if (idx === -1) return true;
+  const color = fs[idx].c, inicio = fs[idx].n - idx;
+  if (inicio < 1 || inicio + fs.length - 1 > 13) return false;
+  return fs.every((f, i) => esComodin(f) || (f.c === color && f.n === inicio + i));
+}
+function puntos(fs) {
+  if (esEscalera(fs)) { const idx = fs.findIndex((f) => !esComodin(f)); if (idx === -1) return 0; const ini = fs[idx].n - idx; return fs.reduce((s, _f, i) => s + ini + i, 0); }
+  if (esGrupo(fs)) { const f = fs.find((x) => !esComodin(x)); return f ? f.n * fs.length : 0; }
+  return 0;
+}
+let atril = [], mesa = [];
+function repartir() {
+  const n = 4 + Math.floor(Math.random() * 7), c = COLORES[Math.floor(Math.random() * 4)];
+  // siempre hay al menos una escalera y un grupo posibles
+  atril = [{ n, c }, { n: n + 1, c }, { n: n + 2, c }, { n, c: COLORES[(COLORES.indexOf(c) + 1) % 4] }, { n, c: COLORES[(COLORES.indexOf(c) + 2) % 4] }, { n: 0, c: 'j' }];
+  for (let i = 0; i < 4; i++) atril.push({ n: 1 + Math.floor(Math.random() * 13), c: COLORES[Math.floor(Math.random() * 4)] });
+  atril = atril.map((f, i) => ({ ...f, id: i })).sort(() => Math.random() - 0.5);
+  mesa = []; pintar();
+}
+function boton(f, alTocar) {
+  const b = document.createElement('button'); b.className = `ficha ${f.c}`; b.textContent = f.n ? f.n : '☺';
+  b.setAttribute('aria-label', f.n ? `${f.n} ${{ r: 'rojo', b: 'azul', o: 'naranja', k: 'negro' }[f.c]}` : 'comodín');
+  b.addEventListener('click', alTocar); return b;
+}
+function pintar() {
+  $('#p-atril').replaceChildren(...atril.map((f) => boton(f, () => { atril = atril.filter((x) => x !== f); mesa.push(f); pintar(); })));
+  $('#p-jugada').replaceChildren(...mesa.map((f) => boton(f, () => { mesa = mesa.filter((x) => x !== f); atril.push(f); pintar(); })));
+  const v = $('#p-veredicto');
+  if (!mesa.length) { v.textContent = 'Toca fichas para empezar.'; v.className = 'veredicto'; return; }
+  if (mesa.length < 3) { v.textContent = `Llevas ${mesa.length}. Hacen falta al menos 3.`; v.className = 'veredicto'; return; }
+  const ok = esGrupo(mesa) ? 'un grupo' : esEscalera(mesa) ? 'una escalera' : null;
+  v.textContent = ok ? `¡Vale! Es ${ok} de ${puntos(mesa)} puntos${puntos(mesa) >= 30 ? ': te serviría para la primera bajada.' : '.'}` : 'No vale: no es ni grupo ni escalera (en las escaleras importa el orden).';
+  v.className = 'veredicto ' + (ok ? 'bien' : 'mal');
+}
+$('#p-vaciar').addEventListener('click', () => { atril.push(...mesa); mesa = []; pintar(); });
+$('#p-otra').addEventListener('click', repartir);
+repartir();
+
+// ---------- las tarjetas aparecen al bajar
+const vistas = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); vistas.unobserve(e.target); } }), { threshold: 0.12 });
+document.querySelectorAll('.tarjeta, .pasos li, .galeria figure, .tabla-caja, .diagrama, .pj').forEach((el) => { el.classList.add('aparece'); vistas.observe(el); });

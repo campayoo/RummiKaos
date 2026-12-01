@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RummiKaos · Guía del juego y documentación</title>
+  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, duelos y eventos sorpresa. Guía del juego y documentación del código.">
+  <meta name="author" content="Pablo Campayo Viñes">
+  <meta property="og:title" content="RummiKaos">
+  <meta property="og:description" content="Rummikub online en 3D con trampas, duelos y eventos sorpresa.">
+  <meta property="og:image" content="img/menu.jpg">
+  <meta name="theme-color" content="#ffc93c">
+  <link rel="icon" href="img/icono.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
+
+<header class="barra">
+  <a class="marca" href="#inicio" aria-label="RummiKaos, inicio"><span class="mini-ficha" aria-hidden="true">13</span><span>RUMMI<b>KAOS</b></span></a>
+  <button class="menu-movil" aria-expanded="false" aria-controls="nav">Menú</button>
+  <nav id="nav" aria-label="Secciones">
+    <a href="#empezar">Empezar</a>
+    <a href="#guia">Guía</a>
+    <a href="#personajes">Personajes</a>
+    <a href="#codigo">Código</a>
+    <a class="nav-gh" href="https://github.com/campayoo/RUMMIKAOS">GitHub</a>
+  </nav>
+</header>
+
+<main id="contenido">
+  <!-- ======================= PORTADA ======================= -->
+  <section id="inicio" class="portada">
+    <div class="lluvia" aria-hidden="true"></div>
+    <div class="portada-texto">
+      <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
+      <p class="entradilla">Un Rummikub de verdad, en 3D y con amigos. Pero aquí puedes esconder fichas en la manga, espiar al de al lado, acusar al tramposo y retarle a un duelo. Todo vale mientras no te pillen.</p>
+      <div class="botones">
+        <a class="b b-coral" href="#empezar">Cómo jugar en clase</a>
+        <a class="b b-claro" href="https://github.com/campayoo/RUMMIKAOS/releases/latest">Descargar la v1.0.0</a>
+      </div>
+      <ul class="datos">
+        <li><b>4</b> jugadores por mesa</li>
+        <li><b>12</b> personajes</li>
+        <li><b>30 s</b> por movimiento</li>
+        <li><b>0</b> trampas de verdad posibles</li>
+      </ul>
+    </div>
+    <figure class="portada-foto">
+      <img src="img/partida.jpg" alt="Una partida de RummiKaos: la mesa de la taberna, las fichas en el atril y los rivales sentados enfrente" width="1440" height="900">
+    </figure>
+  </section>
+
+  <!-- ======================= EMPEZAR ======================= -->
+  <section id="empezar" class="seccion">
+    <h2>Empezar a jugar</h2>
+    <p class="intro">RummiKaos funciona en el navegador. Uno de la clase arranca el servidor en su ordenador y los demás entran desde el suyo o desde el móvil, en el mismo wifi.</p>
+    <ol class="pasos">
+      <li>
+        <h3>Instala Node.js</h3>
+        <p>La versión 20 o una más nueva. Se descarga gratis de <a href="https://nodejs.org">nodejs.org</a>.</p>
+      </li>
+      <li>
+        <h3>Arranca el juego</h3>
+        <pre><code>git clone https://github.com/campayoo/RUMMIKAOS.git
+cd RUMMIKAOS
+npm install
+npm start</code></pre>
+        <p>En Windows también vale con hacer doble clic en <code>arrancar_juego.bat</code>.</p>
+      </li>
+      <li>
+        <h3>Invita a tu clase</h3>
+        <p>Abre <code>http://localhost:3000</code>, pulsa <b>Crear sala</b> y comparte el código de 4 letras. Tus amigos entran con tu IP, por ejemplo <code>http://192.168.1.25:3000</code>, o con el enlace que copia el botón de la sala. Los sitios vacíos los ocupan bots.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ======================= GUÍA ======================= -->
+  <section id="guia" class="seccion">
+    <h2>Guía del juego</h2>
+    <p class="intro">Gana quien se queda antes sin fichas. Cada jugador empieza con 14 y en su turno baja jugadas a la mesa o roba una del pozo.</p>
+
+    <div class="reglas">
+      <article class="tarjeta">
+        <h3>Grupo</h3>
+        <div class="fichas"><span class="ficha r">7</span><span class="ficha b">7</span><span class="ficha k">7</span></div>
+        <p>3 o 4 fichas con el mismo número y de distinto color.</p>
+      </article>
+      <article class="tarjeta">
+        <h3>Escalera</h3>
+        <div class="fichas"><span class="ficha o">4</span><span class="ficha o">5</span><span class="ficha o">6</span><span class="ficha o">7</span></div>
+        <p>3 o más fichas seguidas del mismo color. El 1 no va detrás del 13.</p>
+      </article>
+      <article class="tarjeta">
+        <h3>Comodín</h3>
+        <div class="fichas"><span class="ficha j">☺</span></div>
+        <p>Vale por cualquier ficha. Si te quedas con él en la mano al final, cuenta 30 puntos.</p>
+      </article>
+      <article class="tarjeta">
+        <h3>Primera bajada</h3>
+        <div class="fichas"><span class="ficha b">10</span><span class="ficha b">11</span><span class="ficha b">12</span></div>
+        <p>Tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa.</p>
+      </article>
+    </div>
+
+    <div class="probador tarjeta" id="probador">
+      <div class="probador-cab">
+        <h3>Prueba tus jugadas</h3>
+        <p>Toca fichas del atril para ponerlas en la mesa. El juego las comprueba con las mismas reglas que el servidor.</p>
+      </div>
+      <div class="probador-mesa" aria-live="polite"><div id="p-jugada" class="fichas"></div><p id="p-veredicto" class="veredicto">Toca fichas para empezar.</p></div>
+      <div id="p-atril" class="probador-atril fichas" aria-label="Atril de prueba"></div>
+      <div class="probador-botones"><button class="b b-claro" id="p-vaciar">Vaciar la mesa</button><button class="b b-amarillo" id="p-otra">Otras fichas</button></div>
+    </div>
+
+    <h3 class="sub-titulo">El reloj</h3>
+    <p class="texto">Tienes <b>30 segundos por movimiento</b> y como mucho 2 minutos por turno. Si se acaba el tiempo sin jugar, robas una ficha y pasa el turno. Si se acaba el pozo y nadie puede jugar, gana quien tenga menos puntos en la mano.</p>
+
+    <h3 class="sub-titulo">Las trampas</h3>
+    <div class="trampas">
+      <article class="tarjeta t-morado"><span class="emoji" aria-hidden="true">🫣</span><h4>Esconder en la manga</h4><p>Guarda hasta 2 fichas. Quien te esté mirando justo en ese momento puede verlo. Si ganas con algo en la manga, te caen 3 fichas de castigo.</p></article>
+      <article class="tarjeta t-coral"><span class="emoji" aria-hidden="true">👉</span><h4>Acusar</h4><p>Una vez por turno. Si el acusado tenía fichas escondidas, las devuelve y roba 2. Si era inocente, robas tú 2.</p></article>
+      <article class="tarjeta t-turquesa"><span class="emoji" aria-hidden="true">👀</span><h4>Espiar</h4><p>Te inclinas y ves 2 fichas del vecino. Pero todos ven a tu personaje inclinarse, y te pueden pillar.</p></article>
+      <article class="tarjeta t-amarillo"><span class="emoji" aria-hidden="true">🧠</span><h4>Las miradas</h4><p>La cabeza de tu personaje sigue a tu cámara en directo. Los demás saben a quién miras.</p></article>
+    </div>
+
+    <h3 class="sub-titulo">Duelos y eventos sorpresa</h3>
+    <div class="dos">
+      <article class="tarjeta">
+        <h4>⚔️ Retar 1 contra 1</h4>
+        <p>Puedes retar 2 veces por partida. Una ruleta elige el premio y un minijuego decide quién gana. Mientras dura el duelo, el reloj se para.</p>
+        <ul>
+          <li><b>Premios</b>: endosar 2 fichas, que el otro robe 2, ver su mano entera o robarle un comodín.</li>
+          <li><b>Minijuegos</b>: reflejos, machacar el botón y piedra, papel o tijera.</li>
+        </ul>
+      </article>
+      <article class="tarjeta">
+        <h4>🎉 Eventos sorpresa</h4>
+        <p>Cada pocos turnos pasa algo en la taberna:</p>
+        <ul class="eventos">
+          <li><b>Terremoto</b>: todos pasan una ficha a la izquierda.</li>
+          <li><b>Apagón</b>: 12 segundos en los que nadie ve las trampas.</li>
+          <li><b>El gato</b>: le trae un «regalo» al que va ganando.</li>
+          <li><b>Ronda relámpago</b>: 15 segundos por movimiento.</li>
+          <li><b>Fiesta</b> y <b>duelo sorpresa</b>.</li>
+        </ul>
+      </article>
+    </div>
+
+    <h3 class="sub-titulo">Controles</h3>
+    <div class="tabla-caja">
+      <table class="tabla">
+        <thead><tr><th>Acción</th><th>Ordenador</th><th>Móvil o tablet</th></tr></thead>
+        <tbody>
+          <tr><td>Mirar alrededor</td><td>Arrastrar con el ratón</td><td>Arrastrar con el dedo</td></tr>
+          <tr><td>Abrir o cerrar la mesa para mover fichas</td><td><kbd>V</kbd></td><td>Mover fichas</td></tr>
+          <tr><td>Robar o pasar</td><td><kbd>D</kbd></td><td>Robar / pasar</td></tr>
+          <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Esconder</td></tr>
+          <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Acusar</td></tr>
+          <tr><td>Espiar a la izquierda o a la derecha</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← y →</td></tr>
+          <tr><td>Retar a un duelo</td><td><kbd>R</kbd></td><td>Retar 1v1</td></tr>
+          <tr><td>Pulsar en el minijuego</td><td><kbd>Espacio</kbd></td><td>El botón gigante</td></tr>
+          <tr><td>Emotes</td><td><kbd>1</kbd> a <kbd>8</kbd></td><td>😄</td></tr>
+          <tr><td>Pausa, guía y ajustes</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
+          <tr><td>Tocar cosas de la taberna (pelota, gato, gramola…)</td><td>Clic</td><td>Toque</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 class="sub-titulo">Capturas</h3>
+    <div class="galeria">
+      <figure><img src="img/menu.jpg" alt="Menú principal con el selector de personaje" loading="lazy" width="1440" height="900"><figcaption>Menú: elige personaje y crea una sala.</figcaption></figure>
+      <figure><img src="img/sala.jpg" alt="Sala de espera con el código de 4 letras y los sitios libres" loading="lazy" width="1440" height="900"><figcaption>Sala: comparte el código o el enlace.</figcaption></figure>
+      <figure><img src="img/mesa.jpg" alt="La mesa vista desde arriba con las fichas tumbadas para arrastrarlas" loading="lazy" width="1440" height="900"><figcaption>La mesa desde arriba: arrastra tus fichas.</figcaption></figure>
+      <figure><img src="img/guia.jpg" alt="La guía del juego abierta dentro de la partida" loading="lazy" width="1440" height="900"><figcaption>La guía, siempre a mano en la pausa.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- ======================= PERSONAJES ======================= -->
+  <section id="personajes" class="seccion">
+    <h2>Los clientes de la taberna</h2>
+    <p class="intro">Doce personajes esculpidos por código: ni modelos comprados ni generados con IA. Cada uno es un archivo de JavaScript que junta formas redondas y las convierte en un modelo 3D con esqueleto.</p>
+    <div class="reparto" id="reparto"></div>
+  </section>
+
+  <!-- ======================= CÓDIGO ======================= -->
+  <section id="codigo" class="seccion">
+    <h2>Documentación del código</h2>
+    <p class="intro">Node.js, Express y Socket.IO en el servidor; Three.js y Vite en el cliente. Sin frameworks: JavaScript moderno con módulos.</p>
+
+    <h3 class="sub-titulo">Arquitectura</h3>
+    <p class="texto">El servidor es la única fuente de verdad. El navegador dibuja y pide cosas; el servidor decide si se pueden hacer y le cuenta a cada jugador solo lo que puede ver.</p>
+    <figure class="diagrama">
+      <svg viewBox="0 0 900 360" role="img" aria-labelledby="arq-t arq-d">
+        <title id="arq-t">Arquitectura de RummiKaos</title>
+        <desc id="arq-d">Cuatro navegadores se conectan por Socket.IO a un servidor Node. El servidor tiene salas, partidas, reglas, caos, bots y validación.</desc>
+        <defs><marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3b1f0e"/></marker></defs>
+        <g class="caja-svg"><rect x="20" y="30" width="250" height="300" rx="22"/><text x="145" y="66" class="t-svg">NAVEGADOR</text></g>
+        <g class="modulo"><rect x="44" y="88" width="202" height="44" rx="12"/><text x="145" y="115">main.js · pantallas y HUD</text></g>
+        <g class="modulo"><rect x="44" y="142" width="202" height="44" rx="12"/><text x="145" y="169">mundo.js · Three.js</text></g>
+        <g class="modulo"><rect x="44" y="196" width="202" height="44" rx="12"/><text x="145" y="223">tablero3d.js · arrastrar</text></g>
+        <g class="modulo"><rect x="44" y="250" width="202" height="44" rx="12"/><text x="145" y="277">red.js · Socket.IO</text></g>
+        <line x1="276" y1="200" x2="414" y2="200" class="linea" marker-end="url(#flecha)" marker-start="url(#flecha)"/>
+        <text x="345" y="185" class="t-peq">peticiones</text><text x="345" y="226" class="t-peq">estado propio</text>
+        <g class="caja-svg servidor"><rect x="420" y="30" width="460" height="300" rx="22"/><text x="650" y="66" class="t-svg">SERVIDOR NODE</text></g>
+        <g class="modulo"><rect x="444" y="88" width="196" height="44" rx="12"/><text x="542" y="115">index.js · HTTP + sockets</text></g>
+        <g class="modulo"><rect x="660" y="88" width="196" height="44" rx="12"/><text x="758" y="115">validar.js · límites</text></g>
+        <g class="modulo"><rect x="444" y="142" width="196" height="44" rx="12"/><text x="542" y="169">salas.js · códigos y bots</text></g>
+        <g class="modulo destacado"><rect x="444" y="196" width="412" height="44" rx="12"/><text x="650" y="223">partida.js · la única fuente de verdad</text></g>
+        <g class="modulo"><rect x="444" y="250" width="128" height="44" rx="12"/><text x="508" y="277">reglas.js</text></g>
+        <g class="modulo"><rect x="586" y="250" width="128" height="44" rx="12"/><text x="650" y="277">caos.js</text></g>
+        <g class="modulo"><rect x="728" y="250" width="128" height="44" rx="12"/><text x="792" y="277">bots.js</text></g>
+        <g class="modulo"><rect x="660" y="142" width="196" height="44" rx="12"/><text x="758" y="169">reloj y turnos</text></g>
+      </svg>
+    </figure>
+
+    <h3 class="sub-titulo">Qué pasa en un turno</h3>
+    <ol class="flujo">
+      <li><b>Tú</b> mueves fichas en la mesa 3D. <code>tablero.js</code> comprueba en tu navegador si cada jugada vale, solo para avisarte.</li>
+      <li>Al confirmar, <code>red.js</code> manda <code>jugar</code> con cómo quieres que quede la mesa: una lista de jugadas con los ids de las fichas.</li>
+      <li><code>validar.js</code> mira el formato: ids válidos, como mucho 40 jugadas y 106 fichas. Si no, se descarta.</li>
+      <li><code>partida.js</code> llama a <code>comprobarTurno()</code> de <code>reglas.js</code>: que las fichas nuevas sean tuyas, que no quites nada de la mesa, que todo sean grupos o escaleras y los 30 puntos de la primera bajada.</li>
+      <li>Si vale, actualiza la partida, avisa a todos con un <code>evento</code> y manda a cada uno su <code>estado</code>, con su mano y nada más.</li>
+    </ol>
+
+    <h3 class="sub-titulo">Carpetas</h3>
+<pre class="arbol"><code>RUMMIKAOS/
+├── client/                  el juego en el navegador (Vite)
+│   ├── index.html           todas las pantallas
+│   ├── public/models/       los 12 personajes en .glb
+│   ├── public/retratos/     fotos de reserva de los personajes
+│   └── src/
+│       ├── main.js          pantallas, HUD, teclado y eventos
+│       ├── mundo.js         escena 3D, cámara, calidad gráfica
+│       ├── red.js           conexión y reconexión
+│       ├── tablero.js       reglas de la mesa en el cliente
+│       ├── tablero3d.js     jugar sobre la mesa 3D
+│       ├── escena/          la taberna y las fichas 3D
+│       └── personajes/      catálogo, animaciones y retratos
+├── server/                  el servidor (Node)
+│   ├── index.js             HTTP, cabeceras y mensajes
+│   ├── salas.js             salas, bots, reloj y miradas
+│   ├── partida.js           una partida, de principio a fin
+│   ├── reglas.js            reglas puras de Rummikub
+│   ├── caos.js              duelos y eventos sorpresa
+│   ├── bots.js              los jugadores automáticos
+│   ├── validar.js           todo lo que llega es sospechoso
+│   └── test/                pruebas con node --test
+├── herramientas/escultura/  el escultor de personajes
+└── docs/                    esta web (GitHub Pages)</code></pre>
+
+    <h3 class="sub-titulo">Mensajes entre el navegador y el servidor</h3>
+    <div class="dos">
+      <div class="tabla-caja">
+        <table class="tabla">
+          <caption>Del navegador al servidor</caption>
+          <thead><tr><th>Mensaje</th><th>Para qué</th></tr></thead>
+          <tbody>
+            <tr><td><code>crear</code> / <code>unirse</code></td><td>Entrar en una sala con nombre y personaje</td></tr>
+            <tr><td><code>reconectar</code></td><td>Volver a la partida con el secreto guardado</td></tr>
+            <tr><td><code>empezar</code></td><td>Solo el anfitrión; rellena con bots</td></tr>
+            <tr><td><code>jugar</code></td><td>Propuesta de cómo queda la mesa</td></tr>
+            <tr><td><code>robar</code></td><td>Robar una ficha y pasar</td></tr>
+            <tr><td><code>esconder</code> / <code>sacar</code></td><td>Meter o sacar una ficha de la manga</td></tr>
+            <tr><td><code>acusar</code> / <code>espiar</code></td><td>Las trampas</td></tr>
+            <tr><td><code>retar</code> / <code>duelo</code></td><td>Empezar un duelo y jugar el minijuego</td></tr>
+            <tr><td><code>emote</code> / <code>mirar</code></td><td>Gestos y hacia dónde miras (10 veces por segundo)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tabla-caja">
+        <table class="tabla">
+          <caption>Del servidor al navegador</caption>
+          <thead><tr><th>Mensaje</th><th>Qué lleva</th></tr></thead>
+          <tbody>
+            <tr><td><code>sala</code></td><td>Código, jugadores y anfitrión</td></tr>
+            <tr><td><code>estado</code></td><td>La partida vista por ti: mesa, tu mano, tu manga, cuántas fichas tiene cada uno</td></tr>
+            <tr><td><code>evento</code></td><td>Lo que acaba de pasar: jugada, robo, acusación, duelo, sorpresa, emote, error, fin…</td></tr>
+            <tr><td><code>miradas</code></td><td>Hacia dónde mira cada personaje</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <h3 class="sub-titulo">Seguridad: por qué no se puede hacer trampa de verdad</h3>
+    <div class="trampas">
+      <article class="tarjeta"><h4>Cada uno ve lo suyo</h4><p>Las fichas de los demás nunca salen del servidor. Abrir las herramientas del navegador no enseña nada.</p></article>
+      <article class="tarjeta"><h4>Todo se valida</h4><p>Tipo, tamaño, turno y dueño de cada ficha. Los nombres se limpian y los mensajes pesan como mucho 16 KB.</p></article>
+      <article class="tarjeta"><h4>Límite de mensajes</h4><p>Cada conexión tiene un cubo de 30 fichas que se rellena a 20 por segundo. Quien inunda el servidor queda desconectado.</p></article>
+      <article class="tarjeta"><h4>Cabeceras seguras</h4><p>Política de contenido estricta, <code>nosniff</code>, sin iframes ajenos y sin referer.</p></article>
+    </div>
+
+    <h3 class="sub-titulo">Personajes hechos con código</h3>
+    <p class="texto">Cada personaje de <code>herramientas/escultura/chibi/personajes/</code> describe su cuerpo con formas (esferas, elipsoides, conos, toros, cajas) que se funden, se restan o se pintan. El escultor calcula un campo de distancias, saca la malla, le pone un esqueleto con pesos y la guarda en <code>.glb</code>.</p>
+    <ol class="tubo">
+      <li><b>Formas</b><span>esfera, cono, toro…</span></li>
+      <li><b>Campo de distancias</b><span>unión suave</span></li>
+      <li><b>Malla</b><span>con colores por vértice</span></li>
+      <li><b>Esqueleto</b><span>pesos automáticos</span></li>
+      <li><b>.glb</b><span>listo para Three.js</span></li>
+    </ol>
+    <pre><code>npm run personajes                      # los 12
+npm run personajes -- rosco guindilla   # solo esos dos</code></pre>
+
+    <h3 class="sub-titulo">Comandos</h3>
+    <div class="tabla-caja">
+      <table class="tabla">
+        <thead><tr><th>Comando</th><th>Qué hace</th></tr></thead>
+        <tbody>
+          <tr><td><code>npm start</code></td><td>Compila el cliente y arranca el servidor en el puerto 3000</td></tr>
+          <tr><td><code>npm run dev:servidor</code> + <code>npm run dev:cliente</code></td><td>Desarrollo: servidor que se reinicia solo y Vite con recarga en caliente (puerto 5173)</td></tr>
+          <tr><td><code>npm test</code></td><td>Pruebas de las reglas y de la partida</td></tr>
+          <tr><td><code>npm run personajes</code></td><td>Vuelve a esculpir los personajes</td></tr>
+          <tr><td><code>PORT=8080 npm run servidor</code></td><td>Arranca en otro puerto (sin volver a compilar)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="pie">
+  <p><b>RummiKaos</b> · v1.0.0 · Hecho por <a href="https://github.com/campayoo">Pablo Campayo Viñes</a>, 2º de DAM en el IES Abastos.</p>
+  <p>Código con licencia <a href="https://github.com/campayoo/RUMMIKAOS/blob/main/LICENSE">MIT</a>. Rummikub es una marca de Kodkod; este es un proyecto de clase sin relación con ella.</p>
+</footer>
+
+<script src="app.js" type="module"></script>
+</body>
+</html>

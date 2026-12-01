@@ -1,19 +1,38 @@
 {
   "name": "rummikaos",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
-  "description": "RummiKaos: Rummikub online en primera persona, con trampas, en una taberna 3D.",
-  "author": "Pablo Campayo Viñes",
-  "license": "UNLICENSED",
+  "description": "RummiKaos: Rummikub online en 3D, con trampas, duelos y eventos sorpresa. Juega con tus amigos o contra bots.",
+  "author": "Pablo Campayo Viñes (https://github.com/campayoo)",
+  "license": "MIT",
+  "homepage": "https://campayoo.github.io/RUMMIKAOS/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/campayoo/RUMMIKAOS.git"
+  },
+  "bugs": {
+    "url": "https://github.com/campayoo/RUMMIKAOS/issues"
+  },
+  "keywords": [
+    "rummikub",
+    "juego",
+    "threejs",
+    "socket.io",
+    "multijugador",
+    "3d"
+  ],
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "npm run build && node server/index.js",
     "build": "vite build",
     "servidor": "node server/index.js",
     "dev:servidor": "node --watch server/index.js",
     "dev:cliente": "vite",
-    "test": "node --test server/test/reglas.test.js server/test/partida.test.js"
+    "test": "node --test server/test/reglas.test.js server/test/partida.test.js",
+    "personajes": "node herramientas/escultura/chibi/generar.mjs"
   },
   "dependencies": {
     "express": "^4.21.0",
