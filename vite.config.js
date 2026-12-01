@@ -10,8 +10,7 @@ export default defineConfig({
   // con "UNKNOWN: copyfile"). El servidor sirve client/public directamente.
   build: {
     outDir: '../dist', emptyOutDir: true, copyPublicDir: false, chunkSizeWarningLimit: 1200,
-    // dos páginas: el juego y la página de prueba de los personajes 2D (/personajes.html)
-    rollupOptions: { input: { juego: ruta('./client/index.html'), personajes: ruta('./client/personajes.html') } }
+    rollupOptions: { input: { juego: ruta('./client/index.html') } }
   },
   server: {
     port: 5173,

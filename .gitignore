@@ -1,7 +1,24 @@
+# dependencias y compilados
 node_modules/
 dist/
+
+# lo que ya no se usa (se guarda en local, no se sube)
+_archivo/
+_tmp/
+
+# sistema y editores
 .DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.claude/
+
+# registros y secretos
 *.log
 .env
-RUMMIKAOS.zip
-rummikaos-actualizacion.tgz
+.env.*
+
+# copias empaquetadas
+*.zip
+*.tgz
