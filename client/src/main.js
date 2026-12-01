@@ -2,27 +2,56 @@
 // (los estilos se cargan desde index.html)
 import { Red } from './red.js';
 import { Mundo } from './mundo.js';
-import { Tablero, htmlFicha } from './tablero.js';
+import { htmlFicha } from './tablero.js';
+import { Tablero3D } from './tablero3d.js';
+import { generarRetratos } from './personajes/retratos3d.js';
 import { CATALOGO, CLAVES } from './personajes/catalogo.js';
 import { LISTA_EMOTES } from './personajes/animador.js';
+import { version as VERSION } from '../../package.json';
 
 const $ = (id) => document.getElementById(id);
-const retrato = (clave) => `/retratos/${clave}.jpg`;
+// fotos: se hacen en el navegador a partir de los modelos 3D (mientras tanto, las imágenes de /retratos)
+let RETRATOS = {};
+const retrato = (clave) => RETRATOS[clave] || `/retratos/${clave}.jpg`;
 const EMOTE_NOMBRE = { saludar: '👋 Saludar', reir: '😂 Reír', aplaudir: '👏 Aplaudir', llorar: '😭 Llorar', senalar: '👉 ¡Te pillé!', encoger: '🤷 Ni idea', golpear: '👊 Golpe en la mesa', bailar: '💃 Bailar' };
 
 const red = new Red();
 const mundo = new Mundo($('mundo'));
+if (location.search.includes('debug')) window.__mundo = mundo;
 let estado = null;
 let sala = null;
 let pantallaAnterior = 'p-menu';
 const seleccion = mundo.seleccion;
 
 // ---------------- Pantallas ----------------
+let cerrarMesa3D = null; // se rellena cuando existe el tablero 3D
+const CAPAS = ['p-pausa', 'p-guia', 'p-ajustes', 'p-fin'];
+let actual = 'p-menu';
 function ir(id) {
-  document.querySelectorAll('.pantalla').forEach((p) => p.classList.toggle('activa', p.id === id || (id === 'p-tablero' && p.id === 'p-juego') || (id === 'p-fin' && p.id === 'p-juego')));
+  if (!CAPAS.includes(id)) pantallaAnterior = id;
+  actual = id;
+  document.body.classList.toggle('en-mesa', id === 'p-tablero');
+  if (id !== 'p-tablero' && cerrarMesa3D) cerrarMesa3D();
+  const debajo = CAPAS.includes(id) ? (estado ? 'p-juego' : 'p-menu') : null; // la capa se ve encima de lo que había
+  document.querySelectorAll('.pantalla').forEach((p) => p.classList.toggle('activa', p.id === id || p.id === debajo || (id === 'p-tablero' && p.id === 'p-juego')));
+  const foco = document.querySelector(`#${id} [autofocus], #${id} .b-grande, #${id} .pestana`);
+  if (CAPAS.includes(id) && foco) foco.focus({ preventScroll: true });
 }
+// las capas vuelven a la pantalla de la que se abrieron
+const pilaCapas = [];
+function abrirCapa(id) { pilaCapas.push(actual); ir(id); }
+function cerrarCapa() { const atras = pilaCapas.pop(); ir(atras && atras !== actual ? atras : pantallaAnterior); }
 document.querySelectorAll('[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
-document.querySelectorAll('[data-ir-atras]').forEach((b) => { b.onclick = () => ir(pantallaAnterior); });
+document.querySelectorAll('[data-ir-atras]').forEach((b) => { b.onclick = cerrarCapa; });
+
+// ---------------- Avisos (mensajes cortos que se van solos) ----------------
+function avisar(texto, tipo = 'info', ms = 3200) {
+  const d = document.createElement('div'); d.className = 'aviso ' + tipo; d.textContent = texto;
+  $('avisos').appendChild(d);
+  setTimeout(() => d.classList.add('fuera'), ms); setTimeout(() => d.remove(), ms + 400);
+  while ($('avisos').children.length > 3) $('avisos').firstChild.remove();
+}
+const fallo = (e) => avisar(e?.message || String(e), 'mal');
 
 function narrar(t) { $('texto-narrador').textContent = t; }
 let tDestello;
@@ -34,13 +63,25 @@ function destello(t, color = '#ffd23f') {
 
 // ---------------- Menú ----------------
 let miPersonaje = localStorage.getItem('rummikaos-personaje');
-if (!CATALOGO[miPersonaje]) miPersonaje = 'bigoton';
+if (!CATALOGO[miPersonaje]) miPersonaje = 'platano';
 $('in-nombre').value = localStorage.getItem('rummikaos-nombre') || '';
 function pintarRetrato() {
   $('img-retrato').src = retrato(miPersonaje);
   $('nombre-personaje').textContent = CATALOGO[miPersonaje].nombre;
+  $('bio-personaje').textContent = CATALOGO[miPersonaje].bio;
 }
+function elegirPersonaje(k) { miPersonaje = k; localStorage.setItem('rummikaos-personaje', k); pintarRetrato(); }
+const pasarPersonaje = (d) => elegirPersonaje(CLAVES[(CLAVES.indexOf(miPersonaje) + d + CLAVES.length) % CLAVES.length]);
+$('pj-ant').onclick = () => pasarPersonaje(-1);
+$('pj-sig').onclick = () => pasarPersonaje(1);
+$('version').textContent = VERSION;
 pintarRetrato();
+generarRetratos(CATALOGO).then((r) => {
+  RETRATOS = r;
+  pintarRetrato();
+  if ($('p-personajes').classList.contains('activa')) pintarRejilla();
+  if (estado) pintarHud();
+}).catch((e) => console.warn('Retratos:', e));
 $('btn-retrato').onclick = () => { pintarRejilla(); ir('p-personajes'); };
 
 function pintarRejilla() {
@@ -53,9 +94,12 @@ function pintarRejilla() {
     const n = document.createElement('b'); n.textContent = CATALOGO[k].nombre;
     const s = document.createElement('small'); s.textContent = CATALOGO[k].bio;
     b.append(img, n, s);
-    b.onclick = () => { miPersonaje = k; localStorage.setItem('rummikaos-personaje', k); pintarRetrato(); ir('p-menu'); };
+    if (k === miPersonaje) { const e = document.createElement('span'); e.className = 'sello'; e.textContent = '✓ TÚ'; b.appendChild(e); }
+    b.style.setProperty('--retraso', `${CLAVES.indexOf(k) * 30}ms`);
+    b.onclick = () => { elegirPersonaje(k); ir('p-menu'); };
     r.appendChild(b);
   }
+  $('cuenta-pj').textContent = `${CLAVES.length} personajes`;
 }
 
 function nombre() {
@@ -66,15 +110,36 @@ function nombre() {
 }
 $('btn-crear').onclick = async () => {
   const n = nombre(); if (!n) return;
-  try { await red.crear(n, miPersonaje); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; }
+  $('btn-crear').disabled = true;
+  try { await red.crear(n, miPersonaje); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; } finally { $('btn-crear').disabled = false; }
 };
 $('btn-unirse').onclick = async () => {
   const n = nombre(); if (!n) return;
   const c = $('in-codigo').value.trim().toUpperCase();
+  if (c.length !== 4) { $('msg-menu').textContent = 'El código de sala tiene 4 letras.'; $('in-codigo').focus(); return; }
   try { await red.unirse(c, n, miPersonaje); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; }
 };
 $('in-codigo').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
-$('btn-ajustes').onclick = () => { pantallaAnterior = 'p-menu'; ir('p-ajustes'); };
+$('in-codigo').onkeydown = (e) => { if (e.key === 'Enter') $('btn-unirse').click(); };
+$('in-nombre').onkeydown = (e) => { if (e.key === 'Enter') $('btn-crear').click(); };
+$('btn-ajustes').onclick = () => abrirCapa('p-ajustes');
+$('btn-guia').onclick = () => abrirCapa('p-guia');
+// enlace de invitación: /?sala=ABCD rellena el código
+const salaInvitada = (new URLSearchParams(location.search).get('sala') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+if (salaInvitada.length === 4) { $('in-codigo').value = salaInvitada; $('msg-menu').textContent = `Te han invitado a la sala ${salaInvitada}: escribe tu nombre y pulsa «Unirse».`; }
+// pestañas de la guía
+document.querySelectorAll('.pestana').forEach((b) => {
+  b.onclick = () => {
+    document.querySelectorAll('.pestana').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll('.pest').forEach((p) => { p.hidden = p.id !== 'pest-' + b.dataset.pest; });
+  };
+});
+// teclas en los botones
+const verTeclas = () => document.body.classList.toggle('sin-teclas', localStorage.getItem('rummikaos-teclas') === 'no');
+$('chk-teclas').checked = localStorage.getItem('rummikaos-teclas') !== 'no';
+$('chk-teclas').onchange = (e) => { localStorage.setItem('rummikaos-teclas', e.target.checked ? 'si' : 'no'); verTeclas(); };
+verTeclas();
+$('btn-pantalla').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.().catch(() => avisar('Tu navegador no deja poner pantalla completa.', 'mal')); };
 $('sel-calidad').value = mundo.nivel;
 $('sel-calidad').onchange = (e) => mundo.ponerCalidad(e.target.value);
 $('rng-sens').value = localStorage.getItem('rummikaos-sens') || 1;
@@ -86,30 +151,44 @@ red.on('sala', (s) => {
   $('codigo-sala').textContent = s.codigo;
   const ul = $('lista-sala');
   ul.replaceChildren();
-  s.jugadores.forEach((j) => {
+  for (let i = 0; i < 4; i++) {
+    const j = s.jugadores[i];
     const li = document.createElement('li');
+    if (!j) {
+      li.className = 'libre';
+      const d = document.createElement('div'); const n = document.createElement('b'); n.textContent = 'Sitio libre';
+      const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = 'Si nadie entra, juega un bot';
+      d.append(n, a); li.append(Object.assign(document.createElement('span'), { className: 'hueco', textContent: '?' }), d); ul.appendChild(li); continue;
+    }
+    if (j.id === red.id) li.className = 'yo';
     const img = document.createElement('img'); img.src = retrato(j.personaje); img.alt = '';
     const d = document.createElement('div');
     const n = document.createElement('b'); n.textContent = j.nombre + (j.id === red.id ? ' (tú)' : '');
-    const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = j.id === s.anfitrion ? 'ANFITRIÓN' : (j.bot ? 'BOT' : '');
+    const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = j.id === s.anfitrion ? '👑 ANFITRIÓN' : (j.bot ? '🤖 BOT' : CATALOGO[j.personaje]?.nombre || '');
     d.append(n, a); li.append(img, d); ul.appendChild(li);
-  });
+  }
   $('btn-empezar').disabled = s.anfitrion !== red.id;
-  $('btn-empezar').textContent = s.anfitrion === red.id ? 'EMPEZAR' : 'ESPERANDO…';
-  if (!s.empezada) mundo.colocarJugadores(s.jugadores.concat(Array.from({ length: Math.max(0, 4 - s.jugadores.length) }, (_, i) => ({ id: 'hueco' + i, personaje: ['huesitos', 'tejon', 'llama'][i] || 'rata' }))).slice(0, 4), red.id);
+  $('btn-empezar').textContent = s.anfitrion === red.id ? 'EMPEZAR' : 'ESPERANDO AL ANFITRIÓN…';
+  if (!s.empezada) mundo.colocarJugadores(s.jugadores.concat(Array.from({ length: Math.max(0, 4 - s.jugadores.length) }, (_, i) => ({ id: 'hueco' + i, personaje: ['rosco', 'guindilla', 'calcetin'][i] || 'cactus' }))).slice(0, 4), red.id);
 });
 $('btn-empezar').onclick = async () => { try { await red.empezar(); } catch (e) { $('msg-sala').textContent = e.message; } };
+$('btn-copiar-codigo').onclick = async () => {
+  const enlace = `${location.origin}/?sala=${sala?.codigo || ''}`;
+  try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado: pásaselo a tus amigos.', 'bien'); } catch { avisar(enlace, 'info', 6000); }
+};
 $('btn-salir-sala').onclick = () => { red.olvidar(); location.reload(); };
 
 // ---------------- Partida ----------------
-const tablero = new Tablero({
+const tablero = new Tablero3D({
   alConfirmar: async (mesa) => {
-    try { await red.jugar(mesa); ir('p-juego'); mundo.quiereArriba = false; } catch (e) { narrar(e.message); }
+    try { await red.jugar(mesa); cerrarTablero(); } catch (e) { fallo(e); }
   },
-  alRobar: () => red.robar().then(() => { ir('p-juego'); mundo.quiereArriba = false; }).catch((e) => narrar(e.message)),
+  alRobar: () => red.robar().then(() => { cerrarTablero(); }).catch(fallo),
   avisar: (t) => { $('aviso-tablero').textContent = t; },
   retrato
-});
+}, mundo);
+cerrarMesa3D = () => tablero.cerrar();
+function cerrarTablero() { tablero.cerrar(); ir('p-juego'); mundo.quiereArriba = false; }
 const tableroAbierto = () => $('p-tablero').classList.contains('activa');
 
 red.on('estado', (e) => {
@@ -151,7 +230,7 @@ function pintarHud() {
   $('manga-dom').hidden = !e.manga.length;
   const manga = $('manga-fichas');
   manga.replaceChildren();
-  e.manga.forEach((f) => { const b = htmlFicha(f); b.title = 'Sacar de la manga'; b.onclick = () => red.sacar(f.id).catch((x) => narrar(x.message)); manga.appendChild(b); });
+  e.manga.forEach((f) => { const b = htmlFicha(f); b.title = 'Sacar de la manga'; b.onclick = () => red.sacar(f.id).catch(fallo); manga.appendChild(b); });
   $('btn-robar').disabled = !miTurno();
   $('txt-tablero').textContent = miTurno() ? 'Mover fichas' : 'Ver la mesa';
 }
@@ -185,7 +264,7 @@ red.on('evento', (ev) => {
     case 'jugada': mundo.animo(ev.jugador, 'juega', 1.6); narrar(`${nombreDe(ev.jugador)} coloca ${ev.fichas} ficha(s).`); break;
     case 'roba': mundo.animo(ev.jugador, 'roba', 1.5); narrar(`${nombreDe(ev.jugador)} roba del pozo.`); break;
     case 'tiempo': narrar(ev.texto); break;
-    case 'gesto': mundo.animo(ev.jugador, 'roba', 1); break;
+    case 'gesto': mundo.animo(ev.jugador, ev.gesto === 'manga' ? (Math.random() < 0.5 ? 'esconde' : 'guarda') : 'roba', ev.gesto === 'manga' ? 2.6 : 1); break;
     case 'sospecha': narrar(ev.texto); destello('¡LO HAS VISTO!', '#b893f0'); break;
     case 'acusacion':
       mundo.emote(ev.jugador, 'senalar');
@@ -210,12 +289,32 @@ function mostrarFin() {
   const e = estado;
   for (const j of e.jugadores) mundo.animo(j.id, j.id === e.ganador ? 'gana' : 'llora', 6);
   $('titulo-fin').textContent = e.ganador === red.id ? '¡HAS GANADO!' : `GANA ${nombreDe(e.ganador).toUpperCase()}`;
+  const orden = (e.resultado || []).slice().sort((a, b) => b.puntos - a.puntos);
+  const podio = $('podio-fin'); podio.replaceChildren();
+  [1, 0, 2].forEach((pos) => {
+    const r = orden[pos]; if (!r) return;
+    const j = e.jugadores.find((x) => x.id === r.id);
+    const d = document.createElement('div'); d.className = 'escalon p' + (pos + 1);
+    const img = document.createElement('img'); img.src = retrato(j?.personaje || 'platano'); img.alt = '';
+    const n = document.createElement('b'); n.textContent = (r.id === red.id ? 'Tú' : r.nombre);
+    const c = document.createElement('div'); c.className = 'cajon'; c.textContent = pos + 1;
+    d.append(img, n, c); podio.appendChild(d);
+  });
   const ol = $('lista-fin');
   ol.replaceChildren();
-  (e.resultado || []).slice().sort((a, b) => b.puntos - a.puntos).forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.nombre}: ${r.puntos} puntos`; ol.appendChild(li); });
+  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${r.puntos === 0 ? 'sin fichas 🏆' : `${r.puntos} puntos`}`; ol.appendChild(li); });
   setTimeout(() => ir('p-fin'), 2500);
 }
 $('btn-volver-menu').onclick = () => { red.olvidar(); location.reload(); };
+$('btn-pausa').onclick = () => abrirCapa('p-pausa');
+$('btn-seguir').onclick = cerrarCapa;
+$('btn-guia-pausa').onclick = () => abrirCapa('p-guia');
+$('btn-ajustes-pausa').onclick = () => abrirCapa('p-ajustes');
+let seguroSalir = 0;
+$('btn-abandonar').onclick = () => {
+  if (Date.now() - seguroSalir > 3000) { seguroSalir = Date.now(); $('btn-abandonar').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { $('btn-abandonar').textContent = '🚪 Salir de la partida'; }, 3000); return; }
+  red.olvidar(); location.reload();
+};
 
 // ---------------- Acciones ----------------
 function abrirTablero() {
@@ -225,13 +324,13 @@ function abrirTablero() {
   ir('p-tablero');
 }
 $('btn-tablero').onclick = abrirTablero;
-$('btn-cerrar-tablero').onclick = () => { ir('p-juego'); mundo.quiereArriba = false; };
-$('btn-robar').onclick = () => red.robar().catch((e) => narrar(e.message));
+$('btn-cerrar-tablero').onclick = () => { cerrarTablero(); };
+$('btn-robar').onclick = () => red.robar().catch(fallo);
 $('btn-esconder').onclick = () => {
   const id = [...seleccion][0];
-  if (!id) return narrar('Selecciona primero en tu atril la ficha que quieres esconder.');
+  if (!id) return avisar('Toca primero en tu atril la ficha que quieres esconder.');
   seleccion.delete(id);
-  red.esconder(id).then(() => destello('SHHH…', '#b893f0')).catch((e) => narrar(e.message));
+  red.esconder(id).then(() => destello('SHHH…', '#b893f0')).catch(fallo);
 };
 // Solo un panel flotante abierto a la vez
 const PANELES = ['elegir-acusado', 'emotes', 'vistas'];
@@ -252,16 +351,16 @@ function elegirJugador(titulo, clase, accion) {
   });
   $('elegir-acusado').hidden = false;
 }
-$('btn-acusar').onclick = () => elegirJugador('¿A QUIÉN ACUSAS?', 'b-coral', (id) => red.acusar(id).catch((e) => narrar(e.message)));
+$('btn-acusar').onclick = () => elegirJugador('¿A QUIÉN ACUSAS?', 'b-coral', (id) => red.acusar(id).catch(fallo));
 $('btn-retar').onclick = () => {
-  if (estado && !estado.retos) return narrar('Ya has gastado tus 2 retos de esta partida.');
-  elegirJugador(`¿A QUIÉN RETAS? (te quedan ${estado?.retos ?? 0})`, 'b-turquesa', (id) => red.retar(id).catch((e) => narrar(e.message)));
+  if (estado && !estado.retos) return avisar('Ya has gastado tus 2 retos de esta partida.', 'mal');
+  elegirJugador(`¿A QUIÉN RETAS? (te quedan ${estado?.retos ?? 0})`, 'b-turquesa', (id) => red.retar(id).catch(fallo));
 };
 document.querySelector('#elegir-acusado .cerrar').onclick = () => { $('elegir-acusado').hidden = true; };
 function espiar(lado) {
   if (!estado) return;
   const l = mundo.inclinar(lado);
-  if (l) red.espiar(lado).catch((e) => narrar(e.message));
+  if (l) red.espiar(lado).catch(fallo);
 }
 $('btn-espiar-i').onclick = () => espiar(-1);
 $('btn-espiar-d').onclick = () => espiar(1);
@@ -285,10 +384,13 @@ mundo.alGolpear = (id) => { narrar(`¡PUM! La pelota le da en la cabeza a ${nomb
 
 // teclado (ordenador)
 addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
   const k = e.key.toLowerCase();
+  if (k === 'escape' && CAPAS.includes(actual) && actual !== 'p-fin') { cerrarCapa(); return; }
   if (!estado) return;
-  if (k === 'v') { if ($('p-tablero').classList.contains('activa')) { ir('p-juego'); mundo.quiereArriba = false; } else abrirTablero(); }
+  if (CAPAS.includes(actual)) return; // con la pausa abierta, el teclado no mueve la partida
+  if (k === 'escape') { const abierto = PANELES.some((id) => !$(id).hidden); if (abierto) cerrarPaneles(); else if (!tableroAbierto()) abrirCapa('p-pausa'); }
+  if (k === 'v') { if ($('p-tablero').classList.contains('activa')) { cerrarTablero(); } else abrirTablero(); }
   if (k === 'd') $('btn-robar').click();
   if (k === 'h') $('btn-esconder').click();
   if (k === 'a') $('btn-acusar').click();
@@ -296,7 +398,6 @@ addEventListener('keydown', (e) => {
   if (k === 'e') espiar(1);
   if (k === 'r') $('btn-retar').click();
   if (k === ' ' && duelo.activo) { e.preventDefault(); pulsarDuelo(); }
-  if (k === 'escape') cerrarPaneles();
   const n = Number(k);
   if (n >= 1 && n <= LISTA_EMOTES.length) lanzarEmote(LISTA_EMOTES[n - 1]);
 });
@@ -307,7 +408,7 @@ red.on('connect', async () => {
     try { await red.reconectar(); narrar('Has vuelto a la partida.'); } catch { red.olvidar(); }
   }
 });
-red.on('disconnect', () => narrar('Conexión perdida… reconectando.'));
+red.on('disconnect', () => { narrar('Conexión perdida… reconectando.'); avisar('Se ha perdido la conexión. Reconectando…', 'mal', 5000); });
 
 // ---------------- Fichas vistas (espiar / chivato) ----------------
 let tVistas;
@@ -345,11 +446,11 @@ function eventoDuelo(ev) {
   const panel = $('duelo');
   if (ev.fase === 'ruleta') {
     cerrarPaneles();
-    if (tableroAbierto()) { ir('p-juego'); mundo.quiereArriba = false; }
+    if (tableroAbierto()) { cerrarTablero(); }
     duelo.activo = true; duelo.yo = ev.retador === red.id || ev.rival === red.id; duelo.juego = ev.juego; duelo.pulsos = 0;
     const a = estado?.jugadores.find((j) => j.id === ev.retador), b = estado?.jugadores.find((j) => j.id === ev.rival);
     $('duelo-a').textContent = a?.nombre || '¿?'; $('duelo-b').textContent = b?.nombre || '¿?';
-    $('duelo-img-a').src = retrato(a?.personaje || 'bigoton'); $('duelo-img-b').src = retrato(b?.personaje || 'bigoton');
+    $('duelo-img-a').src = retrato(a?.personaje || 'platano'); $('duelo-img-b').src = retrato(b?.personaje || 'platano');
     $('duelo-juego').textContent = NOMBRE_JUEGO[ev.juego];
     $('duelo-ruleta').hidden = false; $('duelo-premio').textContent = '';
     $('duelo-zona').replaceChildren(); $('duelo-texto').textContent = duelo.yo ? '¡Te toca! Prepárate…' : 'Mira el duelo…';
@@ -413,4 +514,9 @@ function eventoSorpresa(ev) {
 
 // Aviso mientras la plastilina sale del horno
 let cargados = 0;
-mundo.alCargar = () => { cargados++; };
+const quitarCarga = () => { $('carga').classList.add('fuera'); setTimeout(() => $('carga').remove(), 600); };
+mundo.alCargar = () => {
+  cargados++;
+  if ($('carga')) { $('carga-progreso').style.width = Math.min(100, 20 + cargados * 20) + '%'; if (cargados >= 4) quitarCarga(); }
+};
+setTimeout(() => { if ($('carga')) quitarCarga(); }, 15000);

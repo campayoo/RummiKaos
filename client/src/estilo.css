@@ -261,3 +261,128 @@ input, select { font-family: inherit; }
   .emotes { right: 12px; left: 12px; bottom: calc(150px + env(safe-area-inset-bottom)); }
   .vistas { bottom: 220px; }
 }
+
+/* ===================== Jugar en la mesa 3D =====================
+   El tablero ya no es una pantalla azul: se juega sobre la mesa de la taberna. Solo quedan encima
+   los jugadores (izquierda), los botones (derecha) y un aviso; el resto deja pasar el ratón a la escena. */
+.pantalla.tablero { background: transparent; pointer-events: none; }
+.pantalla.tablero::before { display: none; }
+.pantalla.tablero .t-mesa, .pantalla.tablero .t-atril-caja { display: none; }
+.pantalla.tablero .t-jugadores, .pantalla.tablero .t-lado { pointer-events: auto; }
+.t-jugadores { padding-top: max(16px, env(safe-area-inset-top)); }
+.t-jugador { background: rgba(40,22,10,.55); border-radius: 40px 14px 14px 40px; padding: 4px 10px 4px 4px; backdrop-filter: blur(4px); }
+.t-aviso { bottom: max(14px, env(safe-area-inset-bottom)); top: auto; background: rgba(40,22,10,.72); padding: 8px 16px; border-radius: 999px;
+  font-size: 15px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+.t-aviso:empty { display: none; }
+.t-boton { background: linear-gradient(180deg, #ff9a52, #e8682a); box-shadow: 0 3px 0 #a8441a, 0 6px 12px rgba(0,0,0,.3); border-color: rgba(255,255,255,.4); }
+.t-boton:active:not(:disabled) { box-shadow: 0 1px 0 #a8441a; }
+.t-plegar { background: rgba(40,22,10,.55); box-shadow: none; }
+.t-mas { background: linear-gradient(180deg, #7c4dbe, #5a2f9a); border-color: #ffd23f; color: #ffd23f; box-shadow: 0 3px 0 #3a1a6a, 0 6px 12px rgba(0,0,0,.3); }
+body.en-mesa #acciones, body.en-mesa #atril-dom, body.en-mesa #manga-dom, body.en-mesa #hud-jugadores { display: none !important; }
+#mundo canvas { touch-action: none; }
+
+body.en-mesa .t-lado { padding-top: 112px; }
+@media (max-width: 760px), (max-height: 520px) { body.en-mesa .t-lado { padding-top: 92px; } }
+
+/* ===================== Interfaz 1.0 ===================== */
+:focus-visible { outline: 3px solid var(--turquesa); outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+body.sin-teclas .b kbd { display: none; }
+
+/* pantalla de carga */
+.carga { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  background: radial-gradient(circle at 50% 40%, #fff3d6 0%, #ffd98a 60%, #ffb85c 100%); transition: opacity .5s; }
+.carga.fuera { opacity: 0; pointer-events: none; }
+.carga .logo { animation: flotar 1.6s ease-in-out infinite alternate; }
+@keyframes flotar { to { transform: rotate(-1deg) translateY(-8px); } }
+.carga-barra { width: min(320px, 70vw); height: 18px; border: var(--borde); border-radius: 999px; background: #fff; overflow: hidden; box-shadow: 0 4px 0 var(--tinta); }
+#carga-progreso { height: 100%; width: 10%; background: repeating-linear-gradient(45deg, var(--coral) 0 14px, #ff7a7e 14px 28px); transition: width .4s; animation: rayas 1s linear infinite; background-size: 40px 100%; }
+@keyframes rayas { to { background-position: 40px 0; } }
+#carga-texto { margin: 0; font-weight: 700; color: var(--suave); }
+
+/* menú */
+#p-menu::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse 55% 70% at 22% 45%, rgba(255, 240, 210, .78) 0%, rgba(255, 240, 210, .35) 55%, transparent 75%); }
+.menu-izq { position: relative; padding-left: clamp(0px, 3vw, 40px); }
+.menu-claves { list-style: none; padding: 0; margin: 22px 0 0; display: flex; flex-direction: column; gap: 8px; }
+.menu-claves li { width: fit-content; background: var(--panel); border: 3px solid var(--tinta); border-radius: 14px; padding: 6px 14px; font-weight: 600; box-shadow: 0 3px 0 var(--tinta); }
+.menu-claves li:nth-child(2) { margin-left: 18px; } .menu-claves li:nth-child(3) { margin-left: 6px; }
+.menu-der { position: relative; }
+.elegir-pj { display: grid; grid-template-columns: 40px 1fr 40px; gap: 8px; align-items: center; }
+.flecha-pj { min-height: 120px; padding: 0; font-size: 28px; }
+.retrato-grande { grid-template-columns: 84px 1fr; }
+.retrato-grande img { width: 84px; height: 104px; }
+.retrato-grande small { font-size: 13px; line-height: 1.25; }
+.menu-extra .b { flex: 1; }
+.pie-menu { position: absolute; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%); font-size: 13px; color: var(--tinta);
+  background: var(--panel); border: 2px solid var(--tinta); border-radius: 999px; padding: 4px 14px; white-space: nowrap; }
+.pie-menu a { color: var(--coral); font-weight: 700; }
+
+/* elegir personaje */
+#p-personajes .cabecera { position: sticky; top: 0; z-index: 1; background: rgba(255, 233, 194, .95); padding: 6px 0; }
+.rejilla { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.carta-personaje { position: relative; animation: aparecer .35s backwards; animation-delay: var(--retraso, 0ms); }
+@keyframes aparecer { from { opacity: 0; transform: translateY(14px) scale(.96); } }
+.carta-personaje img { height: 200px; }
+.carta-personaje .sello { position: absolute; top: 10px; right: 10px; background: var(--coral); color: #fff; font: 12px Bungee, sans-serif; border: 3px solid var(--tinta); border-radius: 999px; padding: 3px 10px; transform: rotate(6deg); }
+
+/* sala */
+.codigo-fila { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.lista-sala li.yo { background: #fff4cf; }
+.lista-sala li.libre { border-style: dashed; background: rgba(255, 255, 255, .55); color: var(--suave); }
+.lista-sala .hueco { width: 48px; height: 56px; border-radius: 8px; border: 3px dashed var(--suave); display: grid; place-items: center; font: 22px Bungee, sans-serif; color: var(--suave); flex: none; }
+
+/* HUD */
+.boton-pausa { position: absolute; top: max(12px, env(safe-area-inset-top)); right: calc(max(12px, env(safe-area-inset-right)) + 212px); width: 48px; padding: 0; font-size: 22px; }
+body.en-mesa .boton-pausa { display: none; }
+
+/* avisos */
+.avisos { position: fixed; left: 50%; top: 90px; transform: translateX(-50%); z-index: 40; display: flex; flex-direction: column; align-items: center; gap: 8px; pointer-events: none; }
+.aviso { background: var(--panel); border: 3px solid var(--tinta); border-radius: 14px; padding: 8px 16px; font-weight: 700; box-shadow: 0 4px 0 var(--tinta); max-width: min(520px, 90vw); text-align: center;
+  animation: caer .3s cubic-bezier(.3, 1.6, .5, 1); transition: opacity .35s, transform .35s; }
+.aviso.mal { background: #ffe1df; border-color: #a82a20; color: #7a1a12; box-shadow: 0 4px 0 #a82a20; }
+.aviso.bien { background: #dff7e6; }
+.aviso.fuera { opacity: 0; transform: translateY(-10px); }
+@keyframes caer { from { opacity: 0; transform: translateY(-16px) scale(.9); } }
+
+/* capas: pausa, guía, ajustes, fin */
+.pausa { width: min(380px, 100%); display: flex; flex-direction: column; gap: 10px; text-align: center; }
+.pausa h2 { font: 30px Bungee, sans-serif; margin: 0; }
+.panel.pausa, .panel.guia, .panel.ajustes, .panel.fin { animation: entrar-capa .3s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes entrar-capa { from { opacity: 0; transform: scale(.9); } }
+.guia { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.guia-cab { display: flex; justify-content: space-between; align-items: center; }
+.guia-cab h2 { font: 26px Bungee, sans-serif; margin: 0; }
+.guia-cab .b { width: 44px; padding: 0; }
+.pestanas { display: flex; gap: 6px; flex-wrap: wrap; }
+.pestana { border: 3px solid var(--tinta); background: #fff; border-radius: 12px; padding: 6px 14px; font-weight: 700; color: var(--tinta); }
+.pestana[aria-selected="true"] { background: var(--amarillo); box-shadow: 0 3px 0 var(--tinta); }
+.pest p { margin: 0 0 10px; line-height: 1.45; font-size: 16px; }
+.ejemplo { display: flex; align-items: center; gap: 6px; margin-bottom: 12px; }
+.ejemplo > span:last-child { margin-left: 10px; line-height: 1.35; }
+.tabla-controles { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabla-controles th, .tabla-controles td { text-align: left; padding: 6px 8px; border-bottom: 2px solid rgba(59, 31, 14, .12); }
+.tabla-controles kbd { font: 12px Bungee, sans-serif; background: #fff; border: 2px solid var(--tinta); border-radius: 6px; padding: 1px 6px; }
+.interruptor { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.interruptor input { width: 22px; height: 22px; accent-color: var(--coral); }
+.campo input[type="range"] { height: auto; padding: 0; border: 0; background: none; accent-color: var(--coral); }
+.podio { display: flex; justify-content: center; align-items: flex-end; gap: 10px; margin-top: 6px; }
+.escalon { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 110px; animation: subir .6s backwards cubic-bezier(.3, 1.4, .5, 1); }
+.escalon.p1 { animation-delay: .5s; } .escalon.p2 { animation-delay: .25s; }
+@keyframes subir { from { opacity: 0; transform: translateY(30px); } }
+.escalon img { width: 72px; height: 84px; object-fit: cover; object-position: 50% 22%; border-radius: 12px; border: var(--borde); background: #fff; }
+.escalon.p1 img { width: 92px; height: 108px; }
+.escalon b { font-size: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cajon { width: 100%; border: var(--borde); border-radius: 12px 12px 0 0; display: grid; place-items: center; font: 30px Bungee, sans-serif; box-shadow: 0 4px 0 var(--tinta); }
+.p1 .cajon { height: 96px; background: var(--amarillo); } .p2 .cajon { height: 66px; background: #e3e8f2; } .p3 .cajon { height: 46px; background: #f0b07a; }
+.lista-fin { margin: 0; padding-left: 22px; }
+
+@media (max-width: 760px), (max-height: 520px) {
+  .menu-claves, .pie-menu { display: none; }
+  .flecha-pj { min-height: 90px; }
+  .retrato-grande img { width: 64px; height: 80px; }
+  .retrato-grande small { display: none; }
+  .boton-pausa { right: calc(max(12px, env(safe-area-inset-right)) + 128px); width: 40px; min-height: 40px; }
+  .rejilla { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .carta-personaje img { height: 150px; }
+}

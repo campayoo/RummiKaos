@@ -4,6 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#ffc93c">
+  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, duelos y eventos sorpresa. Juega con tus amigos o contra bots.">
+  <meta name="author" content="Pablo Campayo Viñes">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2210%22 y=%224%22 width=%2244%22 height=%2256%22 rx=%228%22 fill=%22%23fff7e6%22 stroke=%22%233b1f0e%22 stroke-width=%225%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2230%22 font-family=%22Arial%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%23ff5a5f%22%3E13%3C/text%3E%3C/svg%3E">
   <title>RummiKaos</title>
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
   <link href="/src/estilo.css" rel="stylesheet">
@@ -11,43 +14,63 @@
 <body>
   <div id="mundo"></div>
 
+  <!-- ============ CARGA ============ -->
+  <div id="carga" class="carga" role="status" aria-live="polite">
+    <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
+    <div class="carga-barra"><div id="carga-progreso"></div></div>
+    <p id="carga-texto">Montando la taberna…</p>
+  </div>
+
   <!-- ============ MENÚ ============ -->
   <section id="p-menu" class="pantalla activa">
     <div class="menu-izq">
       <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
-      <p class="lema">Rummikub · Trampas · Plastilina</p>
+      <p class="lema">Rummikub · Trampas · Caos</p>
+      <ul class="menu-claves">
+        <li>🃏 Rummikub de verdad, con sus reglas</li>
+        <li>🫣 Esconde fichas en la manga y espía al de al lado</li>
+        <li>⚔️ Reta a duelos y sobrevive a los eventos sorpresa</li>
+      </ul>
     </div>
     <div class="menu-der panel">
-      <button id="btn-retrato" class="retrato-grande" aria-label="Cambiar de personaje"><img id="img-retrato" alt=""><span id="nombre-personaje"></span><small>Toca para cambiar</small></button>
-      <label class="campo">Tu nombre<input id="in-nombre" maxlength="16" autocomplete="nickname" placeholder="Pablo"></label>
+      <div class="elegir-pj">
+        <button id="pj-ant" class="b b-claro flecha-pj" aria-label="Personaje anterior">‹</button>
+        <button id="btn-retrato" class="retrato-grande" aria-label="Ver todos los personajes"><img id="img-retrato" alt=""><span id="nombre-personaje"></span><small id="bio-personaje"></small></button>
+        <button id="pj-sig" class="b b-claro flecha-pj" aria-label="Personaje siguiente">›</button>
+      </div>
+      <label class="campo">Tu nombre<input id="in-nombre" maxlength="16" autocomplete="nickname" placeholder="Escribe tu nombre"></label>
       <button id="btn-crear" class="b b-coral b-grande">CREAR SALA</button>
       <div class="fila">
         <input id="in-codigo" class="codigo" maxlength="4" placeholder="CÓDIGO" autocapitalize="characters" aria-label="Código de sala">
         <button id="btn-unirse" class="b b-amarillo">UNIRSE</button>
       </div>
-      <button id="btn-ajustes" class="b b-claro">Ajustes</button>
-      <p id="msg-menu" class="msg"></p>
+      <div class="fila menu-extra">
+        <button id="btn-guia" class="b b-turquesa">❓ Cómo se juega</button>
+        <button id="btn-ajustes" class="b b-claro" aria-label="Ajustes">⚙️ Ajustes</button>
+      </div>
+      <p id="msg-menu" class="msg" role="alert"></p>
     </div>
+    <footer class="pie-menu">RummiKaos v<span id="version"></span> · Hecho por <b>Pablo Campayo Viñes</b> · <a href="https://campayoo.github.io/RUMMIKAOS/" target="_blank" rel="noopener">Documentación</a></footer>
   </section>
 
   <!-- ============ ELEGIR PERSONAJE ============ -->
   <section id="p-personajes" class="pantalla">
-    <div class="cabecera"><button class="b b-claro volver" data-ir="p-menu">← Volver</button><h2>ELIGE TU PERSONAJE</h2></div>
+    <div class="cabecera"><button class="b b-claro volver" data-ir="p-menu">← Volver</button><h2>ELIGE TU PERSONAJE</h2><span class="sub" id="cuenta-pj"></span></div>
     <div id="rejilla-personajes" class="rejilla"></div>
   </section>
 
   <!-- ============ SALA ============ -->
   <section id="p-sala" class="pantalla">
     <div class="panel sala">
-      <span class="etiqueta">CÓDIGO DE LA SALA · compártelo con tu clase</span>
-      <div id="codigo-sala" class="codigo-grande"></div>
+      <span class="etiqueta">CÓDIGO DE LA SALA</span>
+      <div class="codigo-fila"><div id="codigo-sala" class="codigo-grande"></div><button id="btn-copiar-codigo" class="b b-claro">📋 Copiar enlace</button></div>
+      <p class="sub">Tus amigos entran con este código, o abriendo el enlace en el mismo wifi.</p>
       <ul id="lista-sala" class="lista-sala"></ul>
-      <p class="sub">Si faltan jugadores, se rellenan con bots al empezar.</p>
       <div class="fila">
         <button id="btn-salir-sala" class="b b-claro">Salir</button>
         <button id="btn-empezar" class="b b-coral b-grande">EMPEZAR</button>
       </div>
-      <p id="msg-sala" class="msg"></p>
+      <p id="msg-sala" class="msg" role="alert"></p>
     </div>
   </section>
 
@@ -60,6 +83,7 @@
       <div class="barra"><div id="barra-tiempo"></div></div>
       <span id="sub-reloj" class="sub">30 s por movimiento</span>
     </div>
+    <button id="btn-pausa" class="b b-claro boton-pausa" aria-label="Menú de pausa">☰</button>
     <div id="narrador"><b>NARRADOR</b> <span id="texto-narrador"></span></div>
     <div id="destello"></div>
 
@@ -119,8 +143,65 @@
   <section id="p-fin" class="pantalla capa">
     <div class="panel fin">
       <h2 id="titulo-fin" class="c-amarillo"></h2>
-      <ol id="lista-fin"></ol>
+      <div id="podio-fin" class="podio"></div>
+      <ol id="lista-fin" class="lista-fin"></ol>
       <button id="btn-volver-menu" class="b b-coral b-grande">VOLVER AL MENÚ</button>
+    </div>
+  </section>
+
+  <!-- ============ PAUSA ============ -->
+  <section id="p-pausa" class="pantalla capa">
+    <div class="panel pausa">
+      <h2>PAUSA</h2>
+      <p class="sub">La partida sigue: el reloj no se para mientras miras esto.</p>
+      <button id="btn-seguir" class="b b-coral b-grande">SEGUIR JUGANDO</button>
+      <button id="btn-guia-pausa" class="b b-turquesa">❓ Cómo se juega</button>
+      <button id="btn-ajustes-pausa" class="b b-claro">⚙️ Ajustes</button>
+      <button id="btn-abandonar" class="b b-claro">🚪 Salir de la partida</button>
+    </div>
+  </section>
+
+  <!-- ============ CÓMO SE JUEGA ============ -->
+  <section id="p-guia" class="pantalla capa">
+    <div class="panel guia">
+      <div class="guia-cab"><h2>CÓMO SE JUEGA</h2><button class="b b-claro" data-ir-atras aria-label="Cerrar">✕</button></div>
+      <div class="pestanas" role="tablist">
+        <button role="tab" class="pestana" data-pest="objetivo" aria-selected="true">Objetivo</button>
+        <button role="tab" class="pestana" data-pest="jugadas" aria-selected="false">Jugadas</button>
+        <button role="tab" class="pestana" data-pest="trampas" aria-selected="false">Trampas</button>
+        <button role="tab" class="pestana" data-pest="controles" aria-selected="false">Controles</button>
+      </div>
+      <div class="pest" id="pest-objetivo">
+        <p><b>Quédate sin fichas antes que nadie.</b> Cada jugador empieza con 14 fichas. En tu turno bajas jugadas a la mesa o, si no puedes, robas una ficha del pozo.</p>
+        <p>Tienes <b>30 segundos por movimiento</b>. Si se acaba el tiempo sin jugar, robas y pasa el turno.</p>
+        <p>Si se acaba el pozo y nadie puede jugar, gana quien tenga menos puntos en la mano.</p>
+      </div>
+      <div class="pest" id="pest-jugadas" hidden>
+        <div class="ejemplo"><span class="ficha col-r">7</span><span class="ficha col-b">7</span><span class="ficha col-k">7</span><span><b>Grupo</b>: 3 o 4 fichas del mismo número y distinto color.</span></div>
+        <div class="ejemplo"><span class="ficha col-o">4</span><span class="ficha col-o">5</span><span class="ficha col-o">6</span><span><b>Escalera</b>: 3 o más seguidas del mismo color.</span></div>
+        <p>La <b>primera bajada</b> tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa, siempre que al final todas las jugadas sean válidas. El ☺ es un comodín: vale por cualquier ficha.</p>
+      </div>
+      <div class="pest" id="pest-trampas" hidden>
+        <p>🫣 <b>Manga</b>: esconde hasta 2 fichas. Si te pillan, las devuelves y robas 2.</p>
+        <p>👉 <b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
+        <p>👀 <b>Espiar</b>: te inclinas y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
+        <p>⚔️ <b>Retar 1v1</b>: 2 veces por partida. Una ruleta decide el premio y un minijuego, el ganador.</p>
+        <p>🎉 <b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago… pasan cuando menos te lo esperas.</p>
+      </div>
+      <div class="pest" id="pest-controles" hidden>
+        <table class="tabla-controles">
+          <tr><th>Acción</th><th>Teclado</th><th>Táctil</th></tr>
+          <tr><td>Mirar alrededor</td><td>Arrastrar ratón</td><td>Arrastrar dedo</td></tr>
+          <tr><td>Abrir / cerrar la mesa</td><td><kbd>V</kbd></td><td>Mover fichas</td></tr>
+          <tr><td>Robar / pasar</td><td><kbd>D</kbd></td><td>Botón</td></tr>
+          <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Botón</td></tr>
+          <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Botón</td></tr>
+          <tr><td>Espiar</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← →</td></tr>
+          <tr><td>Retar a un duelo</td><td><kbd>R</kbd></td><td>Retar 1v1</td></tr>
+          <tr><td>Emotes</td><td><kbd>1</kbd>–<kbd>8</kbd></td><td>😄</td></tr>
+          <tr><td>Pausa</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
+        </table>
+      </div>
     </div>
   </section>
 
@@ -129,12 +210,16 @@
     <div class="panel ajustes">
       <h2>AJUSTES</h2>
       <label class="campo">Calidad gráfica
-        <select id="sel-calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (móviles)</option></select>
+        <select id="sel-calidad"><option value="alta">Alta</option><option value="media">Media</option><option value="baja">Baja (móviles y portátiles viejos)</option></select>
       </label>
       <label class="campo">Sensibilidad de la cámara <input id="rng-sens" type="range" min="0.4" max="2" step="0.1"></label>
+      <label class="interruptor"><input id="chk-teclas" type="checkbox"> Mostrar las teclas en los botones</label>
+      <button id="btn-pantalla" class="b b-claro">⛶ Pantalla completa</button>
       <button class="b b-coral b-grande" data-ir-atras>LISTO</button>
     </div>
   </section>
+
+  <div id="avisos" class="avisos" aria-live="polite"></div>
 
   <noscript>RummiKaos necesita JavaScript.</noscript>
   <script type="module" src="/src/main.js"></script>
