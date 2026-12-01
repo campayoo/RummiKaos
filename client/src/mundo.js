@@ -15,25 +15,27 @@ import { CATALOGO } from './personajes/catalogo.js';
 const esMovil = matchMedia('(pointer: coarse)').matches;
 
 export function calidadInicial() {
-  const guardada = localStorage.getItem('rummikaos-calidad');
+  const guardada = localStorage.getItem('rummikaos-calidad-v2');
   if (guardada) return guardada;
-  return esMovil ? 'baja' : 'alta';
+  return esMovil ? 'baja' : 'media'; // si va sobrado, se puede subir en Ajustes
 }
 const CALIDADES = {
-  baja: { pixel: 1, sombra: 512, sombrasVelas: false, bloom: false },
-  media: { pixel: 1.25, sombra: 1024, sombrasVelas: false, bloom: true },
-  alta: { pixel: 1.75, sombra: 2048, sombrasVelas: true, bloom: true }
+  baja: { pixel: 0.75, sombra: 512, sombras: false, bloom: false, aa: false },
+  media: { pixel: 1, sombra: 1024, sombras: true, bloom: false, aa: true },
+  alta: { pixel: 1.5, sombra: 2048, sombras: true, bloom: true, aa: true }
 };
 
 export class Mundo {
   constructor(contenedor) {
     this.nivel = calidadInicial();
     this.calidad = CALIDADES[this.nivel];
-    this.renderer = new THREE.WebGLRenderer({ antialias: !esMovil, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ antialias: this.calidad.aa && !esMovil, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.calidad.pixel));
     this.renderer.setSize(innerWidth, innerHeight);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.enabled = this.calidad.sombras;
+    this.renderer.shadowMap.autoUpdate = false; // las sombras se recalculan unas 20 veces por segundo, no en cada fotograma
     this.renderer.toneMapping = THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = 0.95;
     contenedor.appendChild(this.renderer.domElement);
@@ -55,6 +57,7 @@ export class Mundo {
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 
+    this.manejador = null; // quien recibe el ratón cuando se juega en la mesa (Tablero3D)
     this.personajes = new Map(); // jugadorId -> { grupo, anim, cabeza, k }
     this.miId = null;
     this.n = 4;
@@ -86,9 +89,11 @@ export class Mundo {
 
   ponerCalidad(nivel) {
     this.nivel = nivel; this.calidad = CALIDADES[nivel];
-    localStorage.setItem('rummikaos-calidad', nivel);
+    localStorage.setItem('rummikaos-calidad-v2', nivel);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.calidad.pixel));
     this.bloom.enabled = this.calidad.bloom;
+    this.renderer.shadowMap.enabled = this.calidad.sombras; this.renderer.shadowMap.needsUpdate = true;
+    this.scene.traverse((m) => { if (m.material) m.material.needsUpdate = true; });
     this.redimensionar();
   }
 
@@ -96,8 +101,13 @@ export class Mundo {
   controles() {
     let abajo = null, movido = 0;
     const c = this.canvas;
-    c.addEventListener('pointerdown', (e) => { abajo = { x: e.clientX, y: e.clientY }; movido = 0; c.setPointerCapture(e.pointerId); });
+    c.addEventListener('pointerdown', (e) => {
+      c.setPointerCapture(e.pointerId);
+      if (this.manejador) { abajo = null; return this.manejador.down(e); } // jugando en la mesa: se mueven fichas
+      abajo = { x: e.clientX, y: e.clientY }; movido = 0;
+    });
     c.addEventListener('pointermove', (e) => {
+      if (this.manejador) return this.manejador.move(e);
       if (!abajo) return;
       const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y;
       movido += Math.abs(dx) + Math.abs(dy);
@@ -107,10 +117,11 @@ export class Mundo {
       this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens, -0.95, 0.5);
     });
     c.addEventListener('pointerup', (e) => {
+      if (this.manejador) return this.manejador.up(e);
       if (abajo && movido < 8) this.clic(e.clientX, e.clientY);
       abajo = null;
     });
-    c.addEventListener('pointercancel', () => { abajo = null; });
+    c.addEventListener('pointercancel', () => { abajo = null; if (this.manejador) this.manejador.cancel(); });
   }
 
   clic(x, y) {
@@ -144,7 +155,7 @@ export class Mundo {
 
   // ---------- Personajes ----------
   sentar(id, clave, k, n, { esYo = false } = {}) {
-    const def = CATALOGO[clave] || CATALOGO.bigoton;
+    const def = CATALOGO[clave] || CATALOGO.platano;
     const p = crearPersonaje(def, { resolucion: this.nivel === 'baja' ? 0.014 : this.nivel === 'media' ? 0.011 : 0.0095 });
     // hasta que la plastilina sale del horno, el personaje no se ve (ni sus ojos flotando)
     p.grupo.visible = false;
@@ -166,7 +177,7 @@ export class Mundo {
     silla.position.copy(a.pos); silla.rotation.y = a.rotY;
     this.scene.add(silla, p.grupo);
 
-    const anim = new Animador(p, { fase: k * 1.7, sudaSiempre: !!def.sudaSiempre });
+    const anim = new Animador(p, { fase: k * 1.7, sudaSiempre: !!def.sudaSiempre, bocaBase: def.bocaBase });
     this.personajes.set(id, { ...p, anim, k, silla, esYo, nombre: def.nombre });
   }
 
@@ -180,7 +191,9 @@ export class Mundo {
     this.limpiarPersonajes();
     // cuatro clientes al azar en el menú (cada vez que entras, otros)
     const todos = Object.keys(CATALOGO);
-    const elegidos = [];
+    // para probar personajes: /?personajes=platano,cactus,rey,maga
+    const pedidos = (new URLSearchParams(location.search).get('personajes') || '').split(',').filter((c) => CATALOGO[c]).slice(0, 4);
+    const elegidos = [...pedidos];
     while (elegidos.length < 4) { const c = todos[Math.floor(Math.random() * todos.length)]; if (!elegidos.includes(c)) elegidos.push(c); }
     elegidos.forEach((c, k) => this.sentar('demo' + k, c, k, 4));
   }
@@ -224,6 +237,12 @@ export class Mundo {
   apagon(ms) { this.taberna.ponerLuz(0.06); this.renderer.toneMappingExposure = 0.4; this.scene.environmentIntensity = 0.05; clearTimeout(this.tApagon); this.tApagon = setTimeout(() => { this.taberna.ponerLuz(1); this.renderer.toneMappingExposure = 0.95; this.scene.environmentIntensity = 0.3; }, ms); }
   fiesta(ms) { this.taberna.fiesta(ms); for (const p of this.personajes.values()) p.anim.emote('bailar'); }
 
+  // Jugar en la mesa: fuera los trastos del tapete y los demás jugadores (para ver bien las fichas)
+  modoMesa(si) {
+    this.taberna.despejarMesa(si);
+    for (const p of this.personajes.values()) { if (!p.esYo) p.grupo.visible = !si; if (p.silla) p.silla.visible = !si; }
+  }
+
   inclinar(d) { this.lean = this.lean === d ? 0 : d; return this.lean; }
   alternarVista() { this.quiereArriba = !this.quiereArriba; return this.quiereArriba; }
 
@@ -248,9 +267,13 @@ export class Mundo {
       const ojos = s.pos.clone().multiplyScalar(1.0).add(new THREE.Vector3(0, 1.34 - Math.abs(this.leanSuave) * 0.05, 0)).addScaledVector(derecha, this.leanSuave * 0.42);
       const dir = new THREE.Vector3(Math.sin(th) * Math.cos(this.pitch), Math.sin(this.pitch), Math.cos(th) * Math.cos(this.pitch));
       const mira = ojos.clone().add(dir);
-      const arriba = new THREE.Vector3(0, 3.0, 0).addScaledVector(s.pos.clone().normalize(), 0.3);
+      // vista de la mesa: encima del tapete, un poco hacia tu lado, para ver tus fichas abajo y las jugadas arriba
+      const haciaMi = s.pos.clone().setY(0).normalize();
+      const vertical = innerWidth < innerHeight;
+      const arriba = haciaMi.clone().multiplyScalar(vertical ? 0.7 : 1.12).setY(MESA.alto + (vertical ? 2.4 : 1.5));
+      const centro = haciaMi.clone().multiplyScalar(vertical ? 0.1 : 0.1).setY(MESA.alto);
       this.camera.position.lerpVectors(ojos, arriba, this.vistaArriba);
-      this.camera.lookAt(mira.lerp(new THREE.Vector3(0, MESA.alto, 0), this.vistaArriba));
+      this.camera.lookAt(mira.lerp(centro, this.vistaArriba));
       this.camera.rotateZ(-this.leanSuave * 0.1 * (1 - this.vistaArriba));
       if (this.temblando > 0) {
         this.temblando -= dt;
@@ -269,8 +292,10 @@ export class Mundo {
       c.userData = p.cabezaGolpe || (p.cabezaGolpe = {});
       cabezas.push(p.esYo ? null : Object.assign(c, { id }));
     }
+    this.fichas.update(dt);
     this.taberna.update(dt, t, cabezas, (i) => { const c = cabezas[i]; if (c) { this.animo(c.id, 'pillado', 1.8); this.alGolpear(c.id); } });
-    this.composer.render();
+    if (this.renderer.shadowMap.enabled && (this.cuadro = (this.cuadro || 0) + 1) % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
+    if (this.bloom.enabled) this.composer.render(); else this.renderer.render(this.scene, this.camera); // sin brillo: sin pasadas extra
   }
 
   // Baja la calidad sola si el dispositivo no llega a 30 fps
@@ -280,7 +305,7 @@ export class Mundo {
     if (this.fps.length < 180) return;
     const media = this.fps.reduce((a, b) => a + b, 0) / this.fps.length;
     this.fps = [];
-    if (1 / media < 30 && this.nivel !== 'baja') this.ponerCalidad(this.nivel === 'alta' ? 'media' : 'baja');
+    if (1 / media < 45 && this.nivel !== 'baja') this.ponerCalidad(this.nivel === 'alta' ? 'media' : 'baja');
     else this.ajustado = true;
   }
 }

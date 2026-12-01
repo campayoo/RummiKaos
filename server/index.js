@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { Salas } from './salas.js';
+import { POR_DEFECTO } from '../client/src/personajes/catalogo.js';
 import { limpiarNombre, personajeValido, codigoValido, fichaValida, mesaValida, numero, crearLimitador } from './validar.js';
 
 const PUERTO = Number(process.env.PORT) || 3000;
@@ -20,7 +21,9 @@ app.use((_req, res, next) => {
   res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' ws: wss:; object-src 'none'; base-uri 'self'");
   next();
 });
-app.use(express.static(path.join(raiz, 'dist'), { maxAge: '1h', index: 'index.html' }));
+// el index.html nunca se guarda en caché: así, al actualizar el juego, nadie se queda con una versión vieja
+app.use(express.static(path.join(raiz, 'dist'), { maxAge: '1h', index: 'index.html',
+  setHeaders: (res, ruta) => { if (ruta.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
 // Retratos, fondos y modelos: se sirven tal cual desde client/public (no se copian a dist).
 app.use(express.static(path.join(raiz, 'client', 'public'), { maxAge: '1h', index: false }));
 app.get('/salud', (_req, res) => res.json({ ok: true }));
@@ -50,7 +53,8 @@ io.on('connection', (socket) => {
   on('crear', (datos, resp) => {
     if (sala) return resp({ error: 'Ya estás en una sala.' });
     const nombre = limpiarNombre(datos?.nombre);
-    if (!nombre || !personajeValido(datos?.personaje)) return resp({ error: 'Nombre o personaje no válido.' });
+    if (!nombre) return resp({ error: 'Escribe un nombre de al menos 2 letras.' });
+    if (!personajeValido(datos?.personaje)) datos.personaje = POR_DEFECTO; // personaje de una versión vieja del juego
     const s = salas.crear();
     const r = salas.unirse(s.codigo, nombre, datos.personaje, socket.id);
     sala = r.sala; yo = r.jugador;
@@ -62,7 +66,9 @@ io.on('connection', (socket) => {
   on('unirse', (datos, resp) => {
     if (sala) return resp({ error: 'Ya estás en una sala.' });
     const nombre = limpiarNombre(datos?.nombre);
-    if (!nombre || !personajeValido(datos?.personaje) || !codigoValido(datos?.codigo)) return resp({ error: 'Datos no válidos.' });
+    if (!nombre) return resp({ error: 'Escribe un nombre de al menos 2 letras.' });
+    if (!codigoValido(datos?.codigo)) return resp({ error: 'Ese código de sala no es válido.' });
+    if (!personajeValido(datos?.personaje)) datos.personaje = POR_DEFECTO;
     const r = salas.unirse(datos.codigo.toUpperCase(), nombre, datos.personaje, socket.id);
     if (r.error) return resp({ error: r.error });
     sala = r.sala; yo = r.jugador;

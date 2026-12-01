@@ -6,6 +6,8 @@
 import * as THREE from 'three';
 import { arcilla, metal, brillante, texturaTexto } from './materiales.js';
 import { Escultor, TIPO, materialPlastilina } from './escultor.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { clone as clonarConEsqueleto } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const NEGRO = '#151316';
@@ -235,7 +237,52 @@ function cabezaAlien(E, h, d) {
   [-1, 1].forEach((s) => { E.cono(h, [s * 0.1, R * 1.1, 0], [s * 0.18, R * 1.6, -0.03], 0.018, 0.012, { ...o, k: 0.02 }); E.esfera(h, [s * 0.18, R * 1.62, -0.03], 0.04, { color: '#ff6fb0', tipo: TIPO.brillo, k: 0.01 }); });
   return { R, top: R * 1.2, ojoR: 0.065, ojoPos: (s) => V(s * 0.11, 0.06, R * 0.82), tercerOjo: V(0, 0.17, R * 0.82), iris: '#7a2ad0', boca: { y: -0.16, ancho: 0.8, sonrisa: true } };
 }
-const CABEZAS = { humano: cabezaHumana, paloma: cabezaPaloma, sapo: cabezaSapo, rata: cabezaRata, tejon: cabezaTejon, calavera: cabezaCalavera, llama: cabezaLlama, roca: cabezaRoca, perro: cabezaPerro, gaviota: cabezaGaviota, pato: cabezaPato, gatobot: cabezaGatobot, alien: cabezaAlien };
+
+// --- cabezas con forma propia (diseños de Pablo) ---
+// Plátano: la cabeza es la punta del plátano, curvada hacia atrás, con el rabito y la piel abierta
+function cabezaPlatano(E, h, d) {
+  const Y = d.piel, o = { color: Y, tipo: TIPO.piel }, osc = mezclar(Y, '#b08a1a', 0.35);
+  E.elipsoide(h, [0, -0.08, 0.0], [0.2, 0.3, 0.185], { ...o, k: 0.05 });
+  E.cadena(h, [[0, 0.1, -0.01], [0, 0.24, -0.05], [0, 0.34, -0.12], [0, 0.4, -0.2]], 0.17, 0.045, { ...o, k: 0.06 });
+  E.cono(h, [0, 0.39, -0.19], [0, 0.45, -0.25], 0.04, 0.034, { color: '#6a4a24', tipo: TIPO.piel, k: 0.012 }); // rabito
+  E.esfera(h, [0, 0.455, -0.255], 0.036, { color: '#3e2810', tipo: TIPO.piel, k: 0.01 });
+  // la piel abierta por arriba: tres tiras que se doblan hacia fuera
+  for (const [ax, az, l] of [[1, 0.35, 1], [-1, 0.25, 0.9], [0.15, -1, 0.8]]) {
+    const n = Math.hypot(ax, az), dx = ax / n, dz = az / n;
+    const r0 = [dx * 0.13, 0.2, dz * 0.12 - 0.04];
+    const r1 = [dx * 0.22, 0.31, dz * 0.2 - 0.05];
+    const r2 = [dx * (0.3 + 0.04 * l), 0.24, dz * 0.27 - 0.05];
+    const r3 = [dx * (0.33 + 0.05 * l), 0.1, dz * 0.29 - 0.05];
+    E.cadena(h, [r0, r1, r2, r3], 0.07, 0.03, { color: osc, tipo: TIPO.piel, k: 0.03 });
+    E.esfera(h, r1, 0.04, { color: mezclar(Y, '#fff4c0', 0.5), tipo: TIPO.piel, k: 0.03 }); // carne clara en el doblez
+  }
+  // aristas suaves y motitas marrones
+  for (const a of [-2.2, -1.2, 1.2, 2.2]) E.cono(h, [Math.sin(a) * 0.19, -0.3, Math.cos(a) * 0.17], [Math.sin(a) * 0.16, 0.2, Math.cos(a) * 0.14 - 0.03], 0.008, 0.008, { color: osc, resta: true, k: 0.02 });
+  [[0.14, -0.15, 0.1], [-0.15, 0.05, 0.08], [0.06, 0.2, -0.1], [-0.12, -0.25, -0.08], [0.17, 0.0, -0.05]].forEach(([x, y, z]) => E.esfera(h, [x, y, z], 0.022, { color: '#7a5420', tipo: TIPO.piel, k: 0.0 }));
+  return { R: 0.2, top: 0.42, ojoR: 0.06, ojoPos: (s) => V(s * 0.078, 0.02, 0.16), iris: '#3a2410', boca: { y: -0.11, ancho: 1.05, sonrisa: true } };
+}
+// Cactus: columna verde con costillas y espinas, sin cuello
+function cabezaCactus(E, h, d) {
+  const G = d.piel, o = { color: G, tipo: TIPO.piel }, osc = oscurecer(G, 0.7);
+  E.cono(h, [0, -0.32, 0], [0, 0.1, 0], 0.215, 0.205, { ...o, k: 0.04 });
+  E.esfera(h, [0, 0.1, 0], 0.205, { ...o, k: 0.04 });
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2, x = Math.sin(a), z = Math.cos(a);
+    if (z > 0.6) continue; // la cara queda lisa
+    E.cono(h, [x * 0.22, -0.3, z * 0.22], [x * 0.19, 0.2, z * 0.19], 0.011, 0.009, { color: osc, resta: true, k: 0.02 });
+    for (let j = 0; j < 4; j++) {
+      const y = -0.24 + j * 0.13, b = a + Math.PI / 10, r = j === 3 ? 0.18 : 0.21;
+      const p = [Math.sin(b) * r, y, Math.cos(b) * r], dd = [Math.sin(b), 0.25, Math.cos(b)];
+      E.cono(h, p, [p[0] + dd[0] * 0.065, p[1] + dd[1] * 0.065, p[2] + dd[2] * 0.065], 0.011, 0.003, { color: '#f4ecd0', tipo: TIPO.piel, k: 0.0 });
+    }
+  }
+  E.esfera(h, [0, 0.07, 0.14], 0.12, { color: mezclar(G, '#cfe89a', 0.25), tipo: TIPO.piel, k: 0.08 }); // cara un poco más clara
+  // flor rosa a un lado de la cabeza
+  for (let i = 0; i < 5; i++) { const a = (i / 5) * Math.PI * 2; E.elipsoide(h, [0.14 + Math.cos(a) * 0.035, 0.27, -0.02 + Math.sin(a) * 0.035], [0.03, 0.012, 0.03], { color: '#ef5a96', tipo: TIPO.piel, k: 0.01 }); }
+  E.esfera(h, [0.14, 0.28, -0.02], 0.018, { color: '#ffd23f', tipo: TIPO.piel, k: 0.005 });
+  return { R: 0.21, top: 0.3, ojoR: 0.072, ojoPos: (s) => V(s * 0.085, 0.04, 0.18), iris: '#2a1a10', boca: { y: -0.1, ancho: 0.55, sonrisa: true } };
+}
+const CABEZAS = { platano: cabezaPlatano, cactus: cabezaCactus,  humano: cabezaHumana, paloma: cabezaPaloma, sapo: cabezaSapo, rata: cabezaRata, tejon: cabezaTejon, calavera: cabezaCalavera, llama: cabezaLlama, roca: cabezaRoca, perro: cabezaPerro, gaviota: cabezaGaviota, pato: cabezaPato, gatobot: cabezaGatobot, alien: cabezaAlien };
 
 // ======================================================================= PELO, BARBA, BOCA
 function pelo(E, h, d, info) {
@@ -265,6 +312,17 @@ function pelo(E, h, d, info) {
       [-1, 1].forEach((s) => { for (let k = 0; k < 3; k++) E.cono(h, [s * R * (0.78 + k * 0.08), R * 0.35, -R * 0.1 - k * 0.12], [s * R * (0.88 + k * 0.06), -R * 0.95, -R * 0.15 - k * 0.15], R * 0.17, R * 0.12, { ...o, k: 0.05 }); });
       for (let i = -2; i <= 2; i++) E.elipsoide(h, [i * R * 0.22, R * 0.6, R * 0.55], [R * 0.16, R * 0.2, R * 0.25], { ...o, k: 0.03 });
       break;
+    case 'rizado':
+      casco();
+      E.elipsoide(h, [0, -R * 0.2, -R * 0.45], [R * 1.12, R * 0.95, R * 0.75], { ...o, k: 0.05 });
+      for (let i = 0; i < 26; i++) {
+        const a = (i / 26) * Math.PI * 2 * 2.2, t = i / 26;
+        const x = Math.sin(a) * R * (1.02 + t * 0.12), z = Math.cos(a) * R * 0.95 - R * 0.25, y = R * (0.55 - t * 1.55);
+        if (z > R * 0.45 && y < R * 0.3) continue; // deja la cara libre
+        E.esfera(h, [x, y, z], R * (0.24 - t * 0.05), { ...o, k: 0.05 });
+      }
+      for (let i = -3; i <= 3; i++) E.esfera(h, [i * R * 0.2, R * 0.62 - Math.abs(i) * 0.015, R * 0.62], R * 0.17, { ...o, k: 0.04 }); // flequillo
+      break;
     case 'moño': casco(); E.esfera(h, [0, R * 1.05, -R * 0.4], R * 0.42, { ...o, k: 0.04 }); break;
     case 'cresta': for (let i = 0; i < 7; i++) { const z = R * (0.6 - i * 0.24); E.cono(h, [0, R * 0.8, z], [0, R * 1.45, z - 0.03], 0.06, 0.015, { ...o, k: 0.04 }); } break;
     case 'trenzas':
@@ -286,6 +344,8 @@ function vello(E, h, d, info) {
   }
   if (f.bigote === 'bigoton') {
     [-1, 1].forEach((s) => E.cadena(h, [[0, -0.075], [s * 0.1, -0.095], [s * 0.19, -0.055], [s * 0.245, 0.02], [s * 0.21, 0.075]].map(([x, y]) => [x, y, sz(x, y) + 0.02]), 0.05, 0.02, { ...o, k: 0.02 }));
+  } else if (f.bigote === 'manillar') { // bigotazo que cae a los lados de la boca
+    [-1, 1].forEach((s) => E.cadena(h, [[0, -0.075], [s * 0.08, -0.09], [s * 0.14, -0.12], [s * 0.17, -0.17], [s * 0.17, -0.23]].map(([x, y]) => [x, y, sz(x, Math.max(y, -0.13)) + 0.004 - Math.max(0, -0.13 - y) * 0.6]), 0.036, 0.018, { ...o, k: 0.02 }));
   } else if (f.bigote === 'normal') E.elipsoide(h, [0, -0.09, sz(0, -0.09) + 0.01], [0.12, 0.034, 0.04], { ...o, k: 0.015 });
 }
 // Sonrisa esculpida: un surco curvo con labios
@@ -379,6 +439,25 @@ function sombrero(E, h, d, info) {
       E.esfera(h, [R * 0.65, R * 0.55, R * 0.85], 0.08, { color: c, resta: true, k: 0.04 }); // abolladura
       E.cadena(h, [[0, R * 0.95, 0], [0, R * 1.35, -0.06], [0, R * 1.25, -0.28]], 0.045, 0.02, { color: '#e8413a', tipo: TIPO.pelo, k: 0.02 });
       break;
+    case 'vaquero': // sombrero de cowboy con el ala levantada a los lados
+      E.elipsoide(h, [0, y, 0], [0.37, 0.024, 0.33], o);
+      [-1, 1].forEach((s) => E.elipsoide(h, [s * 0.3, y + 0.05, 0], [0.08, 0.055, 0.25], { ...o, k: 0.05 }));
+      E.elipsoide(h, [0, y + 0.12, 0], [0.2, 0.15, 0.18], o);
+      E.elipsoide(h, [0, y + 0.27, 0], [0.05, 0.06, 0.13], { ...o, resta: true, k: 0.04 }); // hundido de la copa
+      E.cono(h, [0, y + 0.02, 0], [0, y + 0.06, 0], 0.2, 0.195, cinta);
+      break;
+    case 'corona': { // corona de oro con piedras
+      const oro = { color: '#d9a83a', tipo: TIPO.brillo, k: 0.006 };
+      E.cono(h, [0, y - 0.03, 0], [0, y + 0.08, 0], 0.215, 0.225, oro);
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2, x = Math.sin(a) * 0.215, z = Math.cos(a) * 0.215;
+        E.cono(h, [x, y + 0.06, z], [x * 1.04, y + 0.2, z * 1.04], 0.045, 0.012, oro);
+        E.esfera(h, [x * 1.05, y + 0.21, z * 1.05], 0.022, oro);
+        E.esfera(h, [x * 1.06, y + 0.025, z * 1.06], 0.022, { color: i % 2 ? '#d8283a' : '#2a6ae0', tipo: TIPO.brillo, k: 0.004 });
+      }
+      for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; E.esfera(h, [Math.sin(a) * 0.23, y - 0.04, Math.cos(a) * 0.23], 0.04, { color: '#f4f0e6', tipo: TIPO.pelo, k: 0.03 }); } // armiño
+      break;
+    }
     case 'cascos': // auriculares gigantes
       E.cadena(h, [[-R * 1.05, 0, 0], [-R * 0.8, R * 0.95, 0], [0, R * 1.2, 0], [R * 0.8, R * 0.95, 0], [R * 1.05, 0, 0]], 0.03, 0.03, { color: '#2a2a30', tipo: TIPO.brillo, k: 0.01 });
       [-1, 1].forEach((s) => { E.cono(h, [s * R * 0.95, 0, 0], [s * R * 1.2, 0, 0], 0.11, 0.1, { color: c, tipo: TIPO.brillo, k: 0.01 }); });
@@ -395,17 +474,40 @@ function capucha(E, h, d, R) {
   E.elipsoide(h, [0, -R * 0.05, R * 0.75], [R * 0.95, R * 1.05, R * 0.9], { ...o, resta: true, k: 0.04 }); // hueco de la cara
 }
 
+
+// Yelmo abierto: se esculpe ANTES que la cabeza (como la capucha) para que el hueco no corte la cara
+function yelmo(E, h, d, R) {
+  const c = d.sombrero.color || '#a6adb8';
+  const o = { color: c, tipo: TIPO.brillo, k: 0.012 };
+  E.elipsoide(h, [0, R * 0.12, -R * 0.08], [R * 1.22, R * 1.22, R * 1.2], o);
+  E.elipsoide(h, [0, -R * 0.12, R * 0.72], [R * 0.86, R * 0.92, R * 0.8], { ...o, resta: true, k: 0.04 }); // la cara al aire
+  E.elipsoide(h, [0, -R * 1.25, 0], [R * 1.4, R * 0.45, R * 1.4], { ...o, resta: true, k: 0.03 }); // abierto por abajo
+  E.elipsoide(h, [0, R * 0.66, R * 0.62], [R * 1.08, R * 0.3, R * 0.66], { ...o, k: 0.015 }); // visera levantada
+  E.elipsoide(h, [0, R * 0.5, R * 0.98], [R * 0.9, R * 0.05, R * 0.2], { color: oscurecer(c, 0.7), tipo: TIPO.brillo, k: 0.01 }); // borde de la visera
+  for (let i = 0; i < 2; i++) E.cono(h, [-R * 0.55, R * (0.6 + i * 0.13), R * 1.12], [R * 0.55, R * (0.6 + i * 0.13), R * 1.12], 0.012, 0.012, { ...o, resta: true, k: 0.004 }); // rendijas
+  [-1, 1].forEach((s) => E.esfera(h, [s * R * 1.2, 0, R * 0.2], 0.05, { ...o, k: 0.01 })); // remaches de la visera
+  E.cadena(h, [[0, R * 1.3, R * 0.5], [0, R * 1.42, -R * 0.1], [0, R * 1.3, -R * 0.75]], 0.035, 0.035, { ...o, k: 0.02 }); // cresta
+  const pl = d.sombrero.penacho || '#d4782a';
+  for (let i = 0; i < 8; i++) {
+    const t = i / 7, z = R * (0.45 - t * 1.2), lado = ((i % 3) - 1) * 0.025;
+    E.cadena(h, [[lado, R * 1.3, z], [lado * 2, R * 1.85 - t * 0.05, z - 0.06], [lado * 3, R * 1.75 - t * 0.2, z - 0.32 - t * 0.12]], 0.075, 0.02, { color: i % 2 ? pl : mezclar(pl, '#ffd23f', 0.25), tipo: TIPO.pelo, k: 0.03 });
+  }
+  E.esfera(h, [R * 0.55, R * 0.95, R * 0.55], 0.05, { ...o, resta: true, k: 0.04 }); // abolladura
+}
+
 // ======================================================================= CUERPO
 function cuerpo(E, d, rig) {
   const ropa = d.ropa || {};
   const an = d.ancho || 1, ba = d.barriga || 1, g = d.brazos || 1, pl = d.piernas || 1, pies = d.pies || 1;
   const roca = d.cabezaTipo === 'roca', lata = d.cabezaTipo === 'gatobot';
-  const T = (tipo) => (roca ? TIPO.piedra : lata ? TIPO.brillo : tipo);
-  const torso = ropa.musculos ? d.piel : (ropa.torso || '#555');
-  const tTorso = T(ropa.musculos ? TIPO.piel : TIPO.tela);
+  const liso = roca || lata || !!d.liso; // sin cuellos, botones, cinturón ni dobladillos (plátano, cactus…)
+  const T = (tipo) => (roca ? TIPO.piedra : (lata || d.armadura) ? TIPO.brillo : tipo);
+  const desnudo = ropa.musculos || ropa.desnudo;
+  const torso = desnudo ? d.piel : (ropa.torso || '#555');
+  const tTorso = desnudo ? TIPO.piel : T(TIPO.tela);
   const pant = ropa.pantalon || '#333';
-  const mangas = ropa.musculos || ropa.tirantes ? d.piel : (ropa.mangas || ropa.abrigoColor || ropa.torso || '#555');
-  const tMangas = T(ropa.musculos || ropa.tirantes ? TIPO.piel : TIPO.tela);
+  const mangas = desnudo || ropa.tirantes ? d.piel : (ropa.mangas || ropa.abrigoColor || ropa.torso || '#555');
+  const tMangas = desnudo || ropa.tirantes ? TIPO.piel : T(TIPO.tela);
   // cadera y tronco: una pera blandita
   E.elipsoide(rig.cadera, [0, 0.03, 0], [0.205 * an, 0.14, 0.17 * ba], { color: pant, tipo: T(TIPO.tela), k: 0.03 });
   E.cono(rig.tronco, [0, 0.06, 0], [0, 0.34, 0], 0.2 * an * ba, 0.165 * an, { color: torso, tipo: tTorso, k: 0.07 });
@@ -429,18 +531,23 @@ function cuerpo(E, d, rig) {
     for (let i = 0; i < 6; i++) E.esfera(rig.tronco, [Math.sin(i * 1.05) * 0.2 * an, 0.3, Math.cos(i * 1.05) * 0.17], 0.014, { color: oscurecer(d.piel, 0.7), tipo: TIPO.brillo, k: 0.005 });
   }
   // detalles de ropa: cuello de camisa, botones, bajo, cinturón
-  if (!ropa.musculos && !roca && !lata && !ropa.tirantes) {
+  if (!desnudo && !liso && !ropa.tirantes) {
     const cuelloCol = ropa.camisa || aclarar(torso, 0.15);
     [-1, 1].forEach((s) => E.elipsoide(rig.pecho, [s * 0.06, 0.07, 0.085], [0.07, 0.025, 0.05], { color: cuelloCol, tipo: TIPO.tela, k: 0.01 }));
     E.elipsoide(rig.tronco, [0, 0.05, 0], [0.21 * an * ba, 0.022, 0.18 * ba], { color: oscurecer(torso, 0.82), tipo: TIPO.tela, k: 0.012 }); // bajo
-    if (!ropa.abrigo && !ropa.poncho && !ropa.rayas) [0.14, 0.22, 0.3].forEach((y) => E.esfera(rig.tronco, [0, y, E.superficie(rig.tronco, 0, y) + 0.004], 0.012, { color: ropa.botones || oscurecer(torso, 0.55), tipo: TIPO.brillo, k: 0.004 }));
+    if (!ropa.abrigo && !ropa.poncho && !ropa.rayas && !ropa.chandal) [0.14, 0.22, 0.3].forEach((y) => E.esfera(rig.tronco, [0, y, E.superficie(rig.tronco, 0, y) + 0.004], 0.012, { color: ropa.botones || oscurecer(torso, 0.55), tipo: TIPO.brillo, k: 0.004 }));
   }
-  if (!roca && !lata) {
+  if (!liso && !ropa.sinCinturon) {
     E.elipsoide(rig.cadera, [0, 0.12, 0], [0.212 * an * ba, 0.028, 0.18 * ba], { color: ropa.cinturon || '#3b2a20', tipo: TIPO.brillo, k: 0.006 });
     E.elipsoide(rig.cadera, [0, 0.12, 0.18 * ba], [0.03, 0.025, 0.012], { color: '#d9b23a', tipo: TIPO.brillo, k: 0.004 });
   }
   if (ropa.chaleco) [-1, 1].forEach((s) => E.elipsoide(rig.tronco, [s * 0.1 * an, 0.2, 0.07 * ba], [0.11 * an, 0.17, 0.155 * ba], { color: ropa.chaleco, tipo: TIPO.tela, k: 0.004 }));
-  if (ropa.rayas) for (let i = -3; i <= 3; i++) E.elipsoide(rig.tronco, [i * 0.06 * an, 0.2, 0.05], [0.022, 0.2, 0.175 * ba], { color: ropa.rayas[(i + 3) % ropa.rayas.length], tipo: TIPO.tela, k: 0.002 });
+  if (ropa.rayas) { // rayas verticales que dan la vuelta entera (camiseta, pecho y espalda)
+    for (let i = -2; i <= 2; i++) {
+      E.elipsoide(rig.tronco, [i * 0.085 * an, 0.21, 0.0], [0.03, 0.22, 0.212 * ba], { color: ropa.rayas[0], tipo: TIPO.tela, k: 0.004 });
+      E.elipsoide(rig.pecho, [i * 0.085 * an, -0.02, 0.0], [0.03, 0.115, 0.152 * Math.max(1, ba * 0.9)], { color: ropa.rayas[0], tipo: TIPO.tela, k: 0.004 });
+    }
+  }
   if (ropa.abrigo) {
     const largo = ropa.abrigo === 'gabardina' ? 0.48 : 0.32;
     const ca = ropa.abrigoColor || torso;
@@ -454,6 +561,48 @@ function cuerpo(E, d, rig) {
     E.elipsoide(rig.tronco, [0, 0.12, 0.17 * ba], [0.12, 0.06, 0.025], { color: oscurecer(torso, 0.88), tipo: TIPO.tela, k: 0.008 });
     [-1, 1].forEach((s) => E.cono(rig.pecho, [s * 0.03, 0.06, 0.12], [s * 0.035, -0.08, 0.15], 0.008, 0.008, { color: BLANCO, tipo: TIPO.tela, k: 0.004 }));
   }
+
+  // ---- detalles especiales
+  const blanco = { color: BLANCO, tipo: TIPO.tela, k: 0.004 };
+  if (ropa.chandal) { // chándal: cremallera, cuello alto y rayas blancas en brazos y piernas
+    E.cono(rig.tronco, [0, 0.06, E.superficie(rig.tronco, 0, 0.06) - 0.004], [0, 0.4, E.superficie(rig.tronco, 0, 0.36) - 0.004], 0.007, 0.007, { color: '#9a9aa2', tipo: TIPO.brillo, k: 0.003 });
+    E.cono(rig.pecho, [0, 0.06, 0], [0, 0.14, 0], 0.11, 0.1, { color: torso, tipo: TIPO.tela, k: 0.03 });
+    for (const lado of ['izq', 'der']) {
+      const b = rig.brazos[lado], s = b.s, p = rig.piernas[lado];
+      E.cono(b.hombro, [s * 0.084 * g, -0.01, 0], [s * 0.066 * g, -0.22, 0], 0.017, 0.015, blanco);
+      E.cono(b.codo, [s * 0.066 * g, 0, 0], [s * 0.056 * g, -0.16, 0], 0.015, 0.013, blanco);
+      E.cono(p.muslo, [s * 0.096 * pl, 0.0, 0], [s * 0.077 * pl, -0.3, 0], 0.017, 0.015, blanco);
+      E.cono(p.rodilla, [s * 0.077 * pl, 0, 0], [s * 0.062 * pl, -0.36, 0], 0.015, 0.013, blanco);
+    }
+  }
+  if (ropa.parches) ropa.parches.forEach((col, i) => { // remiendos cosidos en la túnica
+    const x = [0.08, -0.1, 0.12, -0.06][i % 4], y = [0.1, 0.22, 0.3, 0.05][i % 4];
+    E.elipsoide(rig.tronco, [x, y, E.superficie(rig.tronco, x, y) + 0.002], [0.04, 0.035, 0.012], { color: col, tipo: TIPO.tela, k: 0.004 });
+  });
+  if (d.armadura) { // hombreras, peto con arista y rodilleras
+    [-1, 1].forEach((s) => {
+      E.elipsoide(rig.pecho, [s * 0.25 * an, 0.02, 0], [0.13, 0.08, 0.13], { color: ropa.mangas || torso, tipo: TIPO.brillo, k: 0.015 });
+      E.esfera(rig.pecho, [s * 0.3 * an, 0.07, 0.08], 0.018, { color: '#d9b23a', tipo: TIPO.brillo, k: 0.004 });
+    });
+    E.cono(rig.tronco, [0, 0.08, E.superficie(rig.tronco, 0, 0.08)], [0, 0.4, E.superficie(rig.tronco, 0, 0.36) + 0.01], 0.018, 0.018, { color: aclarar(torso, 0.2), tipo: TIPO.brillo, k: 0.015 });
+    for (const lado of ['izq', 'der']) E.elipsoide(rig.piernas[lado].rodilla, [0, 0.0, 0.05], [0.07, 0.065, 0.05], { color: torso, tipo: TIPO.brillo, k: 0.01 });
+  }
+  if (d.espinas) { // espinas del cactus por el cuerpo y los brazos
+    for (let i = 0; i < 14; i++) {
+      const a = i * 2.39, y = 0.06 + (i % 5) * 0.08, r = 0.2 * an;
+      const p = [Math.sin(a) * r, y, Math.cos(a) * r * 0.9], dd = [Math.sin(a), 0.2, Math.cos(a)];
+      E.cono(rig.tronco, p, [p[0] + dd[0] * 0.06, p[1] + dd[1] * 0.06, p[2] + dd[2] * 0.06], 0.011, 0.003, { color: '#f4ecd0', tipo: TIPO.piel, k: 0 });
+    }
+    for (const lado of ['izq', 'der']) {
+      const b = rig.brazos[lado], s = b.s;
+      for (let k = 0; k < 3; k++) {
+        const y = -0.04 - k * 0.07, p = [s * 0.085 * g, y, 0];
+        E.cono(b.hombro, p, [p[0] + s * 0.05, y + 0.01, 0.01], 0.01, 0.003, { color: '#f4ecd0', tipo: TIPO.piel, k: 0 });
+        E.cono(b.hombro, [0, y - 0.03, 0.085 * g], [0, y - 0.02, 0.085 * g + 0.05], 0.01, 0.003, { color: '#f4ecd0', tipo: TIPO.piel, k: 0 });
+      }
+    }
+  }
+  if (d.manchas) d.manchas.forEach(([x, y]) => E.esfera(rig.tronco, [x, y, E.superficie(rig.tronco, x, y) - 0.008], 0.024, { color: '#7a5420', tipo: TIPO.piel, k: 0 }));
   if (ropa.bata) for (let i = 0; i < 12; i++) E.esfera(rig.tronco, [Math.sin(i * 2.1) * 0.15 * an, 0.08 + (i % 4) * 0.07, 0.12 * ba + Math.cos(i * 2.1) * 0.03], 0.02, { color: ['#ff8fb1', '#ffffff', '#ffd23f'][i % 3], tipo: TIPO.tela, k: 0.003 }); // flores
   if (ropa.poncho) ropa.poncho.forEach((col, i) => E.cono(rig.pecho, [0, 0.08 - i * 0.07, 0], [0, 0.02 - i * 0.07, 0], (0.16 + i * 0.035) * an, (0.19 + i * 0.035) * an, { color: col, tipo: TIPO.pelo, k: 0.015 }));
   if (ropa.capa) E.elipsoide(rig.pecho, [0, -0.3, -0.19], [0.28 * an, 0.4, 0.045], { color: ropa.capa, tipo: TIPO.tela, k: 0.04 });
@@ -472,7 +621,7 @@ function cuerpo(E, d, rig) {
     E.cono(b.hombro, [0, 0.01, 0], [0, -0.22, 0], 0.088 * g, 0.068 * g, { color: mangas, tipo: tMangas, k: 0.06 });
     if (ropa.musculos || ropa.tirantes) { E.elipsoide(b.hombro, [0, -0.1, 0.03], [0.07 * g, 0.085, 0.07 * g], { color: d.piel, tipo: TIPO.piel, k: 0.04 }); E.elipsoide(b.hombro, [s * 0.02, -0.02, 0], [0.09 * g, 0.07, 0.08 * g], { color: d.piel, tipo: TIPO.piel, k: 0.04 }); }
     E.cono(b.codo, [0, 0, 0], [0, -0.17, 0], 0.068 * g, 0.058 * g, { color: mangas, tipo: tMangas, k: 0.035 });
-    if (tMangas !== TIPO.piel && !roca && !lata) E.elipsoide(b.codo, [0, -0.17, 0], [0.07 * g, 0.03, 0.07 * g], { color: oscurecer(mangas, 0.82), tipo: TIPO.tela, k: 0.012 }); // puño
+    if (tMangas !== TIPO.piel && !liso) E.elipsoide(b.codo, [0, -0.17, 0], [0.07 * g, 0.03, 0.07 * g], { color: oscurecer(mangas, 0.82), tipo: TIPO.tela, k: 0.012 }); // puño
     // mano: palma, pulgar y tres dedos gordos separados
     const m = Math.min(g, 1.35);
     E.elipsoide(b.mano, [0, -0.06, 0.005], [0.068 * m, 0.07 * m, 0.05 * m], { color: colMano, tipo: tMano, k: 0.03 });
@@ -482,9 +631,17 @@ function cuerpo(E, d, rig) {
   // piernas y zapatos con suela
   for (const lado of ['izq', 'der']) {
     const p = rig.piernas[lado];
-    E.cono(p.muslo, [0, 0.02, 0], [0, -0.3, 0], 0.1 * pl, 0.08 * pl, { color: pant, tipo: T(TIPO.tela), k: 0.045 });
-    E.cono(p.rodilla, [0, 0, 0], [0, -0.4, 0], 0.08 * pl, 0.064 * pl, { color: pant, tipo: T(TIPO.tela), k: 0.03 });
-    if (!roca && !lata) E.elipsoide(p.rodilla, [0, -0.36, 0], [0.072 * pl, 0.03, 0.072 * pl], { color: oscurecer(pant, 0.85), tipo: TIPO.tela, k: 0.012 }); // bajo del pantalón
+    if (ropa.corto) { // pantalón corto, rodilla al aire y medias
+      E.cono(p.muslo, [0, 0.02, 0], [0, -0.3, 0], 0.092 * pl, 0.075 * pl, { color: d.piel, tipo: TIPO.piel, k: 0.04 });
+      E.cono(p.muslo, [0, 0.03, 0], [0, -0.16, 0], 0.106 * pl, 0.098 * pl, { color: pant, tipo: TIPO.tela, k: 0.02 });
+      E.cono(p.rodilla, [0, 0, 0], [0, -0.12, 0], 0.075 * pl, 0.068 * pl, { color: d.piel, tipo: TIPO.piel, k: 0.03 });
+      E.cono(p.rodilla, [0, -0.09, 0], [0, -0.4, 0], 0.074 * pl, 0.066 * pl, { color: ropa.medias || pant, tipo: TIPO.tela, k: 0.012 });
+      E.cono(p.rodilla, [0, -0.1, 0], [0, -0.13, 0], 0.077 * pl, 0.077 * pl, { color: BLANCO, tipo: TIPO.tela, k: 0.006 });
+    } else {
+      E.cono(p.muslo, [0, 0.02, 0], [0, -0.3, 0], 0.1 * pl, 0.08 * pl, { color: pant, tipo: T(TIPO.tela), k: 0.045 });
+      E.cono(p.rodilla, [0, 0, 0], [0, -0.4, 0], 0.08 * pl, 0.064 * pl, { color: pant, tipo: T(TIPO.tela), k: 0.03 });
+    }
+    if (!liso && !ropa.corto) E.elipsoide(p.rodilla, [0, -0.36, 0], [0.072 * pl, 0.03, 0.072 * pl], { color: oscurecer(pant, 0.85), tipo: TIPO.tela, k: 0.012 }); // bajo del pantalón
     const zap = ropa.zapatos || '#2a2020';
     E.elipsoide(p.pie, [0, -0.005, 0.055 * pies], [0.088 * pies, 0.062 * Math.sqrt(pies), 0.145 * pies], { color: zap, tipo: T(TIPO.brillo), k: 0.035 });
     E.elipsoide(p.pie, [0, -0.045 * Math.sqrt(pies), 0.055 * pies], [0.094 * pies, 0.022, 0.152 * pies], { color: ropa.suela || (roca ? zap : '#f1ead8'), tipo: T(TIPO.piel), k: 0.006 });
@@ -511,7 +668,7 @@ function piezasCara(d, cab, info, E) {
   });
   if (info.tercerOjo) { const o = ojo(info.ojoR, d.piel, d.iris || info.iris); o.position.copy(info.tercerOjo); o.position.z = sz(o.position.x, o.position.y) - info.ojoR * 0.05; cab.add(o); ojos.push(o); }
   let cejas = [];
-  const colCejas = info.cejas || (d.cabezaTipo === 'humano' ? (d.pelo?.color || '#3a2418') : null);
+  const colCejas = d.colorCejas || info.cejas || (d.cabezaTipo === 'humano' ? (d.pelo?.color || '#3a2418') : null);
   if (colCejas) {
     cejas = [-1, 1].map((s) => {
       const p = info.ojoPos(s);
@@ -557,6 +714,22 @@ function piezasCara(d, cab, info, E) {
   return { ojos, cejas, boca, R, sudor };
 }
 
+
+// Ficha de RummiKaos que aparece en la mano al guardársela en el bolsillo o en la manga
+function fichaEnMano(rig) {
+  const g = new THREE.Group();
+  g.add(malla(new THREE.BoxGeometry(0.075, 0.1, 0.02), arcilla('#f6efdc')));
+  const num = new THREE.Group();
+  num.add(malla(new THREE.BoxGeometry(0.03, 0.007, 0.004), arcilla('#d8283a'), V(0, 0.02, 0.01)));
+  num.add(malla(new THREE.BoxGeometry(0.007, 0.042, 0.004), arcilla('#d8283a'), V(0.008, -0.002, 0.01), null, [0, 0, -0.35]));
+  g.add(num);
+  g.position.set(0, -0.19, 0.08);
+  g.rotation.set(0.4, 0, 0.2);
+  g.visible = false;
+  rig.brazos.der.mano.add(g);
+  return g;
+}
+
 function objetoEnMano(d, rig) {
   if (!d.mano) return;
   const m = rig.brazos.der.mano;
@@ -590,7 +763,79 @@ const cache = new Map(); // nombre -> promesa de geometría
  * Crea un personaje. Devuelve { grupo, rig, cara, listo } listo para el animador.
  * El cuerpo de plastilina se hornea en segundo plano y aparece en cuanto está (`listo` es una promesa).
  */
+
+// ======================================================================= PERSONAJES ESCULPIDOS CON ESQUELETO (.glb)
+// Los personajes del taller (herramientas/escultura/nuevos) traen su propio esqueleto: cadera, columna, pecho, cuello,
+// cabeza, hombros, codos, manos, muslos, rodillas y pies. Aquí se conectan al MISMO rig que mueve el Animador:
+// el Animador gira unos huesos «fantasma» y cada fotograma se copian a los huesos del modelo (sincronizar).
+const modelosCargados = new Map();
+function cargarModelo(id) {
+  if (!modelosCargados.has(id)) modelosCargados.set(id, new GLTFLoader().loadAsync(`/models/${id}.glb?v=7`));
+  return modelosCargados.get(id);
+}
+function fichaModelo() { // la ficha que se esconden, a la escala del modelo
+  const g = new THREE.Group();
+  g.add(malla(new THREE.BoxGeometry(0.05, 0.068, 0.014), arcilla('#f6efdc')));
+  g.add(malla(new THREE.BoxGeometry(0.024, 0.006, 0.004), arcilla('#d8283a'), V(0, 0.018, 0.008)));
+  g.add(malla(new THREE.BoxGeometry(0.006, 0.036, 0.004), arcilla('#d8283a'), V(0.004, -0.004, 0.008), null, [0, 0, -0.35]));
+  g.position.set(0, -0.085, 0.035); g.rotation.set(0.3, 0, 0.15); g.visible = false;
+  return g;
+}
+function crearDesdeModelo(d) {
+  const grupo = new THREE.Group();
+  const O = () => new THREE.Object3D();
+  const rig = { cadera: O(), tronco: O(), pecho: O(), cuello: O(), cabeza: O(), brazos: {}, piernas: {} };
+  rig.cadera.position.set(0, 0.5, 0);
+  for (const [lado, s] of [['izq', -1], ['der', 1]]) {
+    rig.brazos[lado] = { hombro: O(), codo: O(), mano: O(), s };
+    rig.piernas[lado] = { muslo: O(), rodilla: O(), pie: O() };
+  }
+  const cuerpo = new THREE.Group(); // va donde el Animador pone la cadera (sentado: a la altura de la silla)
+  grupo.add(cuerpo);
+  const ficha = fichaModelo();
+  const ESC = d.escalaModelo || 1.75;
+  let H = null;
+  const listo = cargarModelo(d.modelo).then((g) => {
+    const obj = clonarConEsqueleto(g.scene);
+    const b = (n) => obj.getObjectByName(n) || null;
+    obj.updateMatrixWorld(true);
+    const pc = new THREE.Vector3(); (b('cadera') || obj).getWorldPosition(pc);
+    obj.scale.setScalar(ESC); obj.position.set(-pc.x * ESC, -pc.y * ESC, -pc.z * ESC); // la articulación de la cadera, en el origen
+    obj.traverse((m) => { m.userData = { ...m.userData, ...grupo.userData }; if (m.isMesh) { m.castShadow = true; m.receiveShadow = false; m.frustumCulled = false; } });
+    cuerpo.add(obj);
+    // el lado «der» del juego está en +X, que en el modelo es la izquierda del personaje (_I)
+    H = { tronco: b('columna'), pecho: b('pecho'), cuello: b('cuello'), cabeza: b('cabeza'), brazos: {}, piernas: {} };
+    for (const [lado, L] of [['izq', 'D'], ['der', 'I']]) {
+      H.brazos[lado] = { hombro: b('hombro_' + L), codo: b('codo_' + L), mano: b('mano_' + L) };
+      H.piernas[lado] = { muslo: b('muslo_' + L), rodilla: b('rodilla_' + L), pie: b('pie_' + L) };
+    }
+    if (H.brazos.der.mano) H.brazos.der.mano.add(ficha);
+    return obj;
+  });
+  const cp = (src, dst) => { if (dst) { dst.rotation.copy(src.rotation); dst.scale.copy(src.scale); } };
+  const sincronizar = () => {
+    cuerpo.position.copy(rig.cadera.position); cuerpo.rotation.copy(rig.cadera.rotation);
+    cuerpo.position.z += 0.18; // un poco más cerca de la mesa: así los brazos llegan y las manos descansan en el borde
+    if (!H) return;
+    cp(rig.tronco, H.tronco); cp(rig.pecho, H.pecho); cp(rig.cuello, H.cuello); cp(rig.cabeza, H.cabeza);
+    for (const lado of ['izq', 'der']) {
+      const a = rig.brazos[lado], h = H.brazos[lado]; cp(a.hombro, h.hombro); cp(a.codo, h.codo); cp(a.mano, h.mano);
+      // los modelos tienen brazos más cortos y manos grandes: hombro menos adelantado, codo algo más doblado
+      // y la muñeca relajada (dorso hacia arriba), para que las manos descansen en el borde de la mesa
+      const s = lado === 'izq' ? 1 : -1;
+      if (h.hombro) { h.hombro.rotation.x += 0.3; h.hombro.rotation.z += 0.08 * s; }
+      if (h.codo) h.codo.rotation.x -= 0.15;
+      if (h.mano) { h.mano.rotation.x += 0.3; h.mano.rotation.y -= 0.5 * s; h.mano.scale.multiplyScalar(0.8); }
+      const p = rig.piernas[lado], q = H.piernas[lado]; cp(p.muslo, q.muslo); cp(p.rodilla, q.rodilla); cp(p.pie, q.pie);
+    }
+  };
+  grupo.scale.setScalar((d.escala || 1) * 1.15); // a la altura de la mesa
+  // sin piezas sueltas en la cara: los ojos y la boca están esculpidos en el modelo
+  return { grupo, rig, cara: { ojos: [], cejas: [], boca: null, sudor: [], ficha, top: 0.3 }, listo, sincronizar };
+}
+
 export function crearPersonaje(d, { enSegundoPlano = true, resolucion } = {}) {
+  if (d.modelo) return crearDesdeModelo(d);
   const grupo = new THREE.Group();
   const H = () => new THREE.Bone();
   const rig = { cadera: H(), tronco: H(), pecho: H(), cuello: H(), cabeza: H(), brazos: {}, piernas: {} };
@@ -625,9 +870,10 @@ export function crearPersonaje(d, { enSegundoPlano = true, resolucion } = {}) {
   cuerpo(E, d, rig);
   const R0 = 0.26 * (d.cabeza || 1);
   if (d.sombrero?.tipo === 'capucha') capucha(E, rig.cabeza, d, R0);
+  if (d.sombrero?.tipo === 'yelmo') yelmo(E, rig.cabeza, d, R0);
   if (!['sapo', 'roca', 'gatobot', 'pato'].includes(d.cabezaTipo)) {
     const lana = d.cabezaTipo === 'llama';
-    E.cono(rig.cuello, [0, -0.03, 0], [0, cuelloLargo + 0.04, lana ? 0.03 : 0], lana ? 0.09 : 0.068, lana ? 0.08 : 0.06, { color: d.cabezaTipo === 'calavera' ? '#ece4d0' : (d.colorCuello || d.piel), tipo: lana ? TIPO.pelo : TIPO.piel, k: 0.05 });
+    E.cono(rig.cuello, [0, -0.03, 0], [0, cuelloLargo + 0.04, lana ? 0.03 : 0], lana ? 0.09 : (d.cuelloAncho || 0.068), lana ? 0.08 : (d.cuelloAncho || 0.06), { color: d.cabezaTipo === 'calavera' ? '#ece4d0' : (d.colorCuello || d.piel), tipo: lana ? TIPO.pelo : TIPO.piel, k: 0.05 });
   }
   const info = (CABEZAS[d.cabezaTipo] || cabezaHumana)(E, rig.cabeza, d);
   pelo(E, rig.cabeza, d, info);
@@ -657,7 +903,8 @@ export function crearPersonaje(d, { enSegundoPlano = true, resolucion } = {}) {
     cartel.position.set(0, 0.24, 0.03 + 0.175 * ba + 0.014);
     rig.tronco.add(cartel);
   }
-  objetoEnMano(d, rig);
+  // nada en las manos: las manos quedan libres para jugar, guardarse fichas y esconderlas
+  const fichaMano = fichaEnMano(rig);
   grupo.scale.setScalar(d.escala || 1);
-  return { grupo, rig, cara: { ...cara, top: info.top }, listo };
+  return { grupo, rig, cara: { ...cara, top: info.top, ficha: fichaMano }, listo };
 }

@@ -12,8 +12,31 @@ const BASE = {
 };
 
 // Cada función recibe t (segundos desde que empezó) y modifica la pose p
+const suave = (a, b, t) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const ESTADOS = {
   normal: () => {},
+  // TRAMPA: coge una ficha de la mesa y se la guarda en el bolsillo; luego disimula mirando a los lados
+  guarda: (p, t) => {
+    const coge = suave(0, 0.35, t), baja = suave(0.45, 1.0, t);
+    // brazo derecho: a la mesa a por la ficha y luego abajo, pegado al costado, hasta el bolsillo
+    p.hd = [lerp(-0.95, -1.35, coge) * (1 - baja) + 0.3 * baja, 0, lerp(-0.12, -0.05, coge) * (1 - baja) + 0.3 * baja];
+    p.cd = [lerp(-1.0, -0.45, coge) * (1 - baja) - 0.35 * baja, 0, 0];
+    p.pecho = [0.12 * coge * (1 - baja) - 0.06 * baja, -0.2 * baja, 0.08 * baja];
+    p.cab = t < 1.1 ? [0.25 * coge * (1 - baja), -0.15 * baja, 0] : [-0.05, Math.sin((t - 1.1) * 4.5) * 0.5, 0];
+    p.ficha = t > 0.3 && t < 1.0;
+    p.cejas = t > 1.1 ? 0.5 : 0;
+  },
+  // TRAMPA: se mete la ficha en la manga del otro brazo, se frota las manos y silba
+  esconde: (p, t) => {
+    const coge = suave(0, 0.35, t), cruza = suave(0.45, 0.95, t), frota = t > 1.0 ? Math.sin(t * 14) * 0.06 : 0;
+    p.hd = [lerp(-0.95, -1.35, coge) + 0.2 * cruza, 0, lerp(-0.12, -0.05, coge) - 0.75 * cruza + frota];
+    p.cd = [lerp(-1.0, -0.45, coge) - 0.45 * cruza, 0, 0];
+    p.hi = [-0.95 - 0.2 * cruza, 0, 0.12 + 0.35 * cruza - frota];
+    p.ci = [-1.0 - 0.2 * cruza, 0, 0];
+    p.cab = t < 1.0 ? [0.25 * coge, 0, 0] : [-0.15, Math.sin((t - 1.0) * 3.5) * 0.4, Math.sin((t - 1.0) * 7) * 0.05];
+    p.ficha = t > 0.3 && t < 0.92;
+    p.boca = t > 1.0 ? 'abierta' : p.boca; p.cejas = t > 1.0 ? 0.6 : 0;
+  },
   piensa: (p, t) => { p.hd = [-2.2, 0.3, -0.5]; p.cd = [-2.0, 0, 0]; p.cab = [0.15, 0.2, 0.1]; p.cejas = 0.5 + Math.sin(t * 2) * 0.1; },
   juega: (p, t) => { p.hi = [-1.3, 0, 0.1]; p.hd = [-1.3, 0, -0.1]; p.ci = [-0.4 - Math.sin(t * 8) * 0.2, 0, 0]; p.cd = [-0.4 - Math.cos(t * 8) * 0.2, 0, 0]; p.pecho = [0.25, 0, 0]; },
   roba: (p, t) => { p.hd = [-1.6 + Math.sin(t * 4) * 0.2, 0, -0.3]; p.cd = [-0.3, 0, 0]; p.pecho = [0.2, -0.2, 0]; },
@@ -35,8 +58,9 @@ const EMOTES = {
 export const LISTA_EMOTES = Object.keys(EMOTES);
 
 export class Animador {
-  constructor(p, { fase = 0, sudaSiempre = false } = {}) {
+  constructor(p, { fase = 0, sudaSiempre = false, bocaBase = 'sonrisa' } = {}) {
     this.p = p;
+    this.bocaBase = bocaBase;
     this.sudaSiempre = sudaSiempre;
     this.fase = fase;
     this.estado = 'normal';
@@ -63,6 +87,7 @@ export class Animador {
   update(dt, t) {
     const { rig, cara } = this.p;
     const p = JSON.parse(JSON.stringify(BASE));
+    p.boca = this.bocaBase;
     // estado de la partida
     this.tEstado += dt;
     if (this.tEstado > this.hastaEstado) { this.estado = 'normal'; this.hastaEstado = Infinity; }
@@ -131,6 +156,10 @@ export class Animador {
       cara.boca.userData.abierta.visible = ab;
       if (ab) cara.boca.userData.abierta.scale.y = 0.7 + Math.abs(Math.sin(t * 9)) * 0.25;
     }
+    // la ficha que se esconde aparece en la mano solo durante la trampa
+    if (cara.ficha) cara.ficha.visible = !!p.ficha;
+    // personajes con modelo .glb: pasar la postura a sus huesos
+    if (this.p.sincronizar) this.p.sincronizar();
     // sudor
     cara.sudor.forEach((g) => { g.visible = !!p.sudor; if (p.sudor) g.position.y = 0.14 - ((t * 0.3) % 0.25); });
   }

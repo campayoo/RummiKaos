@@ -40,15 +40,17 @@ function tablones(base, n = 8, junta = 'rgba(70,35,15,.55)') {
 }
 function papelPintado() {
   return lienzo(256, 256, (g) => {
-    g.fillStyle = '#2f5db3'; g.fillRect(0, 0, 256, 256);
-    g.fillStyle = '#3a6cc4'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 6, 0, 52, 256);
-    g.fillStyle = 'rgba(20,30,80,.35)'; for (let i = 0; i < 4; i++) g.fillRect(i * 64, 0, 4, 256);
-    g.fillStyle = 'rgba(255,255,255,.07)'; for (let i = 0; i < 30; i++) g.fillRect(Math.random() * 256, Math.random() * 256, 2, 8 + Math.random() * 20);
+    g.fillStyle = '#ffe3b8'; g.fillRect(0, 0, 256, 256);
+    g.fillStyle = '#ffd39c'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 32, 0, 32, 256);
+    g.fillStyle = 'rgba(255,255,255,.35)'; for (let i = 0; i < 4; i++) g.fillRect(i * 64 + 30, 0, 3, 256);
+    // lunares de colores, en el centro de las rayas claras
+    const cols = ['#ff8a7a', '#5fc4b8', '#ffb347', '#9b8cff'];
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = cols[(i + j) % 4]; g.beginPath(); g.arc(i * 64 + 16, j * 64 + (i % 2) * 32 + 16, 6, 0, Math.PI * 2); g.fill(); }
   });
 }
 function alfombra() {
   return lienzo(512, 512, (g) => {
-    const cols = ['#e8413a', '#ffc93c', '#2f5db3', '#ffc93c', '#e8413a', '#3fb6a8', '#ffc93c'];
+    const cols = ['#ff7f6e', '#ffd36e', '#5fc4b8', '#fff1d6', '#ff7f6e', '#8fb8ff', '#ffd36e'];
     cols.forEach((c, i) => { g.fillStyle = c; g.beginPath(); for (let k = 0; k <= 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8, r = 256 - i * 34; k ? g.lineTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r) : g.moveTo(256 + Math.cos(a) * r, 256 + Math.sin(a) * r); } g.fill(); });
   });
 }
@@ -67,12 +69,13 @@ function sombra(o) { o.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.
 
 export function crearTaberna(calidad) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#9cc8ff');
+  scene.background = new THREE.Color('#ffe9c2');
   const interactivos = [];
+  const enMesa = []; // cosas encima del tapete: se apartan mientras juegas en la mesa
   const marcar = (obj, tipo, extra = {}) => { obj.userData.interactivo = tipo; Object.assign(obj.userData, extra); interactivos.push(obj); return obj; };
 
   // ---------------- Sala ----------------
-  const tSuelo = tablones('#4a5478', 6, 'rgba(10,15,40,.6)'); tSuelo.repeat.set(5, 5);
+  const tSuelo = tablones('#c08a54', 6, 'rgba(90,45,15,.45)'); tSuelo.repeat.set(5, 5);
   const suelo = new THREE.Mesh(new THREE.PlaneGeometry(SALA * 2, SALA * 2), new THREE.MeshStandardMaterial({ map: tSuelo, roughness: 0.7 }));
   suelo.rotation.x = -Math.PI / 2; suelo.receiveShadow = true;
   scene.add(suelo);
@@ -82,7 +85,7 @@ export function crearTaberna(calidad) {
 
   const tPapel = papelPintado(); tPapel.repeat.set(6, 2);
   const matPapel = new THREE.MeshStandardMaterial({ map: tPapel, roughness: 0.9 });
-  const tZocalo = tablones('#22408a', 10, 'rgba(5,10,40,.6)'); tZocalo.repeat.set(4, 1);
+  const tZocalo = tablones('#3aa39a', 10, 'rgba(10,60,55,.45)'); tZocalo.repeat.set(4, 1);
   const matZocalo = new THREE.MeshStandardMaterial({ map: tZocalo, roughness: 0.7 });
   const paredes = [[0, -SALA, 0], [0, SALA, Math.PI], [-SALA, 0, Math.PI / 2], [SALA, 0, -Math.PI / 2]];
   paredes.forEach(([x, z, r]) => {
@@ -94,12 +97,12 @@ export function crearTaberna(calidad) {
     moldura.position.set(x * 0.994, 1.12, z * 0.994); moldura.rotation.y = r;
     scene.add(p, zo, moldura);
   });
-  const tTecho = tablones('#6a7fae', 10, 'rgba(20,30,70,.5)'); tTecho.repeat.set(3, 3);
+  const tTecho = tablones('#e6c08e', 10, 'rgba(120,70,30,.35)'); tTecho.repeat.set(3, 3);
   const techo = new THREE.Mesh(new THREE.PlaneGeometry(SALA * 2, SALA * 2), new THREE.MeshStandardMaterial({ map: tTecho, roughness: 0.8 }));
   techo.position.y = ALTO; techo.rotation.x = Math.PI / 2;
   scene.add(techo);
   for (let i = -4; i <= 4; i += 2) {
-    const v = new THREE.Mesh(new THREE.BoxGeometry(SALA * 2, 0.12, 0.16), mat('#2a3a6a'));
+    const v = new THREE.Mesh(new THREE.BoxGeometry(SALA * 2, 0.12, 0.16), mat('#9a5a2e'));
     v.position.set(0, ALTO - 0.1, i);
     scene.add(v);
   }
@@ -135,9 +138,9 @@ export function crearTaberna(calidad) {
   ventana(1.8, SALA - 0.01, Math.PI);
 
   // ---------------- Luz: un día soleado ----------------
-  const hemi = new THREE.HemisphereLight('#e8f0ff', '#5a4a6a', 1.1);
+  const hemi = new THREE.HemisphereLight('#fff4e2', '#9a7050', 1.15);
   scene.add(hemi);
-  const sol = new THREE.DirectionalLight('#fff1d0', 1.6);
+  const sol = new THREE.DirectionalLight('#ffe6c0', 1.55);
   sol.position.set(4, 7, 3);
   sol.castShadow = true;
   sol.shadow.mapSize.set(calidad.sombra, calidad.sombra);
@@ -145,7 +148,7 @@ export function crearTaberna(calidad) {
   sol.shadow.camera.far = 20;
   sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.02;
   scene.add(sol);
-  const relleno = new THREE.DirectionalLight('#ffd9ff', 0.6);
+  const relleno = new THREE.DirectionalLight('#cfe4ff', 0.5);
   relleno.position.set(-5, 3, -4);
   scene.add(relleno);
 
@@ -188,9 +191,9 @@ export function crearTaberna(calidad) {
     cera.position.set(x, MESA.alto + 0.014 + alto / 2, z);
     const llama = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffcf5a' }));
     llama.position.set(x, MESA.alto + 0.014 + alto + 0.028, z);
-    const luz = new THREE.PointLight('#ffb36b', 0.5, 2.5, 2);
-    luz.position.copy(llama.position);
-    scene.add(sombra(plato), sombra(cera), llama, luz);
+    const luz = { intensity: 0 }; // sin luz puntual: cada luz encarece todos los materiales de la escena
+    scene.add(sombra(plato), sombra(cera), llama);
+    enMesa.push(plato, cera, llama);
     marcar(cera, 'vela', { vela: i });
     velas.push({ llama, luz, encendida: true, base: 0.5, fase: Math.random() * 10 });
   });
@@ -201,7 +204,7 @@ export function crearTaberna(calidad) {
     const a = (i / 6) * Math.PI * 2 + 0.7;
     const pila = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, n * 0.012, 24), brillante(coloresPoker[i % 5]));
     pila.position.set(Math.cos(a) * 1.02, MESA.alto + n * 0.006, Math.sin(a) * 1.02);
-    scene.add(sombra(pila)); marcar(pila, 'poker');
+    scene.add(sombra(pila)); marcar(pila, 'poker'); enMesa.push(pila);
   }
   const dados = [];
   [[0.62, 0.78], [0.72, 0.7]].forEach(([x, z]) => {
@@ -209,12 +212,12 @@ export function crearTaberna(calidad) {
     d.add(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 0.05), brillante('#ffffff')));
     for (let k = 0; k < 6; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(0.007, 8, 6), arcilla('#e8524a')); const ejes = [[0, 0.026, 0], [0, -0.026, 0], [0.026, 0, 0], [-0.026, 0, 0], [0, 0, 0.026], [0, 0, -0.026]][k]; p.position.set(...ejes); d.add(p); }
     d.position.set(x, MESA.alto + 0.026, z); d.rotation.y = Math.random() * 3;
-    scene.add(sombra(d)); dados.push(d); marcar(d, 'dado');
+    scene.add(sombra(d)); dados.push(d); marcar(d, 'dado'); enMesa.push(d);
   });
   const vasos = [];
   [[-0.78, 0.82], [0.95, 0.5], [-0.55, -1.0]].forEach(([x, z], i) => {
     const jarra = new THREE.Group();
-    const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.13, 20, 1, true), new THREE.MeshPhysicalMaterial({ color: '#fff7e0', roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
+    const cuerpo = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.13, 20, 1, true), new THREE.MeshStandardMaterial({ color: '#fff7e0', roughness: 0.05, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }));
     const liquido = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.046, 0.1, 20), mat(['#ffb02e', '#ff6fa8', '#7ad3ff'][i], 0.3));
     liquido.position.y = -0.012;
     const espuma = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), arcilla('#fffaf0'));
@@ -223,7 +226,7 @@ export function crearTaberna(calidad) {
     asa.position.x = 0.06; asa.rotation.z = -Math.PI / 2;
     jarra.add(cuerpo, liquido, espuma, asa);
     jarra.position.set(x, MESA.alto + 0.065, z);
-    scene.add(sombra(jarra)); vasos.push(jarra); marcar(jarra, 'vaso');
+    scene.add(sombra(jarra)); vasos.push(jarra); marcar(jarra, 'vaso'); enMesa.push(jarra);
   });
 
   // Pato de goma (pita y salta)
@@ -235,7 +238,7 @@ export function crearTaberna(calidad) {
   [-1, 1].forEach((s) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.009, 8, 6), brillante('#111')); o.position.set(s * 0.02, 0.085, 0.075); pato.add(o); });
   pato.add(cuerpoPato, cabPato, pico);
   pato.position.set(-0.35, MESA.alto + 0.055, 0.95); pato.rotation.y = 2.2;
-  scene.add(sombra(pato)); marcar(pato, 'pato');
+  scene.add(sombra(pato)); marcar(pato, 'pato'); enMesa.push(pato);
 
   // ---------------- Muebles y cosas graciosas ----------------
   const barriles = [];
@@ -255,7 +258,7 @@ export function crearTaberna(calidad) {
   for (let f = 0; f < 2; f++) for (let i = 0; i < 9; i++) {
     const col = coloresBot[(i + f * 3) % coloresBot.length];
     const alto = 0.2 + ((i * 7 + f) % 3) * 0.05;
-    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, alto, 14), new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.1, transmission: 0.5, thickness: 0.06 }));
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, alto, 14), new THREE.MeshStandardMaterial({ color: col, roughness: 0.1, transparent: true, opacity: 0.75, }));
     bot.position.set(-1.15 + i * 0.29, (f ? 1.775 : 1.325) + alto / 2, 0);
     const cuello = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.022, 0.08, 10), bot.material); cuello.position.y = alto / 2 + 0.04; bot.add(cuello);
     balda.add(bot); marcar(bot, 'botella');
@@ -325,12 +328,7 @@ export function crearTaberna(calidad) {
   const bola = new THREE.Mesh(new THREE.IcosahedronGeometry(0.22, 2), new THREE.MeshStandardMaterial({ color: '#e8e8f0', metalness: 1, roughness: 0.15, flatShading: true }));
   bola.position.set(0, ALTO - 0.45, 1.2);
   scene.add(bola);
-  const focosFiesta = ['#ff3f8a', '#3fd0ff', '#ffd23f', '#7cff6a'].map((c, i) => {
-    const f = new THREE.SpotLight(c, 0, 9, 0.35, 0.5, 1);
-    f.position.set(Math.cos(i * 1.57) * 3, ALTO - 0.2, Math.sin(i * 1.57) * 3);
-    scene.add(f, f.target);
-    return f;
-  });
+  const coloresFiesta = ['#ff3f8a', '#3fd0ff', '#ffd23f', '#7cff6a'].map((c) => new THREE.Color(c));
 
   // Plantas en macetas
   [[-4.3, -4.2], [4.3, 4.2], [-4.3, 2.6]].forEach(([x, z], i) => {
@@ -349,22 +347,24 @@ export function crearTaberna(calidad) {
 
   // Banderines de colores cruzando el techo
   const coloresBand = ['#e8524a', '#ffc93c', '#3fb6a8', '#7c4dbe', '#ff6fa8', '#3c7bf0'];
-  const triangulo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-0.11, 0, 0), new THREE.Vector3(0.11, 0, 0), new THREE.Vector3(0, -0.26, 0)]);
-  triangulo.computeVertexNormals();
+  const ptsB = [], colsB = [], cB2 = new THREE.Color();
   [[[-SALA, 3.2, -SALA], [SALA, 3.2, SALA]], [[-SALA, 3.2, SALA], [SALA, 3.2, -SALA]], [[-SALA, 3.0, 0], [SALA, 3.0, 0]]].forEach(([a, b]) => {
     const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
-    const largo = A.distanceTo(B);
-    const n = Math.floor(largo / 0.32);
+    const lado = new THREE.Vector3().subVectors(B, A).setY(0).normalize().multiplyScalar(0.11);
+    const n = Math.floor(A.distanceTo(B) / 0.32);
     for (let i = 1; i < n; i++) {
       const t = i / n;
       const p = A.clone().lerp(B, t);
       p.y -= Math.sin(t * Math.PI) * 0.45;
-      const f = new THREE.Mesh(triangulo, new THREE.MeshStandardMaterial({ color: coloresBand[i % coloresBand.length], side: THREE.DoubleSide, roughness: 0.8 }));
-      f.position.copy(p);
-      f.lookAt(p.x + (B.z - A.z), p.y, p.z - (B.x - A.x));
-      scene.add(f);
+      ptsB.push(p.clone().sub(lado), p.clone().add(lado), p.clone().setY(p.y - 0.26));
+      cB2.set(coloresBand[i % coloresBand.length]);
+      for (let k = 0; k < 3; k++) colsB.push(cB2.r, cB2.g, cB2.b);
     }
   });
+  const geoB2 = new THREE.BufferGeometry().setFromPoints(ptsB);
+  geoB2.setAttribute('color', new THREE.Float32BufferAttribute(colsB, 3));
+  geoB2.computeVertexNormals();
+  scene.add(new THREE.Mesh(geoB2, new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 })));
 
   // ---------------- Trastos de la sala (tele vieja, nevera, sofá, espejo, radio) ----------------
   // Tele de tubo con carta de ajuste animada, encima de unas cajas
@@ -395,7 +395,7 @@ export function crearTaberna(calidad) {
   // Nevera con puerta de cristal y botellas
   const nevera = new THREE.Group();
   const cuerpoN = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.3, 0.6), mat('#e8f4f8', 0.35)); cuerpoN.position.y = 0.65; nevera.add(cuerpoN);
-  const cristal = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), new THREE.MeshPhysicalMaterial({ color: '#bfeeff', transmission: 0.7, roughness: 0.05, transparent: true, opacity: 0.45 })); cristal.position.set(0, 0.68, 0.305); nevera.add(cristal);
+  const cristal = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), new THREE.MeshStandardMaterial({ color: '#bfeeff', transparent: true, opacity: 0.45, roughness: 0.05 })); cristal.position.set(0, 0.68, 0.305); nevera.add(cristal);
   const interior = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 1.05), new THREE.MeshBasicMaterial({ color: '#d8f8ff' })); interior.position.set(0, 0.68, 0.2); nevera.add(interior);
   for (let f = 0; f < 3; f++) for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.22, 10), new THREE.MeshStandardMaterial({ color: ['#2f9e63', '#e8413a', '#ffc93c', '#3c7bf0'][(i + f) % 4], roughness: 0.2 })); b.position.set(-0.2 + i * 0.13, 0.3 + f * 0.32, 0.24); nevera.add(b); }
   const asaN = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.4, 8), metal('#c0c0c8')); asaN.position.set(0.26, 0.75, 0.33); nevera.add(asaN);
@@ -446,6 +446,68 @@ export function crearTaberna(calidad) {
   gato.rotation.y = 0.9;
   scene.add(sombra(gato)); marcar(gato, 'gato');
 
+  // ---------------- Guirnaldas de bombillas por las paredes (una sola malla instanciada) ----------------
+  const bombis = [];
+  const coloresBombi = ['#ffd36e', '#ff7f9e', '#7fd6ff', '#9bff8a', '#ffb347'];
+  [[[-SALA + 0.08, 3.05, -SALA + 0.08], [SALA - 0.08, 3.05, -SALA + 0.08]], [[SALA - 0.08, 3.05, -SALA + 0.08], [SALA - 0.08, 3.05, SALA - 0.08]],
+   [[SALA - 0.08, 3.05, SALA - 0.08], [-SALA + 0.08, 3.05, SALA - 0.08]], [[-SALA + 0.08, 3.05, SALA - 0.08], [-SALA + 0.08, 3.05, -SALA + 0.08]]].forEach(([a, b]) => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b);
+    for (let tramo = 0; tramo < 3; tramo++) for (let i = 0; i < 9; i++) {
+      const t = (tramo + (i + 0.5) / 9) / 3, u = (i + 0.5) / 9;
+      const p = A.clone().lerp(B, t); p.y -= Math.sin(u * Math.PI) * 0.22;
+      bombis.push(p);
+    }
+  });
+  const geoB = new THREE.SphereGeometry(0.04, 10, 8); geoB.scale(1, 1.3, 1);
+  const guirnalda = new THREE.InstancedMesh(geoB, new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false }), bombis.length);
+  const m4 = new THREE.Matrix4(), cB = new THREE.Color();
+  bombis.forEach((p, i) => { m4.makeTranslation(p.x, p.y, p.z); guirnalda.setMatrixAt(i, m4); guirnalda.setColorAt(i, cB.set(coloresBombi[i % 5]).multiplyScalar(1.6)); });
+  scene.add(guirnalda);
+  const cableG = new THREE.Line(new THREE.BufferGeometry().setFromPoints(bombis.map((p) => p.clone().setY(p.y + 0.045))), new THREE.LineBasicMaterial({ color: '#3a2a20' }));
+  scene.add(cableG);
+
+  // ---------------- Cuadros graciosos ----------------
+  const cuadro = (x, y, z, rotY, w, h, pintar, marcoCol = '#9a5a2e') => {
+    const g = new THREE.Group();
+    const marcoC = new THREE.Mesh(new THREE.BoxGeometry(w + 0.12, h + 0.12, 0.05), mat(marcoCol, 0.5));
+    const lam = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshStandardMaterial({ map: lienzo(256, Math.round((256 * h) / w), pintar), roughness: 0.8 }));
+    lam.position.z = 0.027;
+    g.add(marcoC, lam); g.position.set(x, y, z); g.rotation.y = rotY; g.rotation.z = (Math.random() - 0.5) * 0.06;
+    scene.add(sombra(g));
+    return g;
+  };
+  // póster de fichas con «¡RUMMI!»
+  cuadro(-2.7, 2.05, SALA - 0.04, Math.PI, 1.0, 1.3, (g, w, h) => {
+    g.fillStyle = '#ff7f6e'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffd36e'; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(w / 2, h * 0.42); g.arc(w / 2, h * 0.42, w, (i / 12) * Math.PI * 2, ((i + 0.5) / 12) * Math.PI * 2); g.fill(); }
+    [['7', '#d8283a', -60], ['8', '#2f6fe0', 0], ['9', '#222', 60]].forEach(([n, c, dx], i) => {
+      g.save(); g.translate(w / 2 + dx, h * 0.42); g.rotate((i - 1) * 0.15);
+      g.fillStyle = '#f6efdc'; g.fillRect(-26, -36, 52, 72); g.fillStyle = c; g.font = 'bold 44px Arial'; g.textAlign = 'center'; g.fillText(n, 0, 14); g.restore();
+    });
+    g.fillStyle = '#fff'; g.strokeStyle = '#3a1a10'; g.lineWidth = 8; g.font = 'bold 52px Arial'; g.textAlign = 'center';
+    g.strokeText('¡RUMMI!', w / 2, h * 0.86); g.fillText('¡RUMMI!', w / 2, h * 0.86);
+  });
+  // cartel de «prohibido hacer trampas» (con guiño)
+  cuadro(-SALA + 0.04, 2.1, -3.4, Math.PI / 2, 1.1, 0.8, (g, w, h) => {
+    g.fillStyle = '#fff6e0'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e8413a'; g.lineWidth = 14; g.beginPath(); g.arc(w * 0.27, h / 2, h * 0.32, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.moveTo(w * 0.27 - h * 0.22, h / 2 - h * 0.22); g.lineTo(w * 0.27 + h * 0.22, h / 2 + h * 0.22); g.stroke();
+    g.fillStyle = '#f6efdc'; g.fillRect(w * 0.27 - 16, h / 2 - 22, 32, 44); g.fillStyle = '#2f6fe0'; g.font = 'bold 26px Arial'; g.textAlign = 'center'; g.fillText('5', w * 0.27, h / 2 + 9);
+    g.fillStyle = '#3a1a10'; g.font = 'bold 26px Arial'; g.textAlign = 'left';
+    g.fillText('PROHIBIDO', w * 0.52, h * 0.4); g.fillText('ESCONDER', w * 0.52, h * 0.56); g.fillText('FICHAS', w * 0.52, h * 0.72);
+    g.fillStyle = '#e8413a'; g.font = 'italic 18px Arial'; g.fillText('(casi siempre)', w * 0.52, h * 0.88);
+  }, '#3aa39a');
+  // cuadro del «empleado del mes»: una ficha 13 sonriendo
+  cuadro(-0.3, 2.15, -SALA + 0.04, 0, 0.75, 0.9, (g, w, h) => {
+    g.fillStyle = '#8fb8ff'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#f6efdc'; g.fillRect(w * 0.28, h * 0.12, w * 0.44, h * 0.58);
+    g.fillStyle = '#d8283a'; g.font = 'bold 46px Arial'; g.textAlign = 'center'; g.fillText('13', w / 2, h * 0.32);
+    g.fillStyle = '#1a1420'; [-1, 1].forEach((s) => { g.beginPath(); g.ellipse(w / 2 + s * 18, h * 0.45, 7, 10, 0, 0, Math.PI * 2); g.fill(); });
+    g.strokeStyle = '#5a2228'; g.lineWidth = 4; g.beginPath(); g.arc(w / 2, h * 0.52, 12, 0.2, Math.PI - 0.2); g.stroke();
+    g.fillStyle = '#ffd36e'; g.fillRect(0, h * 0.78, w, h * 0.22);
+    g.fillStyle = '#3a1a10'; g.font = 'bold 22px Arial'; g.fillText('EMPLEADO DEL MES', w / 2, h * 0.92);
+  }, '#e0b050');
+
   // ---------------- Lámpara colgante ----------------
   const lampara = new THREE.Group();
   lampara.position.set(0, ALTO - 0.05, 0);
@@ -457,7 +519,7 @@ export function crearTaberna(calidad) {
   bombilla.position.y = -1.58;
   const foco = new THREE.SpotLight('#ffe2b0', 16, 6, Math.PI / 3.0, 0.6, 1.5);
   foco.position.y = -1.55;
-  foco.castShadow = calidad.sombrasVelas;
+  foco.castShadow = false; // una sola luz con sombra (el sol): la lámpara no la necesita
   foco.shadow.mapSize.set(1024, 1024);
   foco.shadow.bias = -0.0005;
   foco.target.position.set(0, -4, 0);
@@ -477,6 +539,7 @@ export function crearTaberna(calidad) {
 
   return {
     scene, interactivos, velas, pelota, lampara,
+    despejarMesa(si) { enMesa.forEach((o) => { o.visible = !si; }); if (si && pelota.position.y > MESA.alto - 0.05 && Math.hypot(pelota.position.x, pelota.position.z) < MESA.radio) pelota.visible = false; if (!si) pelota.visible = true; },
     empujarLampara() { empuje = 0.5; },
     ponerLuz(v) { luzObjetivo = v; },
     fiesta(ms = 9000) { fiesta = ms / 1000; },
@@ -522,10 +585,8 @@ export function crearTaberna(calidad) {
       fiesta = Math.max(0, fiesta - dt);
       const enFiesta = fiesta > 0;
       bola.rotation.y += dt * (enFiesta ? 2 : 0.2);
-      focosFiesta.forEach((f, i) => {
-        f.intensity = enFiesta ? 25 : 0;
-        f.target.position.set(Math.sin(t * 1.7 + i * 1.6) * 2, 0.8, Math.cos(t * 1.3 + i * 1.6) * 2);
-      });
+      if (enFiesta) { const c = coloresFiesta[Math.floor(t * 4) % 4]; hemi.color.lerp(c, 0.15); this._fiesta = true; }
+      else if (this._fiesta) { hemi.color.set('#fff4e2'); this._fiesta = false; }
       neonMat.emissiveIntensity = enFiesta ? 1.5 + Math.sin(t * 12) : 0.8;
       discoG.rotation.z += dt * (enFiesta ? 8 : 1);
       if (canal % 3 !== 0 || Math.floor(t * 10) % 20 === 0) if (Math.floor(t * 15) !== this._ultTV) { this._ultTV = Math.floor(t * 15); pintarTV(t); }

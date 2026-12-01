@@ -1,14 +1,8 @@
+import { CATALOGO } from '../client/src/personajes/catalogo.js';
 // validar.js — Todo lo que llega de un cliente se trata como sospechoso.
 // Cada mensaje se comprueba aquí antes de tocar la partida.
 
-const PERSONAJES = new Set([
-  'bigoton', 'nervioso', 'paloma', 'sapo', 'rata', 'tejon', 'cactus', 'platano', 'ladron2', 'futbolista',
-  'huesitos', 'arquera_punk', 'llama', 'ladron', 'chiqui', 'gruni', 'forzudo', 'chaval', 'heroe', 'goblin',
-  'barbara', 'alquimista', 'bardo', 'enano', 'ninja', 'mago', 'picaro', 'caballera', 'orco', 'elfa',
-  'pirata', 'golem', 'diablilla', 'clerigo',
-  'zapatitos', 'michi', 'ciclado', 'toni', 'noob', 'abuela', 'manitas', 'npc', 'streamer', 'zombi', 'alien', 'shiba',
-  'gaviota', 'influencer', 'caballero', 'patito'
-]);
+const PERSONAJES = new Set(Object.keys(CATALOGO));
 export const LISTA_PERSONAJES = [...PERSONAJES];
 
 const ID_FICHA = /^([rbok](1[0-3]|[1-9])[ab]|j[12])$/;

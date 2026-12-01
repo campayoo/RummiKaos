@@ -27,24 +27,14 @@ export function arcilla(color, { brillo = 0.15, rugosidad = 0.62 } = {}) {
   const clave = `${color}|${brillo}|${rugosidad}`;
   if (cache.has(clave)) return cache.get(clave);
   const c = new THREE.Color(color);
-  const m = new THREE.MeshPhysicalMaterial({
-    color: c,
-    roughness: rugosidad,
-    metalness: 0,
-    sheen: 0.35,
-    sheenRoughness: 0.8,
-    sheenColor: c.clone().lerp(new THREE.Color('#ffffff'), 0.35),
-    clearcoat: brillo,
-    clearcoatRoughness: 0.6,
-    bumpMap: texturaRelieve(),
-    bumpScale: 0.5
-  });
+  // MeshStandard: mucho más barato que el físico (sin brillo de terciopelo, barniz ni relieve)
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: rugosidad, metalness: 0 });
   cache.set(clave, m);
   return m;
 }
 
 export const metal = (color) => new THREE.MeshStandardMaterial({ color, metalness: 0.85, roughness: 0.3 });
-export const brillante = (color) => new THREE.MeshPhysicalMaterial({ color, roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.1 });
+export const brillante = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.18 });
 
 // Textura con texto (para el chaleco SECURITY, la bolsa de $, etc.)
 export function texturaTexto(texto, { fondo = '#151518', tinta = '#f4f1ea', ancho = 256, alto = 96, tam = 46 } = {}) {

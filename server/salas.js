@@ -79,7 +79,7 @@ export class Salas {
     const usados = new Set(sala.jugadores.map((j) => j.personaje));
     const libres = LISTA_PERSONAJES.filter((k) => !usados.has(k));
     while (sala.jugadores.length < MAX_JUGADORES) {
-      const personaje = libres.splice(randomInt(libres.length), 1)[0] || 'bigoton';
+      const personaje = libres.splice(randomInt(libres.length), 1)[0] || 'platano';
       sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre: (CATALOGO[personaje]?.nombre || 'Bot').slice(0, 16), personaje, bot: true, socketId: null });
     }
     sala.partida = new Partida(sala.jugadores.map(({ id, nombre, personaje, bot }) => ({ id, nombre, personaje, bot })), {
