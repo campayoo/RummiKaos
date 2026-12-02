@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import os from 'node:os';
 import { Salas } from './salas.js';
 import { POR_DEFECTO } from '../client/src/personajes/catalogo.js';
 import { limpiarNombre, personajeValido, codigoValido, fichaValida, mesaValida, numero, crearLimitador } from './validar.js';
@@ -27,6 +28,13 @@ app.use(express.static(path.join(raiz, 'dist'), { maxAge: '1h', index: 'index.ht
 // Retratos, fondos y modelos: se sirven tal cual desde client/public (no se copian a dist).
 app.use(express.static(path.join(raiz, 'client', 'public'), { maxAge: '1h', index: false }));
 app.get('/salud', (_req, res) => res.json({ ok: true }));
+// IPs de este ordenador en la red local, para que el anfitrión pueda invitar a los demás
+app.get('/direccion', (_req, res) => {
+  const ips = Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i.address);
+  // primero las de casa o clase (192.168.x) y al final las de máquinas virtuales (VirtualBox usa 192.168.56.x)
+  const nota = (ip) => (ip.startsWith('192.168.56.') ? 0 : ip.startsWith('192.168.') ? 2 : 1);
+  res.json({ ips: ips.sort((a, b) => nota(b) - nota(a)) });
+});
 
 const http = createServer(app);
 const io = new Server(http, {
@@ -100,17 +108,16 @@ io.on('connection', (socket) => {
     resp({ ok: sala.partida.jugar(yo.id, mesa) });
   }, 3);
   on('robar', (_d, resp) => { if (enPartida()) resp({ ok: sala.partida.robarOPasar(yo.id) }); });
-  on('esconder', (id, resp) => { if (enPartida() && fichaValida(id)) resp({ ok: sala.partida.esconder(yo.id, id) }); });
-  on('sacar', (id, resp) => { if (enPartida() && fichaValida(id)) resp({ ok: sala.partida.sacarDeLaManga(yo.id, id) }); });
+  on('esconder', (id, resp) => { if (enPartida() && fichaValida(id)) resp({ ok: sala.partida.esconder(yo.id, id) }); else resp({ error: 'No se puede esconder esa ficha.' }); });
+  on('sacar', (id, resp) => { if (enPartida() && fichaValida(id)) resp({ ok: sala.partida.sacarDeLaManga(yo.id, id) }); else resp({ error: 'No se puede sacar esa ficha.' }); });
   on('acusar', (objetivo, resp) => { if (enPartida() && typeof objetivo === 'string' && objetivo.length <= 32) resp({ ok: sala.partida.acusar(yo.id, objetivo) }); });
   on('espiar', (lado, resp) => { if (enPartida() && (lado === 1 || lado === -1)) resp({ ok: sala.partida.espiar(yo.id, lado) }); });
   on('emote', (nombre, resp) => { if (enPartida() && typeof nombre === 'string') resp({ ok: sala.partida.emote(yo.id, nombre) }); });
-  on('retar', (objetivo, resp) => { if (enPartida() && typeof objetivo === 'string' && objetivo.length <= 32) resp({ ok: sala.partida.retar(yo.id, objetivo) }); });
   // Minijuegos: «pulsar» puede llegar muchas veces por segundo (coste bajo, sin respuesta)
-  on('duelo', (d) => {
+  on('fiesta', (d) => {
     if (!enPartida() || !d || typeof d !== 'object') return;
-    if (d.accion === 'pulsar') sala.partida.accionDuelo(yo.id, 'pulsar');
-    else if (d.accion === 'ppt' && typeof d.valor === 'string') sala.partida.accionDuelo(yo.id, 'ppt', d.valor);
+    if (d.accion === 'pulsar') sala.partida.accionFiesta(yo.id, 'pulsar');
+    else if (d.accion === 'elegir' && Number.isInteger(d.valor)) sala.partida.accionFiesta(yo.id, 'elegir', d.valor);
   }, 0.5);
   // La mirada llega muy a menudo: coste bajo, sin respuesta
   on('mirar', (d) => { if (enPartida() && Array.isArray(d) && d.length === 3 && d.every(numero)) sala.partida.mirar(yo.id, d[0], d[1], d[2]); }, 0.25);

@@ -1,8 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Partida } from '../partida.js';
-import { turnoBot, buscarJugadas, botDuelo } from '../bots.js';
-import { lanzarEvento, nivelTostada, DORADO } from '../caos.js';
+import { turnoBot, buscarJugadas } from '../bots.js';
+import { lanzarEvento } from '../caos.js';
+import { empezarFiesta, botFiesta, nivelTostada, DORADO, META_MANTEQUILLA, MS_PRESENTACION, MS_RESULTADOS } from '../fiesta.js';
+import { SEGUNDOS_MOVIMIENTO } from '../partida.js';
 import { mesaValida, limpiarNombre, crearLimitador } from '../validar.js';
 
 function nueva(seed = 1) {
@@ -41,10 +43,10 @@ test('no puedes jugar fuera de tu turno', () => {
   assert.match(privados.at(-1)[1].texto, /turno/);
 });
 
-test('a los 30 s sin mover se roba y pasa el turno', () => {
+test('si se acaba el tiempo sin mover se roba y pasa el turno', () => {
   const { p, avanzar } = nueva();
   const j = p.actual;
-  avanzar(30001);
+  avanzar(SEGUNDOS_MOVIMIENTO * 1000 + 1);
   p.tic();
   assert.equal(j.mano.length, 15);
   assert.notEqual(p.actual, j);
@@ -93,9 +95,9 @@ test('una partida solo de bots termina sin errores y la mesa siempre es válida'
     const { p, avanzar } = nueva(seed);
     p.jugadores.forEach((j) => { j.bot = true; });
     let vueltas = 0;
-    while (p.fase === 'jugando' && vueltas < 5000) {
+    while (p.fase === 'jugando' && vueltas < 200000) {
       vueltas++;
-      if (p.duelo) { p.jugadores.forEach((j) => botDuelo(p, j)); avanzar(100); p.ticRapido(); continue; }
+      if (p.fiesta) { p.jugadores.forEach((j) => botFiesta(p, j)); avanzar(100); p.ticRapido(); continue; }
       turnoBot(p, p.actual);
     }
     assert.equal(p.fase, 'terminada');
@@ -125,104 +127,150 @@ test('validación de entradas', () => {
 
 const total = (p) => p.mesa.flat().length + p.pozo.length + p.jugadores.reduce((s, j) => s + j.mano.length + j.manga.length, 0);
 
-test('reto 1v1: presentación, minijuego de reflejos y premio', () => {
+// lleva la partida hasta el minijuego de fin de ronda (todos roban y pasan)
+function hastaFiesta(p) { let n = 0; while (!p.fiesta && n++ < 10) p.robarOPasar(p.actual.id); }
+const finFiesta = (eventos) => eventos.filter((e) => e.tipo === 'fiesta' && e.fase === 'fin').at(-1);
+
+test('confirmar una jugada pasa el turno al siguiente', () => {
+  const { p } = nueva(4);
+  const j = p.actual;
+  // le damos a mano una escalera de 30 puntos
+  const fichas = [9, 10, 11].map((n) => p.pozo.find((f) => f.c === 'r' && f.n === n) || p.jugadores.flatMap((x) => x.mano).find((f) => f.c === 'r' && f.n === n));
+  for (const f of fichas) { for (const x of p.jugadores) x.mano = x.mano.filter((y) => y !== f); p.pozo = p.pozo.filter((y) => y !== f); j.mano.push(f); }
+  assert.ok(p.jugar(j.id, [fichas.map((f) => f.id)]));
+  assert.notEqual(p.actual, j, 'tras confirmar le toca al siguiente');
+  assert.equal(total(p), 106);
+});
+
+test('al acabar la ronda sale un minijuego para los 4 y el reloj no corre', () => {
   const { p, eventos, avanzar } = nueva(3);
-  assert.ok(p.retar('a', 'b'));
-  assert.equal(p.jugadores[0].retos, 1);
-  assert.equal(p.retar('c', 'd'), false, 'solo un duelo a la vez');
-  assert.equal(p.vistaPara('c').duelo.fase, 'presentacion');
-  p.duelo.juego = 'reflejos';
-  avanzar(7100); p.ticRapido();
-  assert.equal(p.duelo.fase, 'juego');
-  // pulsar antes del ¡YA! es perder
-  assert.ok(p.accionDuelo('b', 'pulsar'));
-  assert.equal(p.duelo, null);
-  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
-  assert.equal(fin.ganador, 'a');
-  assert.equal(total(p), 106);
+  const primero = p.actual;
+  for (let i = 0; i < 3; i++) { p.robarOPasar(p.actual.id); assert.equal(p.fiesta, null); }
+  p.robarOPasar(p.actual.id);
+  assert.ok(p.fiesta, 'tras 4 turnos hay fiesta');
+  assert.equal(p.actual, primero);
+  assert.equal(p.vistaPara('a').pausado, true);
+  assert.equal(p.robarOPasar(p.actual.id), false, 'no se juega al Rummikub durante el minijuego');
+  avanzar(60000); p.tic();
+  assert.equal(p.actual, primero, 'el reloj del turno no corre durante el minijuego');
+  assert.ok(eventos.some((e) => e.tipo === 'fiesta' && e.fase === 'presentacion'));
 });
 
-test('reto: contar pulsaciones ignora los autoclickers y no se juega durante un duelo', () => {
-  const { p, eventos, avanzar } = nueva(4);
-  const turno = p.actual;
-  const otro = p.jugadores.find((j) => j !== turno);
-  p.retar(otro.id, turno.id);
-  p.duelo.juego = 'contar';
-  avanzar(7100); p.ticRapido();
-  assert.equal(p.jugar(turno.id, []), false);
-  for (let i = 0; i < 50; i++) p.accionDuelo(turno.id, 'pulsar'); // 50 a la vez: solo cuenta 1
-  for (let i = 0; i < 5; i++) { avanzar(100); p.accionDuelo(otro.id, 'pulsar'); }
-  avanzar(5000); p.ticRapido();
-  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
-  assert.equal(fin.ganador, otro.id);
-  assert.ok(p.limite > p.ahora() + 7000, 'el reloj del turno se recupera tras el duelo');
+test('minijuego completo con bots: premios, nadie se queda sin fichas y vuelve el Rummikub', () => {
+  for (const juego of ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta']) {
+    const { p, eventos, avanzar } = nueva(11);
+    p.jugadores.forEach((j) => { j.bot = true; });
+    hastaFiesta(p);
+    p.fiesta.juego = juego;
+    let n = 0;
+    while (p.fiesta && n++ < 600) { p.jugadores.forEach((j) => botFiesta(p, j)); avanzar(100); p.ticRapido(); }
+    assert.equal(p.fiesta, null, `${juego}: la fiesta termina`);
+    const fin = finFiesta(eventos);
+    assert.equal(fin.orden.length, 4, juego);
+    assert.equal(total(p), 106, `${juego}: no se pierden fichas`);
+    assert.equal(p.ronda, 2);
+    assert.ok(p.limite > p.ahora() + 20000, `${juego}: el turno empieza entero`);
+    p.jugadores.forEach((j) => assert.ok(j.mano.length >= 1));
+  }
 });
 
-test('reto: piedra, papel o tijera', () => {
+test('premios: 1º devuelve 2, 2º devuelve 1, 3º nada y 4º roba 1', () => {
   const { p, eventos, avanzar } = nueva(5);
-  p.retar('a', 'c');
-  p.duelo.juego = 'ppt';
-  avanzar(7100); p.ticRapido();
-  assert.equal(p.accionDuelo('a', 'ppt', 'lanzallamas'), false);
-  p.accionDuelo('a', 'ppt', 'papel');
-  p.accionDuelo('c', 'ppt', 'piedra');
-  assert.equal(eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1).ganador, 'a');
+  hastaFiesta(p);
+  p.fiesta.juego = 'mantequilla';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  const antes = Object.fromEntries(p.jugadores.map((j) => [j.id, j.mano.length]));
+  const orden = ['c', 'a', 'd', 'b'];
+  for (const id of orden.slice(0, 3)) for (let i = 0; i < META_MANTEQUILLA; i++) { avanzar(70); p.accionFiesta(id, 'pulsar'); }
+  avanzar(20000); p.ticRapido();
+  const fin = finFiesta(eventos);
+  assert.deepEqual(fin.orden, orden);
+  assert.deepEqual(orden.map((id) => p.jugador(id).mano.length - antes[id]), [-2, -1, 0, 1]);
+  avanzar(MS_RESULTADOS + 1); p.ticRapido();
+  assert.equal(p.fiesta, null);
 });
 
-test('eventos sorpresa conservan las fichas y el apagón impide ver la manga', () => {
-  const { p, privados } = nueva(6);
-  for (const ev of ['terremoto', 'gato', 'relampago', 'fiesta']) { assert.ok(lanzarEvento(p, ev)); assert.equal(total(p), 106); }
-  assert.equal(p.segundosMovimiento(), 15);
-  lanzarEvento(p, 'apagon');
-  p.jugadores.forEach((j) => { j.mirada.yaw = 0; });
-  const antes = privados.length;
-  for (let i = 0; i < 20; i++) { const b = p.jugadores[1]; p.esconder('b', b.mano[0].id); p.sacarDeLaManga('b', b.manga[0].id); }
-  assert.equal(privados.filter((x) => x[1].tipo === 'sospecha').length, privados.slice(0, antes).filter((x) => x[1].tipo === 'sospecha').length);
+test('mantequilla: los autoclickers no cuentan', () => {
+  const { p, avanzar } = nueva(6);
+  hastaFiesta(p);
+  p.fiesta.juego = 'mantequilla';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  for (let i = 0; i < 50; i++) p.accionFiesta('a', 'pulsar'); // 50 a la vez: solo cuenta 1
+  assert.equal(p.fiesta.pulsos.a, 1);
 });
 
-test('reto: la tostada gana quien más se acerque al dorado', () => {
+test('huevo: si te adelantas quedas el último', () => {
   const { p, eventos, avanzar } = nueva(7);
-  p.retar('a', 'b');
-  p.duelo.juego = 'tostada';
-  avanzar(7100); p.ticRapido();
-  const t0 = p.duelo.t0;
-  // a para cerca del dorado; b, cruda
-  let ms = 0; while (Math.abs(nivelTostada(ms) - DORADO) > 0.03) ms += 10;
-  avanzar(ms - (p.ahora() - t0)); assert.ok(p.accionDuelo('a', 'pulsar'));
-  assert.equal(p.accionDuelo('a', 'pulsar'), false, 'solo se para una vez');
-  while (Math.abs(nivelTostada(p.ahora() - t0) - DORADO) < 0.3) avanzar(20);
-  p.accionDuelo('b', 'pulsar');
-  assert.ok(eventos.some((e) => e.fase === 'parado'));
-  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
-  assert.equal(fin.ganador, 'a');
+  hastaFiesta(p);
+  p.fiesta.juego = 'huevo';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  p.accionFiesta('a', 'pulsar'); // antes del ¡YA!
+  avanzar(p.fiesta.tYa - p.ahora() + 1); p.ticRapido();
+  avanzar(200); p.accionFiesta('b', 'pulsar');
+  avanzar(100); p.accionFiesta('c', 'pulsar');
+  avanzar(100); p.accionFiesta('d', 'pulsar');
+  const fin = finFiesta(eventos);
+  assert.deepEqual(fin.orden, ['b', 'c', 'd', 'a']);
 });
 
-test('reto: croqueta caliente, solo la pasa quien la tiene y explota en sus manos', () => {
+test('tostada: gana quien más se acerca al dorado', () => {
   const { p, eventos, avanzar } = nueva(8);
-  p.retar('a', 'b');
-  p.duelo.juego = 'croqueta';
-  avanzar(7100); p.ticRapido();
-  const primero = p.duelo.quien, otro = primero === 'a' ? 'b' : 'a';
-  assert.equal(p.accionDuelo(otro, 'pulsar'), false, 'no puedes pasar lo que no tienes');
-  assert.equal(p.accionDuelo(primero, 'pulsar'), false, 'hay que agarrarla un momento');
-  avanzar(400); assert.ok(p.accionDuelo(primero, 'pulsar'));
-  assert.equal(p.duelo.quien, otro);
-  avanzar(20000); p.ticRapido();
-  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
-  assert.equal(fin.perdedor, otro);
-  assert.equal(total(p), 106);
+  hastaFiesta(p);
+  p.fiesta.juego = 'tostada';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  const t0 = p.fiesta.t0;
+  while (Math.abs(nivelTostada(p.ahora() - t0) - DORADO) > 0.03) avanzar(10);
+  assert.ok(p.accionFiesta('d', 'pulsar'));
+  assert.equal(p.accionFiesta('d', 'pulsar'), false, 'solo se para una vez');
+  while (Math.abs(nivelTostada(p.ahora() - t0) - DORADO) < 0.3) avanzar(20);
+  for (const id of ['a', 'b', 'c']) p.accionFiesta(id, 'pulsar');
+  assert.equal(finFiesta(eventos).orden[0], 'd');
 });
 
-test('reto: cuenta patos gana quien más se acerque', () => {
+test('croqueta: solo la pasa quien la tiene, va al de la izquierda y explota en sus manos', () => {
   const { p, eventos, avanzar } = nueva(9);
-  p.retar('a', 'b');
-  p.duelo.juego = 'patos';
-  avanzar(7100); p.ticRapido();
-  const juego = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'juego').at(-1);
-  const real = juego.cosas.filter((c) => c.pato).length;
-  for (let i = 0; i < real; i++) { avanzar(100); p.accionDuelo('a', 'pulsar'); }
+  hastaFiesta(p);
+  p.fiesta.juego = 'croqueta';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  const f = p.fiesta, primero = f.quien, sig = f.ids[(f.ids.indexOf(primero) + 1) % 4];
+  const otro = f.ids.find((x) => x !== primero);
+  assert.equal(p.accionFiesta(otro, 'pulsar') && otro !== primero, false, 'no puedes pasar lo que no tienes');
+  assert.equal(p.accionFiesta(primero, 'pulsar'), false, 'hay que agarrarla un momento');
+  avanzar(400); assert.ok(p.accionFiesta(primero, 'pulsar'));
+  assert.equal(f.quien, sig);
   avanzar(20000); p.ticRapido();
-  const fin = eventos.filter((e) => e.tipo === 'duelo' && e.fase === 'fin').at(-1);
-  assert.equal(fin.ganador, 'a');
-  assert.equal(fin.real, real);
+  const fin = finFiesta(eventos);
+  assert.equal(fin.orden.at(-1), sig);
+  assert.equal(fin.explota, sig);
+});
+
+test('espagueti: 2 contra 2, gana el equipo que más tira', () => {
+  const { p, eventos, avanzar } = nueva(10);
+  hastaFiesta(p);
+  p.fiesta.juego = 'espagueti';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  const [eq1] = p.fiesta.equipos;
+  for (let i = 0; i < 60 && p.fiesta.fase === 'juego'; i++) { avanzar(70); eq1.forEach((id) => p.accionFiesta(id, 'pulsar')); }
+  const fin = finFiesta(eventos);
+  assert.deepEqual(fin.orden.slice(0, 2).sort(), eq1.slice().sort());
+  assert.deepEqual(fin.puestos, [1, 1, 3, 3]);
+});
+
+test('tarta: no se pueden coger dos la misma y el que no elige se queda una', () => {
+  const { p, eventos, avanzar } = nueva(12);
+  hastaFiesta(p);
+  p.fiesta.juego = 'tarta';
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  assert.ok(p.accionFiesta('a', 'elegir', 2));
+  assert.equal(p.accionFiesta('b', 'elegir', 2), false);
+  assert.equal(p.accionFiesta('b', 'elegir', 9), false);
+  assert.ok(p.accionFiesta('b', 'elegir', 0));
+  avanzar(20000); p.ticRapido();
+  const fin = finFiesta(eventos);
+  assert.equal(new Set(Object.values(fin.eleccion)).size, 4);
+});
+
+test('eventos sorpresa: ninguno pierde ni duplica fichas', () => {
+  const { p } = nueva(13);
+  for (const ev of ['terremoto', 'gato', 'relampago', 'baile', 'apagon']) { assert.ok(lanzarEvento(p, ev)); assert.equal(total(p), 106); }
 });

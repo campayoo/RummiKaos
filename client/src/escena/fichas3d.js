@@ -41,7 +41,7 @@ const geoCara = new THREE.PlaneGeometry(W * 0.92, H * 0.92);
 const geoBorde = new THREE.PlaneGeometry(W + 0.014, H + 0.014);
 const matLado = new THREE.MeshStandardMaterial({ color: '#efe5cf', roughness: 0.45 });
 const matCara = new Map();
-const BORDES = { sel: '#ffd23f', mal: '#ff3b3b', nueva: '#ff9a2b', destino: '#7dff8a' };
+const BORDES = { sel: '#ffd23f', mal: '#ff3b3b', nueva: '#ff9a2b', destino: '#7dff8a', grupo: '#2fd6c3' };
 const matBorde = Object.fromEntries(Object.entries(BORDES).map(([k, c]) => [k, new THREE.MeshBasicMaterial({ color: c, toneMapped: false })]));
 function materialCara(n, c) {
   const k = n + c;
@@ -183,7 +183,7 @@ export class Fichas3D {
   salirModoMesa() { this.modoMesa = false; this.pozo.visible = true; }
 
   /** Pinta la propuesta que estás preparando: jugadas en el centro y tu mano tumbada en tu lado del tapete. */
-  pintarTablero(jugadas, mano, { sel = null, malas = new Set(), nuevas = new Set(), destino = null } = {}) {
+  pintarTablero(jugadas, mano, { sel = null, malas = new Set(), nuevas = new Set(), destino = null, grupos = [], levantadas = new Set() } = {}) {
     const dentro = new Set([...jugadas.flat(), ...mano].map((f) => f.id));
     for (const padre of [this.mesa, this.atril]) [...padre.children].forEach((c) => { if (c !== this.base && !dentro.has(c.userData.ficha)) padre.remove(c); });
     const tumbada = new THREE.Euler(-Math.PI / 2, 0, 0);
@@ -223,23 +223,45 @@ export class Fichas3D {
       }
     }
     this.huecos.zLibre = z + filaJ; // donde caería una jugada nueva
-    // tu mano: filas en tu borde del tapete
-    const pasoM = this.huecos.pasoM, filaM = (H + 0.022) * EM;
-    let i = 0, zf = Z_MANO;
-    while (i < mano.length) {
-      const cabe = Math.max(1, Math.floor(ancho(zf + filaM / 2, 0.08) / pasoM));
-      const trozo = mano.slice(i, i + cabe);
-      const x0 = -((trozo.length - 1) / 2) * pasoM;
-      trozo.forEach((fi, k) => {
-        const m = this.obtener(fi);
-        const p = new THREE.Vector3(x0 + k * pasoM, MESA.alto + 0.012 * EM + (sel === fi.id ? 0.03 : 0), zf);
-        this.borde(m, sel === fi.id ? 'sel' : null);
-        this.llevar(m, this.mesa, p, tumbada, EM);
-        this.huecos.mano.push({ id: fi.id, pos: i + k, x: p.x, z: zf });
+    // tu mano: filas en tu borde del tapete. Los grupos (tríos, escaleras…) van juntos y separados del resto
+    const pasoM = this.huecos.pasoM, filaM = (H + 0.022) * EM, separa = pasoM * 0.45;
+    const grupoDe = new Map(); grupos.forEach((g, k) => g.forEach((id) => grupoDe.set(id, k)));
+    this.huecos.grupos = grupos;
+    // bloques: cada grupo es un bloque; cada ficha suelta, otro
+    const bloques = [];
+    mano.forEach((fi, i) => {
+      const g = grupoDe.get(fi.id);
+      const u = bloques[bloques.length - 1];
+      if (g != null && u && u.g === g) u.items.push({ fi, i }); else bloques.push({ g, items: [{ fi, i }] });
+    });
+    let zf = Z_MANO, b = 0;
+    while (b < bloques.length) {
+      const cabe = ancho(zf + filaM / 2, 0.08);
+      const fila = []; let w = 0;
+      while (b < bloques.length) {
+        const bl = bloques[b], wb = bl.items.length * pasoM + (fila.length ? (bl.g != null || fila[fila.length - 1].g != null ? separa : 0) : 0);
+        if (fila.length && w + wb > cabe) break;
+        fila.push(bl); w += wb; b++;
+      }
+      let x = -w / 2 + pasoM / 2;
+      fila.forEach((bl, k) => {
+        if (k > 0 && (bl.g != null || fila[k - 1].g != null)) x += separa;
+        bl.items.forEach(({ fi, i }) => {
+          const m = this.obtener(fi);
+          const alta = sel === fi.id || levantadas.has(fi.id) ? 0.03 : 0;
+          const p = new THREE.Vector3(x, MESA.alto + 0.012 * EM + alta, zf);
+          this.borde(m, sel === fi.id ? 'sel' : bl.g != null ? 'grupo' : null);
+          this.llevar(m, this.mesa, p, tumbada, EM);
+          this.huecos.mano.push({ id: fi.id, pos: i, x: p.x, z: zf });
+          x += pasoM;
+        });
       });
-      i += trozo.length; zf += filaM;
+      zf += filaM;
     }
   }
+
+  /** El grupo del atril al que pertenece una ficha (o null). */
+  grupoDe(id) { return (this.huecos.grupos || []).find((g) => g.includes(id)) || null; }
 
   /** Punto del tapete (en coordenadas de la mesa) bajo el rayo, o null. */
   puntoMesa(rayo) {

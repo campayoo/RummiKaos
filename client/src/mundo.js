@@ -128,15 +128,21 @@ export class Mundo {
     const v = new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1);
     this.rayo.setFromCamera(v, this.camera);
     const hits = this.rayo.intersectObjects(this.scene.children, true);
+    // qué es cada cosa tocada (subiendo hasta el objeto con etiqueta); tu propio cuerpo no cuenta
+    const cosas = [];
     for (const h of hits) {
       let o = h.object;
-      while (o) {
-        if (o.userData.ficha) return this.alClicar('ficha', o.userData.ficha);
-        if (o.userData.jugador) return this.alClicar('jugador', o.userData.jugador);
-        if (o.userData.interactivo) return this.tocar(o);
-        o = o.parent;
-      }
+      while (o && !o.userData.ficha && !o.userData.jugador && !o.userData.interactivo) o = o.parent;
+      if (!o || (o.userData.jugador && this.personajes.get(o.userData.jugador)?.esYo)) continue;
+      cosas.push(o);
     }
+    // una ficha gana siempre (aunque haya un brazo delante): así se seleccionan bien para esconderlas
+    const ficha = cosas.find((o) => o.userData.ficha);
+    if (ficha) return this.alClicar('ficha', ficha.userData.ficha);
+    const o = cosas[0];
+    if (!o) return;
+    if (o.userData.jugador) return this.alClicar('jugador', o.userData.jugador);
+    return this.tocar(o);
   }
 
   tocar(o) {
@@ -249,8 +255,12 @@ export class Mundo {
   // Mi mirada en el convenio del servidor (para que los demás vean hacia dónde miro)
   get miMirada() { return { yaw: this.yaw, pitch: this.pitch, lean: this.leanSuave }; }
 
+  /** Mientras se juega un minijuego no hace falta dibujar la taberna (dos escenas 3D a la vez van lentas). */
+  pausar(si) { this.parado = si; }
+
   bucle() {
     const dt = Math.min(this.reloj.getDelta(), 0.05);
+    if (this.parado) return;
     const t = this.reloj.elapsedTime;
     this.medirFps(dt);
     // cámara

@@ -40,8 +40,8 @@ input, select { font-family: inherit; }
 
 /* Menú */
 #p-menu { display: none; }
-#p-menu.activa { display: grid; grid-template-columns: 1fr minmax(300px, 380px); gap: 24px; align-items: center; }
-.logo { font: clamp(56px, 10vw, 128px)/0.9 Bungee, sans-serif; margin: 0; -webkit-text-stroke: 4px var(--tinta); paint-order: stroke fill; text-shadow: 0 8px 0 var(--tinta); transform: rotate(-3deg); }
+#p-menu.activa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 24px; align-items: center; }
+.logo { font: clamp(48px, 8vw, 128px)/0.9 Bungee, sans-serif; margin: 0; -webkit-text-stroke: 4px var(--tinta); paint-order: stroke fill; text-shadow: 0 8px 0 var(--tinta); transform: rotate(-3deg); }
 .lema { display: inline-block; margin-top: 18px; background: var(--turquesa); border: var(--borde); border-radius: 999px; padding: 6px 16px; font-size: 18px; font-weight: 700; box-shadow: 0 4px 0 var(--tinta); transform: rotate(-2deg); }
 .menu-der { display: flex; flex-direction: column; gap: 12px; }
 .retrato-grande { display: grid; grid-template-columns: 96px 1fr; grid-template-rows: auto auto; gap: 2px 12px; align-items: center; text-align: left; background: #fff; border: var(--borde); border-radius: 16px; padding: 8px; color: var(--tinta); box-shadow: 0 4px 0 var(--tinta); }
@@ -388,7 +388,7 @@ body.en-mesa .boton-pausa { display: none; }
 }
 
 /* ===================== Duelos (lienzo) ===================== */
-.duelo-capa { position: absolute; inset: 0; z-index: 6; display: flex; align-items: center; justify-content: center; background: rgba(40, 22, 10, .55); backdrop-filter: blur(3px); animation: entrar-capa .3s cubic-bezier(.3, 1.5, .5, 1); }
+.duelo-capa { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: rgba(40, 22, 10, .55); backdrop-filter: blur(3px); animation: entrar-capa .3s cubic-bezier(.3, 1.5, .5, 1); }
 .duelo-capa canvas { width: min(960px, 96vw, calc((100vh - 24px) * 16 / 9)); aspect-ratio: 16 / 9; height: auto; border: var(--borde); border-radius: 22px; box-shadow: 0 8px 0 var(--tinta); background: #fff8ec; touch-action: none; cursor: pointer; }
 .cerrar-duelo { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; }
 
@@ -434,3 +434,13 @@ body.en-mesa .boton-pausa { display: none; }
   .escaparate { flex-direction: column; } .vitrina { height: auto; flex: 1; }
   .estanteria { grid-row: 2; }
 }
+
+/* ---------- Minijuego de fin de ronda (fiesta) ---------- */
+.fiesta-capa { position: fixed; inset: 0; z-index: 30; background: #2a1a3a; animation: entrar-capa .3s cubic-bezier(.3, 1.5, .5, 1); touch-action: none; }
+.fiesta-capa canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#fiesta-hud { cursor: pointer; }
+.fiesta-pulsa { position: absolute; right: max(18px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom)); width: 132px; height: 132px; border-radius: 50%; font-family: Bungee, sans-serif; font-size: 19px; padding: 0; box-shadow: 0 8px 0 var(--tinta); touch-action: manipulation; user-select: none; }
+.fiesta-pulsa.golpe { animation: golpe-pulsa .12s ease-out; }
+@keyframes golpe-pulsa { 50% { transform: translateY(6px) scale(.94); box-shadow: 0 2px 0 var(--tinta); } }
+.lista-minijuegos { padding-left: 0; list-style: none; display: grid; gap: 6px; }
+@media (hover: hover) and (pointer: fine) { .fiesta-pulsa { width: 104px; height: 104px; font-size: 16px; } }

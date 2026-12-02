@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#ffc93c">
-  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, duelos y eventos sorpresa. Juega con tus amigos o contra bots.">
+  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, minijuegos 3D cada ronda y eventos sorpresa. Juega con tus amigos o contra bots.">
   <meta name="author" content="Pablo Campayo Viñes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2210%22 y=%224%22 width=%2244%22 height=%2256%22 rx=%228%22 fill=%22%23fff7e6%22 stroke=%22%233b1f0e%22 stroke-width=%225%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2230%22 font-family=%22Arial%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%23ff5a5f%22%3E13%3C/text%3E%3C/svg%3E">
   <title>RummiKaos</title>
@@ -27,9 +27,9 @@
       <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
       <p class="lema">Rummikub · Trampas · Caos</p>
       <ul class="menu-claves">
-        <li>🃏 Rummikub de verdad, con sus reglas</li>
-        <li>🫣 Esconde fichas en la manga y espía al de al lado</li>
-        <li>⚔️ Reta a duelos y sobrevive a los eventos sorpresa</li>
+        <li>🎲 Rummikub de verdad, con sus reglas</li>
+        <li>🤫 Esconde fichas en la manga y espía al de al lado</li>
+        <li>🎉 Minijuego en 3D al final de cada ronda (¡y eventos sorpresa!)</li>
       </ul>
     </div>
     <div class="menu-der panel">
@@ -72,7 +72,7 @@
     <div class="panel sala">
       <span class="etiqueta">CÓDIGO DE LA SALA</span>
       <div class="codigo-fila"><div id="codigo-sala" class="codigo-grande"></div><button id="btn-copiar-codigo" class="b b-claro">📋 Copiar enlace</button></div>
-      <p class="sub">Tus amigos entran con este código, o abriendo el enlace en el mismo wifi.</p>
+      <p class="sub">Tus amigos abren <b id="dir-red"></b> (en el mismo wifi) y entran con este código, o con el enlace que copia el botón.</p>
       <ul id="lista-sala" class="lista-sala"></ul>
       <div class="fila">
         <button id="btn-salir-sala" class="b b-claro">Salir</button>
@@ -89,7 +89,7 @@
       <span id="turno-de" class="etiqueta">TU TURNO</span>
       <span id="segundos">0:30</span>
       <div class="barra"><div id="barra-tiempo"></div></div>
-      <span id="sub-reloj" class="sub">30 s por movimiento</span>
+      <span id="sub-reloj" class="sub">45 s por turno</span>
     </div>
     <button id="btn-pausa" class="b b-claro boton-pausa" aria-label="Menú de pausa">☰</button>
     <div id="narrador"><b>NARRADOR</b> <span id="texto-narrador"></span></div>
@@ -100,7 +100,6 @@
       <button id="btn-robar" class="b b-claro">Robar / pasar <kbd>D</kbd></button>
       <button id="btn-esconder" class="b b-morado">Esconder <kbd>H</kbd></button>
       <button id="btn-acusar" class="b b-coral">Acusar <kbd>A</kbd></button>
-      <button id="btn-retar" class="b b-turquesa">Retar 1v1 <kbd>R</kbd></button>
       <div class="fila">
         <button id="btn-espiar-i" class="b b-morado" aria-label="Espiar a la izquierda">← Q</button>
         <button id="btn-espiar-d" class="b b-morado" aria-label="Espiar a la derecha">E →</button>
@@ -114,10 +113,11 @@
     <div id="emotes" class="emotes" hidden></div>
     <div id="elegir-acusado" class="panel flotante" hidden><span id="titulo-elegir" class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar" class="lista-elegir"></div><button class="b b-claro cerrar">Cancelar</button></div>
 
-    <!-- Duelo 1 contra 1: presentación + minijuego (se dibuja en el lienzo, ver duelo.js) -->
-    <div id="duelo" class="duelo-capa" hidden>
-      <canvas id="lienzo-duelo" width="960" height="540" aria-label="Duelo 1 contra 1"></canvas>
-      <button id="btn-cerrar-duelo" class="b b-claro cerrar-duelo" aria-label="Cerrar el resultado del duelo">✕</button>
+    <!-- Minijuego de fin de ronda: escenario 3D + rótulos encima (ver src/fiesta/) -->
+    <div id="fiesta" class="fiesta-capa" hidden>
+      <canvas id="fiesta-3d" aria-label="Minijuego en 3D"></canvas>
+      <canvas id="fiesta-hud" aria-hidden="true"></canvas>
+      <button id="fiesta-pulsa" class="b b-amarillo fiesta-pulsa" hidden>¡PULSA!</button>
     </div>
 
     <!-- Fichas vistas (espiar / chivato) -->
@@ -170,11 +170,13 @@
         <button role="tab" class="pestana" data-pest="objetivo" aria-selected="true">Objetivo</button>
         <button role="tab" class="pestana" data-pest="jugadas" aria-selected="false">Jugadas</button>
         <button role="tab" class="pestana" data-pest="trampas" aria-selected="false">Trampas</button>
+        <button role="tab" class="pestana" data-pest="minijuegos" aria-selected="false">Minijuegos</button>
         <button role="tab" class="pestana" data-pest="controles" aria-selected="false">Controles</button>
       </div>
       <div class="pest" id="pest-objetivo">
         <p><b>Quédate sin fichas antes que nadie.</b> Cada jugador empieza con 14 fichas. En tu turno bajas jugadas a la mesa o, si no puedes, robas una ficha del pozo.</p>
-        <p>Tienes <b>30 segundos por movimiento</b>. Si se acaba el tiempo sin jugar, robas y pasa el turno.</p>
+        <p>Tienes <b>45 segundos por turno</b>. Al pulsar ✓ tu jugada se queda en la mesa y pasa el turno. Si se acaba el tiempo sin jugar, robas y pasa el turno.</p>
+        <p>Cuando los 4 habéis jugado vuestro turno, se acaba la <b>ronda</b> y sale un <b>minijuego</b> para todos (mientras dura, el reloj del turno está parado).</p>
         <p>Si se acaba el pozo y nadie puede jugar, gana quien tenga menos puntos en la mano.</p>
       </div>
       <div class="pest" id="pest-jugadas" hidden>
@@ -183,11 +185,22 @@
         <p>La <b>primera bajada</b> tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa, siempre que al final todas las jugadas sean válidas. El ☺ es un comodín: vale por cualquier ficha.</p>
       </div>
       <div class="pest" id="pest-trampas" hidden>
-        <p>🫣 <b>Manga</b>: esconde hasta 2 fichas. Si te pillan, las devuelves y robas 2.</p>
+        <p>🤫 <b>Manga</b>: esconde hasta 2 fichas. Si te pillan, las devuelves y robas 2.</p>
         <p>👉 <b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
         <p>👀 <b>Espiar</b>: te inclinas y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
-        <p>⚔️ <b>Retar 1v1</b>: 2 veces por partida. Se baraja un minijuego al azar y el ganador se lleva el premio.</p>
         <p>🎉 <b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago… pasan cuando menos te lo esperas.</p>
+      </div>
+      <div class="pest" id="pest-minijuegos" hidden>
+        <p>Al final de cada ronda se baraja un minijuego en 3D y jugáis los 4 a la vez. <b>1º</b> devuelve 2 fichas al pozo, <b>2º</b> devuelve 1, <b>3º</b> se queda igual y <b>4º</b> roba 1 (nunca te quedas sin fichas por un minijuego).</p>
+        <ul class="lista-minijuegos">
+          <li>🧈 <b>Carrera de mantequilla</b>: machaca para patinar hasta la meta.</li>
+          <li>🥚 <b>Ojo al huevo</b>: pulsa cuando se casque. Si te adelantas, último.</li>
+          <li>🍞 <b>¡Que salte la tostada!</b>: párala en la franja dorada.</li>
+          <li>🔥 <b>Croqueta caliente</b>: pásala antes de que te explote.</li>
+          <li>🦆 <b>Cuenta patos</b>: cuenta solo los patos (no los calcetines).</li>
+          <li>🍝 <b>Tira y afloja</b>: 2 contra 2 sobre una piscina de tomate.</li>
+          <li>🎂 <b>La tarta sorpresa</b>: fresas… o nata en la cara.</li>
+        </ul>
       </div>
       <div class="pest" id="pest-controles" hidden>
         <table class="tabla-controles">
@@ -198,7 +211,7 @@
           <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Botón</td></tr>
           <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Botón</td></tr>
           <tr><td>Espiar</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← →</td></tr>
-          <tr><td>Retar a un duelo</td><td><kbd>R</kbd></td><td>Retar 1v1</td></tr>
+          <tr><td>Minijuego</td><td><kbd>Espacio</kbd> / <kbd>1</kbd>-<kbd>5</kbd></td><td>Botón ¡PULSA! / tocar</td></tr>
           <tr><td>Emotes</td><td><kbd>1</kbd>–<kbd>8</kbd></td><td>😄</td></tr>
           <tr><td>Pausa</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
         </table>

@@ -1,7 +1,8 @@
 // salas.js — Salas con código de 4 letras, jugadores humanos y bots, reconexión.
 import { randomBytes, randomInt } from 'node:crypto';
 import { Partida } from './partida.js';
-import { turnoBot, miradaBot, botDuelo } from './bots.js';
+import { turnoBot, miradaBot } from './bots.js';
+import { botFiesta } from './fiesta.js';
 import { LISTA_PERSONAJES } from './validar.js';
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // sin 0/O ni 1/I para que no se confundan
@@ -94,23 +95,23 @@ export class Salas {
 
   programarBot(sala) {
     const p = sala.partida;
-    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.duelo) return;
+    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.fiesta) return;
     sala.botTimer = setTimeout(() => {
       sala.botTimer = null;
-      if (p.duelo) return; // al acabar el duelo, cambio() vuelve a programarlo
+      if (p.fiesta) return; // al acabar el minijuego, cambio() vuelve a programarlo
       try { turnoBot(p, p.actual); } catch (e) { console.error('Error en bot:', e); p.robarOPasar(p.actual.id); }
     }, 2500 + randomInt(3000));
   }
 
-  // Duelos: avanzan sus fases y los bots juegan sus minijuegos
+  // Minijuegos de fin de ronda: avanzan sus fases y los bots juegan
   ticRapido() {
     for (const sala of this.salas.values()) {
       const p = sala.partida;
-      if (!p || !p.duelo) continue;
+      if (!p || !p.fiesta) continue;
       try {
-        for (const j of p.jugadores) if (j.bot) botDuelo(p, j);
+        for (const j of p.jugadores) if (j.bot) botFiesta(p, j);
         p.ticRapido();
-      } catch (e) { console.error('Error en duelo:', e); p.duelo = null; p.pausarReloj(false); }
+      } catch (e) { console.error('Error en el minijuego:', e); p.acabarFiesta(); }
     }
   }
 

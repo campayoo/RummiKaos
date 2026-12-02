@@ -4,7 +4,7 @@ import { Red } from './red.js';
 import { Mundo } from './mundo.js';
 import { htmlFicha } from './tablero.js';
 import { Tablero3D } from './tablero3d.js';
-import { Duelo } from './duelo.js';
+import { Fiesta } from './fiesta/fiesta.js';
 import { generarRetratos } from './personajes/retratos3d.js';
 import { CATALOGO, CLAVES, GRUPOS } from './personajes/catalogo.js';
 import { VistaPrevia } from './personajes/vista_previa.js';
@@ -207,8 +207,16 @@ red.on('sala', (s) => {
   if (!s.empezada) mundo.colocarJugadores(s.jugadores.concat(Array.from({ length: Math.max(0, 4 - s.jugadores.length) }, (_, i) => ({ id: 'hueco' + i, personaje: ['rosco', 'guindilla', 'calcetin'][i] || 'cactus' }))).slice(0, 4), red.id);
 });
 $('btn-empezar').onclick = async () => { try { await red.empezar(); } catch (e) { $('msg-sala').textContent = e.message; } };
+// en el propio ordenador del servidor, «localhost» no le sirve a nadie más: se usa la IP de la red local
+let origenRed = location.origin;
+if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+  fetch('/direccion').then((r) => r.json()).then((d) => {
+    if (d.ips?.length) { origenRed = `${location.protocol}//${d.ips[0]}${location.port ? ':' + location.port : ''}`; $('dir-red').textContent = origenRed; }
+  }).catch(() => {});
+}
+$('dir-red').textContent = origenRed;
 $('btn-copiar-codigo').onclick = async () => {
-  const enlace = `${location.origin}/?sala=${sala?.codigo || ''}`;
+  const enlace = `${origenRed}/?sala=${sala?.codigo || ''}`;
   try { await navigator.clipboard.writeText(enlace); avisar('Enlace copiado: pásaselo a tus amigos.', 'bien'); } catch { avisar(enlace, 'info', 6000); }
 };
 $('btn-salir-sala').onclick = () => { red.olvidar(); location.reload(); };
@@ -278,15 +286,16 @@ function alternarFicha(id) {
 // reloj
 setInterval(() => {
   if (!estado || estado.fase !== 'jugando') return;
-  const max = estado.segundos || 30;
-  if (estado.pausado) { $('segundos').textContent = '⏸'; $('sub-reloj').textContent = 'Reloj parado: ¡duelo!'; return; }
+  const max = estado.segundos || 45;
+  if (estado.pausado) { $('segundos').textContent = '⏸'; $('sub-reloj').textContent = '⏸ Minijuego de fin de ronda'; return; }
   const s = Math.max(0, Math.ceil((estado.limite - Date.now()) / 1000));
   $('segundos').textContent = '0:' + String(Math.min(max, s)).padStart(2, '0');
   $('segundos').classList.toggle('poco', s <= 8);
   $('barra-tiempo').style.width = (Math.min(max, s) / max) * 100 + '%';
   const av = document.querySelector('.t-jugador.turno .t-av');
   if (av) { av.style.setProperty('--prog', (Math.min(max, s) / max) * 360 + 'deg'); av.classList.toggle('poco', s <= 8); const sg = av.querySelector('.t-seg'); if (sg) sg.textContent = Math.min(max, s); }
-  $('sub-reloj').textContent = max === 15 ? '⚡ Ronda relámpago: 15 s' : '30 s por movimiento';
+  const n = estado.turnosParaFiesta;
+  $('sub-reloj').textContent = (max < 45 ? `⚡ Relámpago: ${max} s` : '45 s por turno') + (estado.ronda ? ` · Ronda ${estado.ronda} · ` + (n <= 1 ? '¡minijuego al acabar este turno!' : `minijuego en ${n} turnos`) : '');
 }, 250);
 
 // mirada: mandar la mía y aplicar la de los demás
@@ -309,11 +318,11 @@ red.on('evento', (ev) => {
       narrar(ev.texto); break;
     case 'espiado': mostrarFichas(`ESPÍAS A ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 6000); break;
     case 'chivato': mostrarFichas(`LA MANO DE ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 9000); break;
-    case 'duelo': eventoDuelo(ev); break;
+    case 'fiesta': eventoFiesta(ev); break;
     case 'sorpresa': eventoSorpresa(ev); break;
     case 'pillado-espiando': mundo.emote(ev.objetivo, 'senalar'); mundo.animo(ev.jugador, 'pillado', 2); narrar(ev.texto); if (ev.jugador === red.id) destello('¡TE HAN VISTO!', '#ff5a5f'); break;
     case 'emote': mundo.emote(ev.jugador, ev.emote); break;
-    case 'error': narrar(ev.texto); break;
+    case 'error': narrar(ev.texto); avisar(ev.texto, 'mal'); break;
     case 'texto': narrar(ev.texto); break;
     case 'fin': destello(ev.texto, '#ffd23f'); break;
     default: break;
@@ -361,11 +370,16 @@ function abrirTablero() {
 $('btn-tablero').onclick = abrirTablero;
 $('btn-cerrar-tablero').onclick = () => { cerrarTablero(); };
 $('btn-robar').onclick = () => red.robar().catch(fallo);
+// Esconder: la ficha elegida en la mesa (si está abierta) o la última que tocaste en tu atril
 $('btn-esconder').onclick = () => {
-  const id = [...seleccion][0];
-  if (!id) return avisar('Toca primero en tu atril la ficha que quieres esconder.');
+  if (!estado) return;
+  if (estado.manga.length >= 2) return avisar('Ya tienes 2 fichas en la manga: saca una antes.', 'mal');
+  const enMano = (id) => id && estado.mano.some((f) => f.id === id);
+  let id = tableroAbierto() && enMano(tablero.sel?.id) ? tablero.sel.id : [...seleccion].reverse().find(enMano);
+  if (!id) return avisar(tableroAbierto() ? 'Toca primero en tu atril la ficha que quieres esconder (que no esté en la mesa).' : 'Toca primero en tu atril la ficha que quieres esconder.');
   seleccion.delete(id);
-  red.esconder(id).then(() => destello('SHHH…', '#b893f0')).catch(fallo);
+  if (tableroAbierto()) { tablero.sel = null; tablero.quitarDeAtril?.(id); }
+  red.esconder(id).then((r) => { if (r.ok) destello('SHHH…', '#b893f0'); }).catch(fallo);
 };
 // Solo un panel flotante abierto a la vez
 const PANELES = ['elegir-acusado', 'emotes', 'vistas'];
@@ -387,15 +401,15 @@ function elegirJugador(titulo, clase, accion) {
   $('elegir-acusado').hidden = false;
 }
 $('btn-acusar').onclick = () => elegirJugador('¿A QUIÉN ACUSAS?', 'b-coral', (id) => red.acusar(id).catch(fallo));
-$('btn-retar').onclick = () => {
-  if (estado && !estado.retos) return avisar('Ya has gastado tus 2 retos de esta partida.', 'mal');
-  elegirJugador(`¿A QUIÉN RETAS? (te quedan ${estado?.retos ?? 0})`, 'b-turquesa', (id) => red.retar(id).catch(fallo));
-};
 document.querySelector('#elegir-acusado .cerrar').onclick = () => { $('elegir-acusado').hidden = true; };
+// Espiar: te inclinas un momento y vuelves solo (antes te quedabas torcido)
+let tEspiar;
 function espiar(lado) {
-  if (!estado) return;
-  const l = mundo.inclinar(lado);
-  if (l) red.espiar(lado).catch(fallo);
+  if (!estado || fiesta.activo) return;
+  if (mundo.lean === lado) { clearTimeout(tEspiar); mundo.lean = 0; return; }
+  mundo.lean = lado;
+  clearTimeout(tEspiar); tEspiar = setTimeout(() => { mundo.lean = 0; }, 2200);
+  red.espiar(lado).catch(fallo);
 }
 $('btn-espiar-i').onclick = () => espiar(-1);
 $('btn-espiar-d').onclick = () => espiar(1);
@@ -423,6 +437,7 @@ addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   if (k === 'escape' && CAPAS.includes(actual) && actual !== 'p-fin') { cerrarCapa(); return; }
   if (!estado) return;
+  if (fiesta.activo && fiesta.tecla(k, e)) return; // durante el minijuego, el teclado es para el minijuego
   if (CAPAS.includes(actual)) return; // con la pausa abierta, el teclado no mueve la partida
   if (k === 'escape') { const abierto = PANELES.some((id) => !$(id).hidden); if (abierto) cerrarPaneles(); else if (!tableroAbierto()) abrirCapa('p-pausa'); }
   if (k === 'v') { if ($('p-tablero').classList.contains('activa')) { cerrarTablero(); } else abrirTablero(); }
@@ -431,11 +446,6 @@ addEventListener('keydown', (e) => {
   if (k === 'a') $('btn-acusar').click();
   if (k === 'q') espiar(-1);
   if (k === 'e') espiar(1);
-  if (k === 'r') $('btn-retar').click();
-  if (duelo.activo) {
-    if (k === ' ') { e.preventDefault(); if (!e.repeat) pulsarDuelo(); return; }
-    if (duelo.tecla(k)) return;
-  }
   const n = Number(k);
   if (n >= 1 && n <= LISTA_EMOTES.length) lanzarEmote(LISTA_EMOTES[n - 1]);
 });
@@ -459,40 +469,34 @@ function mostrarFichas(titulo, fichas, ms) {
   clearTimeout(tVistas); tVistas = setTimeout(() => { $('vistas').hidden = true; }, ms);
 }
 
-// ---------------- Duelos 1 contra 1 (ver duelo.js) ----------------
-const duelo = new Duelo({
-  lienzo: $('lienzo-duelo'), red, retrato,
-  jugador: (id) => estado?.jugadores.find((j) => j.id === id),
-  yo: () => red.id
+// ---------------- Minijuego de fin de ronda (ver fiesta/) ----------------
+const fiesta = new Fiesta({
+  capa: $('fiesta'), lienzo3d: $('fiesta-3d'), lienzoHud: $('fiesta-hud'), boton: $('fiesta-pulsa'), red, retrato,
+  jugadores: () => estado?.jugadores || [],
+  yo: () => red.id,
+  modelo: (p) => CATALOGO[p]?.modelo || 'platano',
+  alAbrir: () => { cerrarPaneles(); if (tableroAbierto()) cerrarTablero(); mundo.pausar?.(true); },
+  alCerrar: () => { mundo.pausar?.(false); }
 });
-function pulsarDuelo() { duelo.pulsar(); }
-let tDuelo;
-function eventoDuelo(ev) {
-  duelo.evento(ev);
-  if (ev.fase === 'presentacion') {
-    cerrarPaneles(); clearTimeout(tDuelo);
-    if (tableroAbierto()) cerrarTablero();
-    $('duelo').hidden = false;
-    mundo.emote(ev.retador, 'senalar');
-    narrar(ev.texto);
-  }
+function eventoFiesta(ev) {
+  fiesta.evento(ev);
+  if (ev.fase === 'presentacion') narrar(ev.texto);
   if (ev.fase === 'fin') {
-    mundo.animo(ev.ganador, 'gana', 3); mundo.animo(ev.perdedor, 'llora', 3);
     narrar(ev.texto);
-    clearTimeout(tDuelo);
-    tDuelo = setTimeout(() => { if (!duelo.activo) { $('duelo').hidden = true; duelo.ocultar(); } }, 4200);
+    ev.orden.forEach((id, i) => mundo.animo(id, ev.puestos[i] === 1 ? 'gana' : i === ev.orden.length - 1 ? 'llora' : 'juega', 3));
   }
 }
-$('btn-cerrar-duelo').onclick = () => { if (!duelo.activo) { $('duelo').hidden = true; duelo.ocultar(); } };
+// si la fiesta acaba (o te reconectas sin ella), se cierra la capa
+red.on('estado', (e) => { if (fiesta.activo && !e.pausado && fiesta.d?.fase !== 'fin') fiesta.cerrar(); });
 
 // ---------------- Eventos sorpresa ----------------
 function eventoSorpresa(ev) {
-  const TITULO = { terremoto: '¡TERREMOTO!', apagon: '¡APAGÓN!', gato: '¡EL GATO!', relampago: '¡RONDA RELÁMPAGO!', fiesta: '¡FIESTA!', duelo: '¡DUELO SORPRESA!' };
+  const TITULO = { terremoto: '¡TERREMOTO!', apagon: '¡APAGÓN!', gato: '¡EL GATO!', relampago: '¡RONDA RELÁMPAGO!', baile: '¡A BAILAR!' };
   destello(TITULO[ev.evento] || '¡SORPRESA!', ev.evento === 'apagon' ? '#b893f0' : '#ffd23f');
   narrar(ev.texto);
   if (ev.evento === 'terremoto') mundo.temblor(1.6);
   if (ev.evento === 'apagon') mundo.apagon(ev.ms || 12000);
-  if (ev.evento === 'fiesta') mundo.fiesta(ev.ms || 9000);
+  if (ev.evento === 'baile') mundo.fiesta(ev.ms || 9000);
   if (ev.evento === 'gato') { mundo.taberna.saltarGato(); if (ev.jugador) mundo.animo(ev.jugador, 'pillado', 2); }
 }
 

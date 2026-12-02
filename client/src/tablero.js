@@ -4,6 +4,53 @@
 // Solo prepara la propuesta: el servidor es quien decide si la jugada vale.
 import { esJugadaValida, esGrupo, esComodin } from '../../server/reglas.js';
 
+// ¿Es una escalera (válida) de verdad? Los grupos no cuentan.
+const esEscalera = (j) => j.length >= 3 && !esGrupo(j) && esJugadaValida(j);
+
+/** Tríos/cuartetos (orden 777) o escaleras (orden 789) que hay seguidos en el atril, para agruparlos. */
+/** Ordena el atril dejando juntas (y primero) las jugadas que ya tienes: tríos con 'n', escaleras con 'c'. */
+export function ordenarAtril(mano, modo) {
+  const porN = (a, b) => a.n - b.n || a.c.localeCompare(b.c), porC = (a, b) => a.c.localeCompare(b.c) || a.n - b.n;
+  const comodines = mano.filter(esComodin), resto = mano.filter((f) => !esComodin(f)).sort(modo === 'n' ? porN : porC);
+  const grupos = [], sueltas = [];
+  let i = 0;
+  while (i < resto.length) {
+    // tramo: mismo número (n) o mismo color (c)
+    let j = i; while (j < resto.length && (modo === 'n' ? resto[j].n === resto[i].n : resto[j].c === resto[i].c)) j++;
+    let tramo = resto.slice(i, j);
+    if (modo === 'n') {
+      const distintos = [], repes = [];
+      tramo.forEach((f) => (distintos.some((x) => x.c === f.c) ? repes : distintos).push(f));
+      if (distintos.length >= 3) { grupos.push(distintos); sueltas.push(...repes); } else sueltas.push(...tramo);
+    } else {
+      // escaleras dentro del color: se van sacando las más largas posibles (los repetidos quedan sueltos)
+      while (tramo.length) {
+        const esc = [tramo[0]], quedan = [];
+        for (const f of tramo.slice(1)) { if (f.n === esc[esc.length - 1].n + 1) esc.push(f); else quedan.push(f); }
+        if (esc.length >= 3) grupos.push(esc); else { sueltas.push(esc[0]); quedan.unshift(...esc.slice(1)); }
+        tramo = quedan.sort(porC);
+      }
+    }
+    i = j;
+  }
+  return [...grupos.flat(), ...sueltas.sort(modo === 'n' ? porN : porC), ...comodines];
+}
+
+export function gruposAtril(mano, modo) {
+  const grupos = [];
+  let actual = [];
+  const cierra = () => { if (actual.length >= 3) grupos.push(actual.map((f) => f.id)); actual = []; };
+  for (const f of mano) {
+    if (esComodin(f)) { cierra(); continue; }
+    const u = actual[actual.length - 1];
+    const sigue = u && (modo === 'n' ? f.n === u.n && !actual.some((x) => x.c === f.c) : modo === 'c' ? f.c === u.c && f.n === u.n + 1 : false);
+    if (!sigue) cierra();
+    actual.push(f);
+  }
+  cierra();
+  return grupos;
+}
+
 const $ = (id) => document.getElementById(id);
 const COLOR = { r: 'rojo', b: 'azul', o: 'naranja', k: 'negro' };
 
@@ -44,8 +91,9 @@ export class Tablero {
     this.sel = null; // { id, desde: 'mano' | índice de jugada }
     this.editable = false;
     $('btn-deshacer').onclick = () => this.reiniciar();
-    $('btn-ordenar-n').onclick = () => { this.mano.sort((a, b) => a.n - b.n || a.c.localeCompare(b.c)); this.pintar(); }; // 777
-    $('btn-ordenar-c').onclick = () => { this.mano.sort((a, b) => a.c.localeCompare(b.c) || a.n - b.n); this.pintar(); }; // 789
+    // al ordenar, lo que ya forma jugada se agrupa en el atril (y se puede arrastrar entero manteniendo pulsado)
+    $('btn-ordenar-n').onclick = () => { this.mano = ordenarAtril(this.mano, 'n'); this.modoOrden = 'n'; this.pintar(); }; // 777
+    $('btn-ordenar-c').onclick = () => { this.mano = ordenarAtril(this.mano, 'c'); this.modoOrden = 'c'; this.pintar(); }; // 789
     $('btn-confirmar').onclick = () => this.confirmar();
     $('btn-robar-t').onclick = () => this.alRobar();
     // tocar el tapete vacío = nueva jugada; tocar el atril = devolver a la mano
@@ -85,12 +133,36 @@ export class Tablero {
     this.pintar();
   }
 
+  get grupos() { return this.modoOrden ? gruposAtril(this.mano, this.modoOrden) : []; }
+
   // ---------------- mover fichas ----------------
-  quitar(id) {
+  // Si sacas una ficha del medio de una escalera, la escalera se parte en dos (1234_678 → 1234 y 678)
+  quitar(id, partir = true) {
     let i = this.mano.findIndex((x) => x.id === id);
     if (i >= 0) return this.mano.splice(i, 1)[0];
-    for (const j of this.jugadas) { i = j.findIndex((x) => x.id === id); if (i >= 0) return j.splice(i, 1)[0]; }
+    for (let k = 0; k < this.jugadas.length; k++) {
+      const j = this.jugadas[k];
+      i = j.findIndex((x) => x.id === id);
+      if (i < 0) continue;
+      const eraEscalera = esEscalera(j);
+      const f = j.splice(i, 1)[0];
+      if (partir && eraEscalera && i > 0 && i < j.length) this.jugadas.splice(k, 1, j.slice(0, i), j.slice(i));
+      return f;
+    }
     return null;
+  }
+
+  // Si sueltas en una escalera una ficha que ya tiene (el mismo número y color), la escalera se parte en dos:
+  // 12345678 + otro 5 → 12345 y 5678
+  partirSiRepetida(jugada, f) {
+    const sin = jugada.filter((x) => x !== f);
+    if (esComodin(f) || !esEscalera(sin)) return false;
+    const orden = ordenarJugada(sin);
+    const s = orden.findIndex((x) => !esComodin(x) && x.n === f.n && x.c === f.c);
+    if (s < 0) return false;
+    const k = this.jugadas.indexOf(jugada);
+    this.jugadas.splice(k, 1, orden.slice(0, s + 1), [f, ...orden.slice(s + 1)]);
+    return true;
   }
 
   dondeEsta(id) {
@@ -112,13 +184,25 @@ export class Tablero {
     if (destino.tipo === 'jugada' && desde === destino.idx) { const i0 = this.jugadas[desde].findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
     if (destino.tipo === 'mano' && desde === 'mano') { const i0 = this.mano.findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
     const jugadaDestino = destino.tipo === 'jugada' ? this.jugadas[destino.idx] : null;
-    const f = this.quitar(id);
+    const f = this.quitar(id, !(destino.tipo === 'jugada' && desde === destino.idx));
     if (!f) return;
-    if (destino.tipo === 'jugada' && jugadaDestino) jugadaDestino.splice(pos ?? jugadaDestino.length, 0, f);
+    if (destino.tipo === 'jugada' && jugadaDestino) { jugadaDestino.splice(pos ?? jugadaDestino.length, 0, f); this.partirSiRepetida(jugadaDestino, f); }
     else if (destino.tipo === 'nueva') this.jugadas.push([f]);
-    else this.mano.splice(pos ?? this.mano.length, 0, f);
+    else { this.mano.splice(pos ?? this.mano.length, 0, f); if (desde === 'mano') this.modoOrden = null; }
     this.sel = null;
     this.jugadas = this.jugadas.filter((j) => j.length);
+    this.pintar();
+  }
+
+  /** Suelta varias fichas del atril a la vez (un grupo arrastrado entero). */
+  soltarGrupo(destino, ids) {
+    if (!this.editable || !ids?.length) return this.pintar();
+    if (destino.tipo === 'mano') return this.pintar();
+    const fichas = ids.map((id) => this.mano.find((x) => x.id === id)).filter(Boolean);
+    this.mano = this.mano.filter((x) => !ids.includes(x.id));
+    if (destino.tipo === 'jugada' && this.jugadas[destino.idx]) this.jugadas[destino.idx].splice(destino.pos ?? this.jugadas[destino.idx].length, 0, ...fichas);
+    else this.jugadas.push(fichas);
+    this.sel = null;
     this.pintar();
   }
 

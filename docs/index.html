@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>RummiKaos · Guía del juego y documentación</title>
-  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, duelos y eventos sorpresa. Guía del juego y documentación del código.">
+  <meta name="description" content="RummiKaos: Rummikub online en 3D con trampas, minijuegos 3D cada ronda y eventos sorpresa. Guía del juego y documentación del código.">
   <meta name="author" content="Pablo Campayo Viñes">
   <meta property="og:title" content="RummiKaos">
-  <meta property="og:description" content="Rummikub online en 3D con trampas, duelos y eventos sorpresa.">
+  <meta property="og:description" content="Rummikub online en 3D con trampas, minijuegos 3D cada ronda y eventos sorpresa.">
   <meta property="og:image" content="img/menu.jpg">
   <meta name="theme-color" content="#ffc93c">
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
@@ -37,15 +37,15 @@
     <div class="lluvia" aria-hidden="true"></div>
     <div class="portada-texto">
       <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
-      <p class="entradilla">Un Rummikub de verdad, en 3D y con amigos. Pero aquí puedes esconder fichas en la manga, espiar al de al lado, acusar al tramposo y retarle a un duelo. Todo vale mientras no te pillen.</p>
+      <p class="entradilla">Un Rummikub de verdad, en 3D y con amigos. Pero aquí puedes esconder fichas en la manga, espiar al de al lado, acusar al tramposo y, al final de cada ronda, jugar un minijuego en 3D para quitarte fichas. Todo vale mientras no te pillen.</p>
       <div class="botones">
         <a class="b b-coral" href="#empezar">Cómo jugar en clase</a>
-        <a class="b b-claro" href="https://github.com/campayoo/RUMMIKAOS/releases/latest">Descargar la v1.0.0</a>
+        <a class="b b-claro" href="https://github.com/campayoo/RUMMIKAOS/releases/latest">Descargar la v1.1.0</a>
       </div>
       <ul class="datos">
         <li><b>4</b> jugadores por mesa</li>
         <li><b>12</b> personajes</li>
-        <li><b>30 s</b> por movimiento</li>
+        <li><b>45 s</b> por turno</li>
         <li><b>0</b> trampas de verdad posibles</li>
       </ul>
     </div>
@@ -117,37 +117,43 @@ npm start</code></pre>
     </div>
 
     <h3 class="sub-titulo">El reloj</h3>
-    <p class="texto">Tienes <b>30 segundos por movimiento</b> y como mucho 2 minutos por turno. Si se acaba el tiempo sin jugar, robas una ficha y pasa el turno. Si se acaba el pozo y nadie puede jugar, gana quien tenga menos puntos en la mano.</p>
+    <p class="texto">Tienes <b>45 segundos por turno</b>. Al confirmar tu jugada (✓) pasa el turno. Si se acaba el tiempo sin jugar, robas una ficha y pasa el turno. Si se acaba el pozo y nadie puede jugar, gana quien tenga menos puntos en la mano.</p>
 
     <h3 class="sub-titulo">Las trampas</h3>
     <div class="trampas">
-      <article class="tarjeta t-morado"><span class="emoji" aria-hidden="true">🫣</span><h4>Esconder en la manga</h4><p>Guarda hasta 2 fichas. Quien te esté mirando justo en ese momento puede verlo. Si ganas con algo en la manga, te caen 3 fichas de castigo.</p></article>
+      <article class="tarjeta t-morado"><span class="emoji" aria-hidden="true">🤫</span><h4>Esconder en la manga</h4><p>Guarda hasta 2 fichas. Quien te esté mirando justo en ese momento puede verlo. Si ganas con algo en la manga, te caen 3 fichas de castigo.</p></article>
       <article class="tarjeta t-coral"><span class="emoji" aria-hidden="true">👉</span><h4>Acusar</h4><p>Una vez por turno. Si el acusado tenía fichas escondidas, las devuelve y roba 2. Si era inocente, robas tú 2.</p></article>
       <article class="tarjeta t-turquesa"><span class="emoji" aria-hidden="true">👀</span><h4>Espiar</h4><p>Te inclinas y ves 2 fichas del vecino. Pero todos ven a tu personaje inclinarse, y te pueden pillar.</p></article>
       <article class="tarjeta t-amarillo"><span class="emoji" aria-hidden="true">🧠</span><h4>Las miradas</h4><p>La cabeza de tu personaje sigue a tu cámara en directo. Los demás saben a quién miras.</p></article>
     </div>
 
-    <h3 class="sub-titulo">Duelos y eventos sorpresa</h3>
+    <h3 class="sub-titulo">Rondas, minijuegos y eventos sorpresa</h3>
     <div class="dos">
       <article class="tarjeta">
-        <h4>⚔️ Retar 1 contra 1</h4>
-        <p>Puedes retar 2 veces por partida. Se barajan las cartas de los minijuegos y sale uno al azar, con su premio y sus reglas. Cuenta atrás… ¡y a jugar! Mientras dura el duelo, el reloj se para.</p>
+        <h4>🎉 Un minijuego cada ronda</h4>
+        <p>Cuando los 4 habéis jugado vuestro turno se acaba la ronda. Se barajan las cartas, sale un minijuego con sus reglas, cuenta atrás… y jugáis los 4 a la vez, en 3D y con vuestros personajes. Mientras dura, el reloj del turno está parado.</p>
         <ul>
-          <li><b>Premios</b>: endosar 2 fichas, que el otro robe 2, ver su mano entera o robarle un comodín.</li>
-          <li><b>Minijuegos</b>: Ojo al huevo, Carrera de mantequilla, Piedra, papel o tijera, ¡Que salte la tostada!, Croqueta caliente y Cuenta patos.</li>
+          <li><b>Premios</b>: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los ganadores devuelven 1 y los perdedores roban 1. Un minijuego nunca te deja sin fichas.</li>
+          <li><b>Minijuegos</b>: Carrera de mantequilla, Ojo al huevo, ¡Que salte la tostada!, Croqueta caliente, Cuenta patos, Tira y afloja y La tarta sorpresa. No se repite ninguno hasta que salen todos.</li>
         </ul>
       </article>
       <article class="tarjeta">
-        <h4>🎉 Eventos sorpresa</h4>
-        <p>Cada pocos turnos pasa algo en la taberna:</p>
+        <h4>⚡ Eventos sorpresa</h4>
+        <p>De vez en cuando pasa algo en la taberna:</p>
         <ul class="eventos">
           <li><b>Terremoto</b>: todos pasan una ficha a la izquierda.</li>
           <li><b>Apagón</b>: 12 segundos en los que nadie ve las trampas.</li>
           <li><b>El gato</b>: le trae un «regalo» al que va ganando.</li>
-          <li><b>Ronda relámpago</b>: 15 segundos por movimiento.</li>
-          <li><b>Fiesta</b> y <b>duelo sorpresa</b>.</li>
+          <li><b>Ronda relámpago</b>: 20 segundos por turno.</li>
+          <li><b>Baile</b>: luces de discoteca y todos a bailar.</li>
         </ul>
       </article>
+    </div>
+
+    <h3 class="sub-titulo">La mesa</h3>
+    <div class="dos">
+      <article class="tarjeta"><h4>🧩 Grupos en el atril</h4><p>Ordena tu atril por número o por color: los tríos y escaleras que tengas se juntan con un borde turquesa. Mantén pulsada una de sus fichas y arrastrarás el grupo entero a la mesa.</p></article>
+      <article class="tarjeta"><h4>✂️ Escaleras que se parten</h4><p>Si hay una escalera 1-2-3-4-5-6-7-8 y sueltas tu otro 5 al lado de su 5, la escalera se parte en dos: 1-2-3-4-5 y 5-6-7-8. Sacar una ficha del medio también la parte.</p></article>
     </div>
 
     <h3 class="sub-titulo">Controles</h3>
@@ -161,8 +167,8 @@ npm start</code></pre>
           <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Esconder</td></tr>
           <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Acusar</td></tr>
           <tr><td>Espiar a la izquierda o a la derecha</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← y →</td></tr>
-          <tr><td>Retar a un duelo</td><td><kbd>R</kbd></td><td>Retar 1v1</td></tr>
           <tr><td>Pulsar en el minijuego</td><td><kbd>Espacio</kbd></td><td>El botón gigante</td></tr>
+          <tr><td>Elegir tarta</td><td><kbd>1</kbd> a <kbd>5</kbd></td><td>Tocar la tarta</td></tr>
           <tr><td>Emotes</td><td><kbd>1</kbd> a <kbd>8</kbd></td><td>😄</td></tr>
           <tr><td>Pausa, guía y ajustes</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
           <tr><td>Tocar cosas de la taberna (pelota, gato, gramola…)</td><td>Clic</td><td>Toque</td></tr>
@@ -238,7 +244,7 @@ npm start</code></pre>
 │       ├── red.js           conexión y reconexión
 │       ├── tablero.js       reglas de la mesa en el cliente
 │       ├── tablero3d.js     jugar sobre la mesa 3D
-│       ├── duelo.js         los duelos y sus minijuegos
+│       ├── fiesta/          minijuegos en 3D (escenarios y rótulos)
 │       ├── escena/          la taberna y las fichas 3D
 │       └── personajes/      catálogo, animaciones y retratos
 ├── server/                  el servidor (Node)
@@ -246,7 +252,8 @@ npm start</code></pre>
 │   ├── salas.js             salas, bots, reloj y miradas
 │   ├── partida.js           una partida, de principio a fin
 │   ├── reglas.js            reglas puras de Rummikub
-│   ├── caos.js              duelos y eventos sorpresa
+│   ├── fiesta.js            el minijuego de cada ronda
+│   ├── caos.js              eventos sorpresa
 │   ├── bots.js              los jugadores automáticos
 │   ├── validar.js           todo lo que llega es sospechoso
 │   └── test/                pruebas con node --test
@@ -267,7 +274,7 @@ npm start</code></pre>
             <tr><td><code>robar</code></td><td>Robar una ficha y pasar</td></tr>
             <tr><td><code>esconder</code> / <code>sacar</code></td><td>Meter o sacar una ficha de la manga</td></tr>
             <tr><td><code>acusar</code> / <code>espiar</code></td><td>Las trampas</td></tr>
-            <tr><td><code>retar</code> / <code>duelo</code></td><td>Empezar un duelo y jugar el minijuego</td></tr>
+            <tr><td><code>fiesta</code></td><td>Jugar el minijuego: <code>pulsar</code> o <code>elegir</code> (tarta 0-4)</td></tr>
             <tr><td><code>emote</code> / <code>mirar</code></td><td>Gestos y hacia dónde miras (10 veces por segundo)</td></tr>
           </tbody>
         </table>
@@ -279,7 +286,7 @@ npm start</code></pre>
           <tbody>
             <tr><td><code>sala</code></td><td>Código, jugadores y anfitrión</td></tr>
             <tr><td><code>estado</code></td><td>La partida vista por ti: mesa, tu mano, tu manga, cuántas fichas tiene cada uno</td></tr>
-            <tr><td><code>evento</code></td><td>Lo que acaba de pasar: jugada, robo, acusación, duelo, sorpresa, emote, error, fin…</td></tr>
+            <tr><td><code>evento</code></td><td>Lo que acaba de pasar: jugada, robo, acusación, fiesta, sorpresa, emote, error, fin…</td></tr>
             <tr><td><code>miradas</code></td><td>Hacia dónde mira cada personaje</td></tr>
           </tbody>
         </table>
@@ -323,7 +330,7 @@ npm run personajes -- rosco guindilla   # solo esos dos</code></pre>
 </main>
 
 <footer class="pie">
-  <p><b>RummiKaos</b> · v1.0.0 · Hecho por <a href="https://github.com/campayoo">Pablo Campayo Viñes</a>, 2º de DAM en el IES Abastos.</p>
+  <p><b>RummiKaos</b> · v1.1.0 · Hecho por <a href="https://github.com/campayoo">Pablo Campayo Viñes</a>, 2º de DAM en el IES Abastos.</p>
   <p>Código con licencia <a href="https://github.com/campayoo/RUMMIKAOS/blob/main/LICENSE">MIT</a>. Rummikub es una marca de Kodkod; este es un proyecto de clase sin relación con ella.</p>
 </footer>
 

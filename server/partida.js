@@ -1,10 +1,11 @@
 // partida.js — Una partida en el servidor. ES LA ÚNICA FUENTE DE VERDAD.
 // Los clientes solo piden cosas; aquí se decide si se puede y qué pasa.
 import { crearMazo, FICHAS_INICIALES, comprobarTurno, puntosMano } from './reglas.js';
-import { empezarDuelo, accionDuelo, ticDuelo, quizaEvento, RETOS_POR_PARTIDA } from './caos.js';
+import { quizaEvento } from './caos.js';
+import { empezarFiesta, accionFiesta, ticFiesta } from './fiesta.js';
 
-export const SEGUNDOS_MOVIMIENTO = 30;
-export const SEGUNDOS_RELAMPAGO = 15;
+export const SEGUNDOS_MOVIMIENTO = 45;
+export const SEGUNDOS_RELAMPAGO = 20;
 export const SEGUNDOS_MAX_TURNO = 120; // tope por turno aunque vayas haciendo movimientos
 export const MAX_MANGA = 2;
 export const EMOTES = ['saludar', 'reir', 'aplaudir', 'llorar', 'senalar', 'encoger', 'golpear', 'bailar'];
@@ -27,13 +28,15 @@ export class Partida {
     this.mesa = []; // array de jugadas, cada una array de ids
     this.jugadores = jugadores.map((j) => ({
       ...j, mano: [], manga: [], abierto: false, conectado: true,
-      mirada: { yaw: 0, pitch: 0, lean: 0 }, ultimoEmote: 0, acusoEsteTurno: false, espioEsteTurno: false, retos: RETOS_POR_PARTIDA
+      mirada: { yaw: 0, pitch: 0, lean: 0 }, ultimoEmote: 0, acusoEsteTurno: false, espioEsteTurno: false
     }));
     for (const j of this.jugadores) for (let i = 0; i < FICHAS_INICIALES; i++) j.mano.push(this.pozo.pop());
     this.turno = Math.floor(this.rng() * this.jugadores.length);
+    this.turnoInicial = this.turno; // cuando vuelve a tocarle a este, se acaba la ronda
+    this.ronda = 1;
     this.fase = 'jugando';
     this.ganador = null;
-    this.duelo = null; // reto 1 contra 1 en marcha (ver caos.js)
+    this.fiesta = null; // minijuego de fin de ronda en marcha (ver fiesta.js)
     this.relampago = 0; // turnos que quedan de ronda relámpago
     this.apagonHasta = 0;
     this.turnosHastaEvento = 5 + Math.floor(this.rng() * 3);
@@ -53,20 +56,12 @@ export class Partida {
 
   segundosMovimiento() { return this.relampago > 0 ? SEGUNDOS_RELAMPAGO : SEGUNDOS_MOVIMIENTO; }
 
-  // Durante un duelo el reloj del turno se para (y luego se recupera el tiempo perdido)
-  pausarReloj(pausa) {
-    const t = this.ahora();
-    if (pausa) { this.pausaDesde = t; return; }
-    if (this.pausaDesde == null) return;
-    const parado = t - this.pausaDesde;
-    this.pausaDesde = null;
-    this.inicioTurno += parado;
-    this.limite = Math.max(this.limite + parado, t + 8000);
-  }
+  // Turnos que quedan para la fiesta de fin de ronda (contando el que se está jugando)
+  turnosParaFiesta() { const n = this.jugadores.length; return ((this.turnoInicial - this.turno + n) % n) || n; }
 
   // Lo llama el servidor cada segundo
   tic() {
-    if (this.fase !== 'jugando' || this.duelo) return;
+    if (this.fase !== 'jugando' || this.fiesta) return;
     const t = this.ahora();
     if (t >= this.limite || t >= this.inicioTurno + SEGUNDOS_MAX_TURNO * 1000) {
       const j = this.actual;
@@ -95,10 +90,24 @@ export class Partida {
     }
     if (this.relampago > 0) this.relampago -= 1;
     this.turno = (this.turno + 1) % this.jugadores.length;
+    // ¿han jugado ya los 4? Fin de ronda: ¡minijuego! (el reloj no corre hasta que acabe)
+    if (this.turno === this.turnoInicial) { empezarFiesta(this); return; }
     this.empezarTurno();
     this.cambio();
     quizaEvento(this);
   }
+
+  // Al acabar el minijuego sigue el Rummikub, con un turno nuevo y entero
+  acabarFiesta() {
+    if (!this.fiesta) return;
+    this.fiesta = null;
+    this.ronda += 1;
+    if (this.fase !== 'jugando') return;
+    this.empezarTurno();
+    this.cambio();
+  }
+
+  ocupado(id) { return this.fiesta ? this.error(id, 'Espera a que acabe el minijuego.') : false; }
 
   error(id, texto) { this.privado(id, { tipo: 'error', texto }); return false; }
 
@@ -108,7 +117,7 @@ export class Partida {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
     if (j !== this.actual) return this.error(id, 'No es tu turno.');
-    if (this.duelo) return this.error(id, 'Espera a que acabe el duelo.');
+    if (this.fiesta) return this.ocupado(id);
     const r = comprobarTurno(this.mesa, mesaNueva, j.mano, this.todas, j.abierto);
     if (!r.ok) return this.error(id, r.motivo);
     const usadas = new Set(r.usadas);
@@ -116,7 +125,6 @@ export class Partida {
     this.mesa = mesaNueva.map((jugada) => jugada.slice());
     j.abierto = true;
     this.movidoEsteTurno = true;
-    this.limite = this.ahora() + this.segundosMovimiento() * 1000; // 30 s por movimiento
     this.avisar({ tipo: 'jugada', jugador: id, fichas: r.usadas.length });
     if (j.mano.length === 0) {
       if (j.manga.length) {
@@ -125,7 +133,8 @@ export class Partida {
         for (let i = 0; i < 3; i++) this.robar(j);
       } else return this.terminar(j);
     }
-    this.cambio();
+    // al confirmar la jugada se acaba tu turno
+    this.pasarTurno();
     return true;
   }
 
@@ -134,7 +143,7 @@ export class Partida {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
     if (j !== this.actual) return this.error(id, 'No es tu turno.');
-    if (this.duelo) return this.error(id, 'Espera a que acabe el duelo.');
+    if (this.fiesta) return this.ocupado(id);
     if (!this.movidoEsteTurno) {
       if (!this.robar(j)) this.avisar({ tipo: 'texto', texto: 'El pozo está vacío.' });
       this.avisar({ tipo: 'roba', jugador: id });
@@ -146,6 +155,7 @@ export class Partida {
   esconder(id, fichaId) {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
+    if (this.fiesta) return this.ocupado(id);
     if (j.manga.length >= MAX_MANGA) return this.error(id, `Solo caben ${MAX_MANGA} fichas en la manga.`);
     const i = j.mano.findIndex((f) => f.id === fichaId);
     if (i < 0) return this.error(id, 'Esa ficha no está en tu mano.');
@@ -174,6 +184,7 @@ export class Partida {
     const j = this.jugador(id);
     const o = this.jugador(objetivoId);
     if (!j || !o || j === o || this.fase !== 'jugando') return false;
+    if (this.fiesta) return this.ocupado(id);
     if (j.acusoEsteTurno) return this.error(id, 'Solo puedes acusar una vez por turno.');
     j.acusoEsteTurno = true;
     if (o.manga.length) {
@@ -193,6 +204,7 @@ export class Partida {
   espiar(id, lado) {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando' || (lado !== -1 && lado !== 1)) return false;
+    if (this.fiesta) return this.ocupado(id);
     if (j.espioEsteTurno) return this.error(id, 'Ya has espiado este turno.');
     j.espioEsteTurno = true;
     const n = this.jugadores.length;
@@ -220,18 +232,11 @@ export class Partida {
     return Math.abs(rel - o.mirada.yaw) < 0.45;
   }
 
-  // ---------- Retos 1 contra 1 ----------
-  retar(id, objetivoId) {
-    const j = this.jugador(id), o = this.jugador(objetivoId);
-    if (!j || !o) return false;
-    const e = empezarDuelo(this, j, o);
-    return e ? this.error(id, e) : true;
-  }
-
-  accionDuelo(id, accion, valor) { return accionDuelo(this, id, accion, valor); }
+  // ---------- Minijuego de fin de ronda ----------
+  accionFiesta(id, accion, valor) { return accionFiesta(this, id, accion, valor); }
 
   // Lo llama el servidor cada 100 ms (los minijuegos necesitan precisión)
-  ticRapido() { ticDuelo(this); }
+  ticRapido() { ticFiesta(this); }
 
   emote(id, nombre) {
     const j = this.jugador(id);
@@ -254,7 +259,7 @@ export class Partida {
 
   terminar(ganador) {
     this.fase = 'terminada';
-    this.duelo = null;
+    this.fiesta = null;
     this.ganador = ganador.id;
     this.resultado = this.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, puntos: j === ganador ? 0 : -puntosMano(j.mano.concat(j.manga)) }));
     this.avisar({ tipo: 'fin', ganador: ganador.id, texto: `¡${ganador.nombre} gana la partida!` });
@@ -272,10 +277,11 @@ export class Partida {
       limite: this.limite,
       segundos: this.segundosMovimiento(),
       movido: this.movidoEsteTurno,
-      pausado: !!this.duelo,
-      duelo: this.duelo ? { retador: this.duelo.retador, rival: this.duelo.rival, juego: this.duelo.juego, premio: this.duelo.premio, fase: this.duelo.fase } : null,
+      pausado: !!this.fiesta,
+      fiesta: this.fiesta ? { juego: this.fiesta.juego, fase: this.fiesta.fase } : null,
+      ronda: this.ronda,
+      turnosParaFiesta: this.turnosParaFiesta(),
       apagon: Math.max(0, this.apagonHasta - this.ahora()),
-      retos: yo ? yo.retos : 0,
       pozo: this.pozo.length,
       mesa: this.mesa.map((jug) => jug.map((fid) => pub(this.todas.get(fid)))),
       jugadores: this.jugadores.map((j) => ({

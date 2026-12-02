@@ -2,6 +2,33 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-02
+
+### Añadido
+- **Rondas con minijuego**: cuando los 4 jugadores han jugado su turno se acaba la ronda y sale un minijuego para todos, con presentación de cartas, reglas y cuenta atrás. El reloj del turno se para y, al acabar, el siguiente turno empieza entero.
+- **Minijuegos en 3D** con los personajes de la partida, cada uno con su escenario: Carrera de mantequilla (sartén gigante), Ojo al huevo, ¡Que salte la tostada! (4 tostadoras), Croqueta caliente (explota), Cuenta patos (lago con patos y señuelos), Tira y afloja (2 contra 2 sobre tomate) y La tarta sorpresa.
+- Podio en 3D con confeti y tabla de premios al acabar cada minijuego: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º nada y 4º roba 1 (nunca te deja sin fichas).
+- Botón gigante «¡PULSA!» para jugar los minijuegos en el móvil.
+- Atril agrupado: al ordenar por número o por color, los tríos y las escaleras se juntan con borde turquesa. Manteniendo pulsada una de sus fichas se arrastra el grupo entero.
+- Escaleras que se parten: si sueltas una ficha repetida al lado de su gemela (un 5 junto al 5 de 1-2-3-4-5-6-7-8), la escalera se divide en dos. Sacar una ficha del medio también la parte.
+- Información de la ronda junto al reloj: «Ronda 2 · minijuego en 3 turnos».
+- Pestaña «Minijuegos» en la guía.
+
+### Cambiado
+- Al confirmar la jugada (✓) pasa el turno al siguiente.
+- 45 segundos por turno (antes 30 por movimiento).
+- Espiar: te inclinas un momento y vuelves solo.
+- Esconder usa la ficha que has tocado en la mesa o la última que tocaste en el atril, y avisa si no se puede.
+- El evento sorpresa «fiesta» ahora se llama «baile».
+
+### Quitado
+- Los retos 1 contra 1 (botón «Retar» y tecla `R`): ahora los minijuegos son para todos, cada ronda.
+
+### Arreglado
+- Te quedabas inclinado de lado tras espiar.
+- Esconder fallaba a veces sin avisar (con la mesa abierta, o con varias fichas tocadas).
+- El reloj del turno seguía corriendo durante los minijuegos.
+
 ## [1.0.0] - 2026-12-01
 
 Primera versión pública.

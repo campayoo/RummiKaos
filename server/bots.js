@@ -1,6 +1,5 @@
 // bots.js — Jugadores controlados por el servidor. Juegan con las mismas reglas que los humanos
 // (llaman a los mismos métodos de Partida), así que no pueden hacer nada que un humano no pueda.
-import { nivelTostada, DORADO } from './caos.js';
 import { esJugadaValida, puntosJugada, esComodin, COLORES } from './reglas.js';
 
 // Busca grupos y escaleras dentro de una mano (voraz, suficiente para un bot divertido)
@@ -72,12 +71,6 @@ export function turnoBot(partida, bot) {
     const otros = partida.jugadores.filter((j) => j !== bot);
     partida.acusar(bot.id, otros[Math.floor(rng() * otros.length)].id);
   }
-  // Retar a alguien de vez en cuando (si el duelo empieza, el turno sigue cuando acabe)
-  if (rng() < 0.08 && bot.retos > 0 && !partida.duelo) {
-    const otros = partida.jugadores.filter((j) => j !== bot);
-    partida.retar(bot.id, otros[Math.floor(rng() * otros.length)].id);
-    if (partida.duelo) return 'duelo';
-  }
   const jugadas = buscarJugadas(bot.mano);
   let mesa = partida.mesa.map((j) => j.slice());
   const ids = (jug) => jug.map((f) => f.id);
@@ -106,32 +99,4 @@ export function miradaBot(partida, bot, t) {
   while (rel > Math.PI) rel -= 2 * Math.PI;
   while (rel < -Math.PI) rel += 2 * Math.PI;
   return { yaw: rel + Math.sin(t / 900 + yo) * 0.08, pitch: -0.1, lean: 0 };
-}
-
-// Lo que hace un bot durante un minijuego (se llama cada 100 ms)
-export function botDuelo(partida, bot) {
-  const d = partida.duelo;
-  if (!d || d.fase !== 'juego' || (bot.id !== d.retador && bot.id !== d.rival)) return;
-  const t = partida.ahora();
-  const rng = partida.rng;
-  d.reaccionBot ??= {};
-  if (d.reaccionBot[bot.id] == null) d.reaccionBot[bot.id] = 280 + Math.floor(rng() * 500);
-  if (d.juego === 'reflejos' && d.yaAvisado && t >= d.tYa + d.reaccionBot[bot.id]) partida.accionDuelo(bot.id, 'pulsar');
-  else if (d.juego === 'contar' && rng() < 0.72) partida.accionDuelo(bot.id, 'pulsar');
-  else if (d.juego === 'ppt' && !d.eleccion[bot.id] && rng() < 0.15) partida.accionDuelo(bot.id, 'ppt', ['piedra', 'papel', 'tijera'][Math.floor(rng() * 3)]);
-  else if (d.juego === 'tostada' && d.nivel[bot.id] == null) {
-    // el bot espera a que se acerque al dorado (a veces se pasa o se queda corto)
-    d.objetivoBot ??= {};
-    d.objetivoBot[bot.id] ??= DORADO + (rng() - 0.5) * 0.3;
-    const ms = t - d.t0, n = nivelTostada(ms), subiendo = nivelTostada(ms + 30) > n;
-    if (ms > 600 && subiendo && n >= d.objetivoBot[bot.id]) partida.accionDuelo(bot.id, 'pulsar');
-  }
-  else if (d.juego === 'croqueta' && d.quien === bot.id && t - d.desde > d.reaccionBot[bot.id] + 200) partida.accionDuelo(bot.id, 'pulsar');
-  else if (d.juego === 'patos') {
-    // cuenta los patos que ya han salido, con algún despiste
-    d.cuentaBot ??= {};
-    if (d.cuentaBot[bot.id] == null) d.cuentaBot[bot.id] = Math.max(0, d.real + Math.round((rng() - 0.5) * 5));
-    const quiere = Math.round(d.cuentaBot[bot.id] * Math.min(1, (t - (d.finFase - 11500)) / 9500));
-    if (d.pulsos[bot.id] < quiere) partida.accionDuelo(bot.id, 'pulsar');
-  }
 }
