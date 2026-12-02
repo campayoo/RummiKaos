@@ -7,6 +7,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { arcilla } from './personajes/materiales.js';
 import { crearTaberna, asiento, MESA } from './escena/taberna.js';
+import { Pelea } from './escena/pelea.js';
 import { Fichas3D } from './escena/fichas3d.js';
 import { crearPersonaje } from './personajes/fabrica.js';
 import { Animador } from './personajes/animador.js';
@@ -46,9 +47,10 @@ export class Mundo {
     // Reflejos suaves de "estudio" para que la plastilina y los brillos se vean vivos
     const pmrem = new THREE.PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-    this.scene.environmentIntensity = 0.3;
+    this.scene.environmentIntensity = 0.16;
     this.camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.05, 40);
     this.fichas = new Fichas3D(this.scene);
+    this.pelea = new Pelea(this); // tirarse cosas y darse golpes
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -99,12 +101,19 @@ export class Mundo {
 
   // ---------- Controles: arrastrar para mirar (ratón y dedo), clic/toque para tocar ----------
   controles() {
-    let abajo = null, movido = 0;
+    let abajo = null, movido = 0, tCoger = null, cogiendo = false;
     const c = this.canvas;
+    c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId);
       if (this.manejador) { abajo = null; return this.manejador.down(e); } // jugando en la mesa: se mueven fichas
-      abajo = { x: e.clientX, y: e.clientY }; movido = 0;
+      // clic derecho sobre alguien: ¡guantazo!
+      if (e.button === 2) { const id = this.personajeEn(e.clientX, e.clientY); if (id) this.pelea.pegar(id); return; }
+      abajo = { x: e.clientX, y: e.clientY }; movido = 0; cogiendo = false;
+      // mantener pulsado un objeto: lo coges (y al soltar, lo lanzas)
+      clearTimeout(tCoger);
+      const id = this.modo === 'partida' && this.pelea.lanzableBajo(this.rayoEn(e.clientX, e.clientY));
+      if (id) tCoger = setTimeout(() => { if (abajo && movido < 14 && this.pelea.coger(id)) { cogiendo = true; this.alCoger?.(true); } }, 260);
     });
     c.addEventListener('pointermove', (e) => {
       if (this.manejador) return this.manejador.move(e);
@@ -117,11 +126,47 @@ export class Mundo {
       this.pitch = THREE.MathUtils.clamp(this.pitch - dy * sens, -0.95, 0.5);
     });
     c.addEventListener('pointerup', (e) => {
+      clearTimeout(tCoger);
       if (this.manejador) return this.manejador.up(e);
-      if (abajo && movido < 8) this.clic(e.clientX, e.clientY);
+      if (cogiendo) { cogiendo = false; this.pelea.soltar(); this.alCoger?.(false); abajo = null; return; }
+      if (abajo && movido < 8 && e.button === 0) this.clic(e.clientX, e.clientY);
       abajo = null;
     });
-    c.addEventListener('pointercancel', () => { abajo = null; if (this.manejador) this.manejador.cancel(); });
+    c.addEventListener('pointercancel', () => { clearTimeout(tCoger); if (cogiendo) { cogiendo = false; this.pelea.soltar(0.3); this.alCoger?.(false); } abajo = null; if (this.manejador) this.manejador.cancel(); });
+  }
+
+  rayoEn(x, y) {
+    this.rayo.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera);
+    return this.rayo;
+  }
+  /** El personaje (que no seas tú) que hay bajo el puntero. */
+  personajeEn(x, y) {
+    for (const h of this.rayoEn(x, y).intersectObjects(this.scene.children, true)) {
+      let o = h.object; while (o && !o.userData.jugador) o = o.parent;
+      if (o && !this.personajes.get(o.userData.jugador)?.esYo) return o.userData.jugador;
+    }
+    return null;
+  }
+  /** Posición en el mundo de un hueso del modelo (cabeza, pecho…) de un personaje. */
+  huesoMundo(id, nombre) {
+    const p = this.personajes.get(id), v = new THREE.Vector3();
+    if (!p) return v;
+    p.huesos ??= {};
+    const h = p.huesos[nombre] ||= p.grupo.getObjectByName(nombre);
+    if (h) return h.getWorldPosition(v);
+    p.grupo.getWorldPosition(v); v.y += nombre === 'cabeza' ? 1.25 : 0.85; return v;
+  }
+  /** El personaje al que estás mirando (el más cerca del centro de la pantalla). */
+  personajeMirado() {
+    const dir = new THREE.Vector3(); this.camera.getWorldDirection(dir);
+    let mejor = null, ang = 0.6;
+    for (const [id, p] of this.personajes) {
+      if (p.esYo) continue;
+      const c = this.huesoMundo(id, 'cabeza');
+      const a = dir.angleTo(c.sub(this.camera.position));
+      if (a < ang) { ang = a; mejor = id; }
+    }
+    return mejor;
   }
 
   clic(x, y) {
@@ -149,7 +194,7 @@ export class Mundo {
     const t = o.userData.interactivo;
     const dir = new THREE.Vector3();
     this.camera.getWorldDirection(dir);
-    if (t === 'pelota') this.taberna.lanzarPelota(this.camera.position, dir);
+    if (t === 'pelota') { const id = o.userData.lanzable; if (this.pelea.coger(id)) this.pelea.soltar(0.8); }
     if (t === 'vela') { const v = this.taberna.velas[o.userData.vela]; v.encendida = !v.encendida; }
     if (t === 'lampara') this.taberna.empujarLampara();
     if (t === 'dado') this.taberna.tirarDado(o);
@@ -240,7 +285,7 @@ export class Mundo {
 
   // Efectos de los eventos sorpresa
   temblor(seg = 1.2) { this.temblando = seg; }
-  apagon(ms) { this.taberna.ponerLuz(0.06); this.renderer.toneMappingExposure = 0.4; this.scene.environmentIntensity = 0.05; clearTimeout(this.tApagon); this.tApagon = setTimeout(() => { this.taberna.ponerLuz(1); this.renderer.toneMappingExposure = 0.95; this.scene.environmentIntensity = 0.3; }, ms); }
+  apagon(ms) { this.taberna.ponerLuz(0.06); this.renderer.toneMappingExposure = 0.4; this.scene.environmentIntensity = 0.05; clearTimeout(this.tApagon); this.tApagon = setTimeout(() => { this.taberna.ponerLuz(1); this.renderer.toneMappingExposure = 0.95; this.scene.environmentIntensity = 0.16; }, ms); }
   fiesta(ms) { this.taberna.fiesta(ms); for (const p of this.personajes.values()) p.anim.emote('bailar'); }
 
   // Jugar en la mesa: fuera los trastos del tapete y los demás jugadores (para ver bien las fichas)
@@ -303,6 +348,7 @@ export class Mundo {
       cabezas.push(p.esYo ? null : Object.assign(c, { id }));
     }
     this.fichas.update(dt);
+    this.pelea.update(dt, t);
     this.taberna.update(dt, t, cabezas, (i) => { const c = cabezas[i]; if (c) { this.animo(c.id, 'pillado', 1.8); this.alGolpear(c.id); } });
     if (this.renderer.shadowMap.enabled && (this.cuadro = (this.cuadro || 0) + 1) % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
     if (this.bloom.enabled) this.composer.render(); else this.renderer.render(this.scene, this.camera); // sin brillo: sin pasadas extra

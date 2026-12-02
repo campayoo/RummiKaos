@@ -5,6 +5,7 @@ import { Server } from 'socket.io';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import os from 'node:os';
+import { OBJETOS_LANZABLES } from './partida.js';
 import { Salas } from './salas.js';
 import { POR_DEFECTO } from '../client/src/personajes/catalogo.js';
 import { limpiarNombre, personajeValido, codigoValido, fichaValida, mesaValida, numero, crearLimitador } from './validar.js';
@@ -116,9 +117,19 @@ io.on('connection', (socket) => {
   // Minijuegos: «pulsar» puede llegar muchas veces por segundo (coste bajo, sin respuesta)
   on('fiesta', (d) => {
     if (!enPartida() || !d || typeof d !== 'object') return;
-    if (d.accion === 'pulsar') sala.partida.accionFiesta(yo.id, 'pulsar');
+    if (d.accion === 'pulsar') sala.partida.accionFiesta(yo.id, 'pulsar', numero(d.valor) ? d.valor : undefined);
     else if (d.accion === 'elegir' && Number.isInteger(d.valor)) sala.partida.accionFiesta(yo.id, 'elegir', d.valor);
   }, 0.5);
+  // Pelearse: tirar cosas de la taberna y darse golpes (solo es para reírse)
+  const vec = (v, m) => Array.isArray(v) && v.length === 3 && v.every((x) => numero(x) && Math.abs(x) <= m);
+  on('lanzar', (d) => {
+    if (!enPartida() || !d || typeof d !== 'object' || !(typeof d.objeto === 'string' && /^[a-z]+:\d{1,2}$/.test(d.objeto) && OBJETOS_LANZABLES.includes(d.objeto.split(':')[0])) || !vec(d.desde, 10) || !vec(d.vel, 30)) return;
+    sala.partida.lanzar(yo.id, { objeto: d.objeto, desde: d.desde.map(Number), vel: d.vel.map(Number) });
+  });
+  on('golpe', (d) => {
+    if (!enPartida() || !d || typeof d.objetivo !== 'string' || d.objetivo.length > 32 || !['puño', 'objeto'].includes(d.como)) return;
+    sala.partida.golpear(yo.id, d.objetivo, d.como);
+  });
   // La mirada llega muy a menudo: coste bajo, sin respuesta
   on('mirar', (d) => { if (enPartida() && Array.isArray(d) && d.length === 3 && d.every(numero)) sala.partida.mirar(yo.id, d[0], d[1], d[2]); }, 0.25);
 

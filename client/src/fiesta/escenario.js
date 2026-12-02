@@ -1,45 +1,50 @@
-// escenario.js — Los minijuegos en 3D: un escenario por minijuego, con los personajes de la partida,
-// y el podio del final. Solo dibuja; lo que pasa lo cuenta el servidor (ver fiesta.js).
+// escenario.js — Los minijuegos en 3D: un plató nocturno (suelo oscuro, focos, tiras de luz) y, encima,
+// el decorado de cada minijuego con los personajes de la partida. Al final, el podio.
+// Solo dibuja; lo que pasa lo cuenta el servidor (ver fiesta.js).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clone as clonar } from 'three/addons/utils/SkeletonUtils.js';
+import { acabado } from '../personajes/acabado.js';
 
-export const COLORES_JUGADOR = ['#ff5a5f', '#34a8d1', '#ffc93c', '#6cc04a'];
+export const COLORES_JUGADOR = ['#e0533f', '#3f8fd6', '#e3a33b', '#55a866'];
+export const COLORES_FICHA = ['#d83a34', '#2f6fd8', '#e8902a', '#2a2630']; // rojo, azul, naranja y negro (Simón)
+const FUENTE = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 const cargador = new GLTFLoader();
 const modelos = new Map();
 const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=7`)); return modelos.get(id); };
 
-// ---------- materiales de dibujo animado (3 tonos) ----------
-const GRAD = (() => { const t = new THREE.DataTexture(new Uint8Array([110, 190, 255]), 3, 1, THREE.RedFormat); t.needsUpdate = true; return t; })();
-const toon = (color, extra = {}) => new THREE.MeshToonMaterial({ color, gradientMap: GRAD, ...extra });
-const malla = (geo, color, extra) => { const m = new THREE.Mesh(geo, typeof color === 'string' ? toon(color, extra) : color); m.castShadow = true; m.receiveShadow = true; return m; };
-const caja = (w, h, d, color, r = 0.05) => malla(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)), color);
-const bola = (r, color) => malla(new THREE.SphereGeometry(r, 24, 16), color);
-const cilindro = (r1, r2, h, color, n = 32) => malla(new THREE.CylinderGeometry(r1, r2, h, n), color);
+const std = (color, rug = 0.55, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rug, metalness: metal, ...extra });
+const malla = (geo, mat) => { const m = new THREE.Mesh(geo, typeof mat === 'string' ? std(mat) : mat); m.castShadow = true; m.receiveShadow = true; return m; };
+const caja = (w, h, d, mat, r = 0.04) => malla(new RoundedBoxGeometry(w, h, d, 3, Math.min(r, w / 2, h / 2, d / 2)), mat);
+const bola = (r, mat) => malla(new THREE.SphereGeometry(r, 28, 18), mat);
+const cilindro = (r1, r2, h, mat, n = 40) => malla(new THREE.CylinderGeometry(r1, r2, h, n), mat);
+const luzMat = (color, i = 2.2) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: i });
 
-// sombra redonda barata para cada personaje
 const texSombra = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31);
-  gr.addColorStop(0, 'rgba(0,0,0,.4)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  gr.addColorStop(0, 'rgba(0,0,0,.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 })();
 
-/** Un personaje del minijuego: modelo + animaciones sencillas (saltar, celebrar, llorar, caerse…). */
+/** Un personaje del minijuego: modelo + animaciones sencillas. */
 class Muneco {
   constructor(obj, color) {
     this.raiz = new THREE.Group();
     this.cuerpo = new THREE.Group(); this.raiz.add(this.cuerpo);
     obj.traverse((m) => { if (m.isMesh) { m.castShadow = true; m.frustumCulled = false; } });
     obj.updateMatrixWorld(true);
-    const caja = new THREE.Box3().setFromObject(obj);
-    obj.position.y = -caja.min.y; this.alto = caja.max.y - caja.min.y;
+    const c = new THREE.Box3().setFromObject(obj);
+    obj.position.y = -c.min.y; this.alto = c.max.y - c.min.y;
     this.cuerpo.add(obj);
     const s = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), new THREE.MeshBasicMaterial({ map: texSombra, transparent: true, depthWrite: false }));
     s.rotation.x = -Math.PI / 2; s.position.y = 0.01; this.raiz.add(s); this.sombra = s;
+    // aro de color en el suelo: así se sabe quién es quién de un vistazo
+    const aro = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.42, 40), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85 }));
+    aro.rotation.x = -Math.PI / 2; aro.position.y = 0.015; this.raiz.add(aro); this.aro = aro;
     const h = (n) => obj.getObjectByName(n);
-    this.h = { cabeza: h('cabeza'), hd: h('hombro_D'), hi: h('hombro_I'), cd: h('codo_D'), ci: h('codo_I'), md: h('muslo_D'), mi: h('muslo_I') };
+    this.h = { cabeza: h('cabeza'), hd: h('hombro_D'), hi: h('hombro_I'), md: h('muslo_D'), mi: h('muslo_I') };
     for (const v of Object.values(this.h)) if (v) v.userData.base = v.rotation.clone();
     this.color = color; this.fase = Math.random() * 6;
     this.salto = -9; this.estado = 'quieto'; this.desde = 0; this.inclinado = 0; this.tiznado = false;
@@ -48,46 +53,64 @@ class Muneco {
   poner(estado, t) { if (this.estado !== estado) { this.estado = estado; this.desde = t; } }
   tiznar() {
     if (this.tiznado) return; this.tiznado = true;
-    this.cuerpo.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color?.multiplyScalar(0.25); } });
+    this.cuerpo.traverse((m) => { if (m.isMesh) { m.material = m.material.clone(); m.material.color?.multiplyScalar(0.22); } });
   }
   update(t) {
     const H = this.h, b = (o) => o?.userData.base, s = t - this.salto, e = this.estado, k = t - this.desde;
     const sal = s < 0.45 ? Math.sin((s / 0.45) * Math.PI) : 0;
-    let y = sal * 0.45, rx = 0, rz = 0, brazos = 0, piernas = Math.sin(t * 2.6 + this.fase) * 0.04, cab = Math.sin(t * 1.4 + this.fase) * 0.08;
-    if (e === 'celebrar') { y += Math.abs(Math.sin(k * 7)) * 0.35; brazos = 2.7; cab = Math.sin(k * 9) * 0.25; }
-    else if (e === 'contento') { y += Math.abs(Math.sin(k * 5)) * 0.12; brazos = 1.4 + Math.sin(k * 8) * 0.4; }
-    else if (e === 'llorar') { rx = 0.25; cab = -0.4; brazos = 0.6; y += Math.abs(Math.sin(k * 10)) * 0.02; }
-    else if (e === 'caer') { rx = -Math.min(1.45, k * 5); y = Math.max(0, Math.sin(Math.min(1, k * 4) * Math.PI) * 0.3); }
-    else if (e === 'patinar') { rx = 0.35; brazos = 1.1 + Math.sin(t * 14 + this.fase) * 0.3; piernas = Math.sin(t * 14 + this.fase) * 0.5; }
+    let y = sal * 0.4, rx = 0, rz = 0, brazos = 0, piernas = Math.sin(t * 2.2 + this.fase) * 0.03, cab = Math.sin(t * 1.2 + this.fase) * 0.06;
+    if (e === 'celebrar') { y += Math.abs(Math.sin(k * 5)) * 0.18; brazos = 2.6; cab = Math.sin(k * 6) * 0.15; }
+    else if (e === 'contento') { brazos = 1.1 + Math.sin(k * 6) * 0.25; }
+    else if (e === 'llorar') { rx = 0.3; cab = -0.35; brazos = 0.2; }
+    else if (e === 'caer') { rx = -Math.min(1.45, k * 5); y = Math.max(0, Math.sin(Math.min(1, k * 4) * Math.PI) * 0.25); }
+    else if (e === 'patinar') { rx = 0.3; brazos = 1.0 + Math.sin(t * 12 + this.fase) * 0.3; piernas = Math.sin(t * 12 + this.fase) * 0.45; }
     else if (e === 'tirar') { rz = this.inclinado * 0.35; rx = 0.15; brazos = 1.3; piernas = 0.2; }
-    else if (e === 'mirar') { cab = Math.sin(t * 3 + this.fase) * 0.15; }
+    else if (e === 'mirar') { cab = Math.sin(t * 2.5 + this.fase) * 0.12; }
+    else if (e === 'pulsar') { brazos = 1.3 + Math.max(0, Math.sin(k * 9)) * 0.4; rx = 0.12; }
     this.cuerpo.position.y = y;
     this.cuerpo.rotation.x = rx; this.cuerpo.rotation.z = rz;
-    if (H.cabeza) { H.cabeza.rotation.z = b(H.cabeza).z + cab; }
-    if (H.hd) { H.hd.rotation.x = b(H.hd).x - brazos - sal * 1.8; H.hd.rotation.z = b(H.hd).z - 0.2; }
-    if (H.hi) { H.hi.rotation.x = b(H.hi).x - brazos - sal * 1.8; H.hi.rotation.z = b(H.hi).z + 0.2; }
+    if (H.cabeza) H.cabeza.rotation.z = b(H.cabeza).z + cab;
+    if (H.hd) { H.hd.rotation.x = b(H.hd).x - brazos - sal * 1.6; H.hd.rotation.z = b(H.hd).z - 0.2; }
+    if (H.hi) { H.hi.rotation.x = b(H.hi).x - brazos - sal * 1.6; H.hi.rotation.z = b(H.hi).z + 0.2; }
     if (H.md) H.md.rotation.x = b(H.md).x + piernas;
     if (H.mi) H.mi.rotation.x = b(H.mi).x - piernas;
     this.sombra.scale.setScalar(1 - y * 0.6);
     this.sombra.position.y = -y + 0.01;
   }
-  cabezaMundo() { const v = new THREE.Vector3(); (this.h.cabeza || this.raiz).getWorldPosition(v); return v.add(new THREE.Vector3(0, 0.3, 0)); }
+  cabezaMundo() { const v = new THREE.Vector3(); (this.h.cabeza || this.raiz).getWorldPosition(v); return v.add(new THREE.Vector3(0, 0.32, 0)); }
 }
 
-// ---------- confeti ----------
-class Confeti {
-  constructor(scene, n = 160) {
-    const geo = new THREE.PlaneGeometry(0.07, 0.04);
-    this.m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), n);
-    const c = new THREE.Color();
-    this.p = Array.from({ length: n }, (_, i) => { this.m.setColorAt(i, c.set(['#ff5a5f', '#ffc93c', '#34d1bf', '#8e5bd6', '#ffffff'][i % 5])); return { x: 0, y: -99, z: 0, vy: 0, g: Math.random() * 6 }; });
-    this.o = new THREE.Object3D(); scene.add(this.m); this.activo = false;
+// ---------- chispas: brasas doradas que suben (para el podio y las explosiones) ----------
+class Chispas {
+  constructor(scene, n = 140) {
+    const geo = new THREE.BufferGeometry();
+    this.pos = new Float32Array(n * 3); this.vel = new Float32Array(n * 3); this.vida = new Float32Array(n);
+    geo.setAttribute('position', new THREE.BufferAttribute(this.pos, 3));
+    this.p = new THREE.Points(geo, new THREE.PointsMaterial({ color: '#ffc46b', size: 0.06, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    this.p.frustumCulled = false; this.n = n; scene.add(this.p);
+    this.vida.fill(0); this.continuo = null;
   }
-  lanzar(centro, ancho = 6) { this.activo = true; this.p.forEach((q) => { q.x = centro.x + (Math.random() - 0.5) * ancho; q.y = centro.y + 2 + Math.random() * 4; q.z = centro.z + (Math.random() - 0.5) * ancho * 0.6; q.vy = 0.6 + Math.random() * 0.8; }); }
-  update(dt, t) {
-    if (!this.activo) return;
-    this.p.forEach((q, i) => { q.y -= q.vy * dt; this.o.position.set(q.x + Math.sin(t * 2 + q.g) * 0.2, q.y, q.z); this.o.rotation.set(t * 3 + q.g, t * 2 + q.g, 0); this.o.updateMatrix(); this.m.setMatrixAt(i, this.o.matrix); });
-    this.m.instanceMatrix.needsUpdate = true;
+  explosion(c, n = 60, fuerza = 4) {
+    for (let i = 0, k = 0; i < this.n && k < n; i++) {
+      if (this.vida[i] > 0) continue; k++;
+      const d = new THREE.Vector3().randomDirection().multiplyScalar(fuerza * (0.4 + Math.random() * 0.6));
+      this.pos.set([c.x, c.y, c.z], i * 3); this.vel.set([d.x, d.y + 1, d.z], i * 3); this.vida[i] = 0.6 + Math.random() * 0.6;
+    }
+  }
+  brasas(c, ancho) { this.continuo = { c, ancho }; }
+  update(dt) {
+    if (this.continuo) for (let i = 0; i < this.n; i++) if (this.vida[i] <= 0 && Math.random() < 0.04) {
+      const { c, ancho } = this.continuo;
+      this.pos.set([c.x + (Math.random() - 0.5) * ancho, c.y, c.z + (Math.random() - 0.5) * 2], i * 3);
+      this.vel.set([(Math.random() - 0.5) * 0.2, 0.5 + Math.random() * 0.7, 0], i * 3); this.vida[i] = 2 + Math.random() * 2;
+    }
+    for (let i = 0; i < this.n; i++) {
+      if (this.vida[i] <= 0) { this.pos[i * 3 + 1] = -99; continue; }
+      this.vida[i] -= dt;
+      this.vel[i * 3 + 1] -= (this.continuo ? 0 : 6) * dt;
+      for (let k = 0; k < 3; k++) this.pos[i * 3 + k] += this.vel[i * 3 + k] * dt;
+    }
+    this.p.geometry.attributes.position.needsUpdate = true;
   }
 }
 
@@ -96,8 +119,9 @@ export class Escenario {
     this.r = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
     this.r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
+    this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.05;
     this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.cam = new THREE.PerspectiveCamera(40, 16 / 9, 0.1, 100);
+    this.cam = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 100);
     this.reloj = new THREE.Clock();
     this.activo = false;
     this.r.setAnimationLoop(() => this.tic());
@@ -109,29 +133,40 @@ export class Escenario {
     this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
 
+  /** El plató: suelo oscuro con un aro de luz, fondo con tiras de luz y focos. */
+  plato(acento = '#e3a33b') {
+    const s = this.scene;
+    s.background = new THREE.Color('#0b090b');
+    s.fog = new THREE.Fog('#0b090b', 16, 34);
+    s.add(new THREE.HemisphereLight('#ffe6cc', '#0d0a08', 0.55));
+    const clave = new THREE.SpotLight('#ffd9b0', 220, 30, 0.62, 0.55, 1.6);
+    clave.position.set(2, 11, 8); clave.castShadow = true; clave.shadow.mapSize.set(1024, 1024); clave.shadow.bias = -0.0004;
+    s.add(clave, clave.target);
+    const recorte = new THREE.DirectionalLight('#9fb6ff', 0.9); recorte.position.set(-3, 7, -9); s.add(recorte);
+    const suelo = malla(new THREE.CylinderGeometry(9, 9, 0.3, 72), std('#151217', 0.6, 0.1)); suelo.position.y = -0.15; s.add(suelo);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(9, 0.04, 8, 120), luzMat(acento, 2.5)); aro.rotation.x = Math.PI / 2; aro.position.y = 0.01; s.add(aro);
+    // tiras de luz verticales al fondo
+    for (let i = -4; i <= 4; i++) {
+      const a = (i / 4) * 1.0, x = Math.sin(a) * 14, z = -Math.cos(a) * 14;
+      const tira = new THREE.Mesh(new THREE.BoxGeometry(0.06, 9, 0.06), luzMat(i % 2 === 0 ? acento : '#f2e6d6', i % 2 === 0 ? 1.4 : 0.35));
+      tira.position.set(x, 4.5, z); s.add(tira);
+    }
+    this.chispas = new Chispas(s);
+  }
+
   /** Monta el escenario de un minijuego con los jugadores (en el orden de la partida). */
   async montar(juego, jugadores, personajeModelo, equipos = null) {
     this.juego = juego; this.jug = jugadores; this.equipos = equipos;
     this.scene = new THREE.Scene();
-    const s = this.scene;
-    const cielo = { mantequilla: '#ffd9a8', huevo: '#bfe8ff', tostada: '#ffe3c2', croqueta: '#3a2f52', patos: '#bfe8ff', espagueti: '#ffe0d6', tarta: '#ffd6ea', podio: '#c8b8ff' }[juego] || '#bfe8ff';
-    s.background = new THREE.Color(cielo);
-    s.fog = new THREE.Fog(cielo, 14, 30);
-    s.add(new THREE.HemisphereLight('#ffffff', '#b98a6a', juego === 'croqueta' ? 1.1 : 1.6));
-    const sol = new THREE.DirectionalLight('#fff4e0', juego === 'croqueta' ? 1.6 : 2.4);
-    sol.position.set(4, 8, 6); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024);
-    Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 9, bottom: -9 }); sol.shadow.bias = -0.0005;
-    s.add(sol);
-    this.cosas = {}; this.efectos = [];
-    this.confeti = new Confeti(s);
-    // los personajes
+    this.cosas = {}; this.temblor = 0;
+    this.plato(juego === 'croqueta' || juego === 'globo' ? '#e0533f' : juego === 'patos' || juego === 'simon' ? '#3f8fd6' : '#e3a33b');
     this.munecos = new Map();
     await Promise.all(jugadores.map(async (j, i) => {
       let obj;
-      try { obj = clonar((await cargar(personajeModelo(j.personaje))).scene); } catch { obj = bola(0.4, COLORES_JUGADOR[i]); }
+      try { obj = acabado(clonar((await cargar(personajeModelo(j.personaje))).scene)); } catch { obj = bola(0.4, COLORES_JUGADOR[i]); }
       const m = new Muneco(obj, COLORES_JUGADOR[i]);
       m.raiz.scale.setScalar(1.25);
-      this.munecos.set(j.id, m); s.add(m.raiz);
+      this.munecos.set(j.id, m); this.scene.add(m.raiz);
     }));
     this['montar_' + juego]?.();
     this.ajustar();
@@ -139,107 +174,102 @@ export class Escenario {
   }
 
   get lista() { return this.jug.map((j) => this.munecos.get(j.id)); }
-  suelo(color, r = 9) { const m = cilindro(r, r, 0.4, color, 64); m.position.y = -0.2; this.scene.add(m); return m; }
   mirar(pos, obj) { this.cam.position.copy(pos); this.cam.lookAt(obj); this.camBase = { pos: pos.clone(), obj: obj.clone() }; }
+  enFila(z = 2.4, sep = 2.2, y = 0) { this.lista.forEach((m, i) => { m.raiz.position.set((i - (this.lista.length - 1) / 2) * sep, y, z); m.raiz.rotation.y = Math.PI; m.poner('mirar', 0); }); }
 
   // ======================================================= ESCENARIOS
   montar_mantequilla() {
     const s = this.scene;
-    // una sartén gigante con 4 carriles
-    const sarten = cilindro(7.5, 7.2, 0.5, '#3d3d48', 64); sarten.scale.set(1, 1, 0.62); sarten.position.y = -0.25; s.add(sarten);
-    const mango = caja(6, 0.4, 0.9, '#2a2a33', 0.2); mango.position.set(-10, 0, 0); s.add(mango);
+    const sarten = malla(new THREE.CylinderGeometry(7.2, 6.9, 0.45, 72), std('#2a2a2e', 0.35, 0.7)); sarten.scale.set(1, 1, 0.62); sarten.position.y = 0.05; s.add(sarten);
+    const mango = caja(6, 0.35, 0.8, std('#161618', 0.4, 0.5), 0.15); mango.position.set(-9.8, 0.15, 0); s.add(mango);
     for (let i = 0; i < 4; i++) {
       const z = -1.8 + i * 1.2;
-      const carril = caja(12.4, 0.02, 0.9, '#55556a', 0.01); carril.position.set(0, 0.01, z); s.add(carril);
-      const mant = caja(0.8, 0.22, 0.6, '#ffe680', 0.08); mant.position.set(-6, 0.11, z); s.add(mant);
+      const carril = caja(12.4, 0.02, 0.85, std('#3a3a40', 0.25, 0.6), 0.01); carril.position.set(0, 0.29, z); s.add(carril);
+      const mant = caja(0.8, 0.2, 0.6, std('#f3d27a', 0.35), 0.06); mant.position.set(-6, 0.4, z); s.add(mant);
       this.cosas['mant' + i] = mant;
     }
-    // meta a cuadros
     const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#fff' : '#222'; g.fillRect(x * 16, y * 16, 16, 16); }
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8e2d6' : '#111'; g.fillRect(x * 16, y * 16, 16, 16); }
     const meta = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) }));
-    meta.rotation.x = -Math.PI / 2; meta.position.set(6.4, 0.02, 0); s.add(meta);
-    const arco = caja(0.25, 3, 0.25, '#ff5a5f'); arco.position.set(6.4, 1.5, -2.6); s.add(arco);
-    const arco2 = arco.clone(); arco2.position.z = 2.6; s.add(arco2);
-    const cartel = caja(0.3, 0.6, 5.6, '#ffc93c'); cartel.position.set(6.4, 3, 0); s.add(cartel);
-    this.lista.forEach((m, i) => { m.raiz.position.set(-6, 0.22, -1.8 + i * 1.2); m.raiz.rotation.y = Math.PI / 2; m.poner('patinar', 0); });
-    this.mirar(new THREE.Vector3(0, 8.2, 10), new THREE.Vector3(0, 0, 0.4));
+    meta.rotation.x = -Math.PI / 2; meta.position.set(6.4, 0.31, 0); s.add(meta);
+    for (const z of [-2.6, 2.6]) { const p = caja(0.18, 3, 0.18, std('#1a1a1e', 0.4, 0.6)); p.position.set(6.4, 1.8, z); s.add(p); }
+    const barra = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.12, 5.4), luzMat('#e3a33b', 2.5)); barra.position.set(6.4, 3.3, 0); s.add(barra);
+    this.lista.forEach((m, i) => { m.raiz.position.set(-6, 0.5, -1.8 + i * 1.2); m.raiz.rotation.y = Math.PI / 2; m.poner('patinar', 0); });
+    this.mirar(new THREE.Vector3(0, 8.4, 10), new THREE.Vector3(0, 0, 0.4));
   }
   pos_mantequilla(i, avance) {
     const m = this.lista[i]; if (!m) return;
     const x = -6 + 12 * Math.min(1, avance);
     m.raiz.position.x += (x - m.raiz.position.x) * 0.2;
-    const mant = this.cosas['mant' + i]; mant.position.x = m.raiz.position.x;
+    this.cosas['mant' + i].position.x = m.raiz.position.x;
   }
 
   montar_huevo() {
     const s = this.scene;
-    this.suelo('#8fd36a');
-    const nido = malla(new THREE.TorusGeometry(1.3, 0.35, 12, 32), '#b07a40'); nido.rotation.x = Math.PI / 2; nido.position.y = 0.25; s.add(nido);
-    const huevo = bola(1, '#fff6e6'); huevo.scale.set(1, 1.3, 1); huevo.position.y = 1.4; s.add(huevo);
+    const peana = cilindro(1.5, 1.7, 0.6, std('#1d1a20', 0.3, 0.5)); peana.position.y = 0.3; s.add(peana);
+    const filo = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.03, 8, 80), luzMat('#e3a33b', 2)); filo.rotation.x = Math.PI / 2; filo.position.y = 0.61; s.add(filo);
+    const huevo = bola(1, std('#efe6d6', 0.4)); huevo.scale.set(1, 1.3, 1); huevo.position.y = 1.9; s.add(huevo);
     this.cosas.huevo = huevo;
-    // mitades del cascarón (para cuando se casca)
-    const mitad = new THREE.SphereGeometry(1, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2);
-    const arriba = malla(mitad, '#fff6e6'); arriba.scale.set(1, 1.3, 1); arriba.position.y = 1.4; arriba.visible = false;
-    const abajo = malla(mitad, '#fff6e6'); abajo.scale.set(1, -1.3, 1); abajo.position.y = 1.4; abajo.visible = false;
-    const yema = cilindro(0.9, 0.9, 0.1, '#ffc93c'); yema.position.y = 0.45; yema.visible = false;
-    const clara = cilindro(1.8, 1.8, 0.06, '#ffffff'); clara.position.y = 0.4; clara.visible = false;
+    const mitad = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+    const arriba = malla(mitad, std('#efe6d6', 0.4)); arriba.scale.set(1, 1.3, 1); arriba.position.y = 1.9; arriba.visible = false;
+    const abajo = malla(mitad, std('#efe6d6', 0.4)); abajo.scale.set(1, -1.3, 1); abajo.position.y = 1.9; abajo.visible = false;
+    const yema = cilindro(0.85, 0.85, 0.1, std('#f0a92a', 0.2)); yema.position.y = 0.68; yema.visible = false;
+    const clara = cilindro(1.45, 1.45, 0.05, std('#f4f0e8', 0.15)); clara.position.y = 0.64; clara.visible = false;
     s.add(arriba, abajo, yema, clara); Object.assign(this.cosas, { arriba, abajo, yema, clara });
     this.lista.forEach((m, i) => { const a = -0.9 + i * 0.6; m.raiz.position.set(Math.sin(a) * 4, 0, Math.cos(a) * 4 - 0.5); m.raiz.rotation.y = a + Math.PI; m.poner('mirar', 0); });
-    this.mirar(new THREE.Vector3(0, 4.5, 9.5), new THREE.Vector3(0, 1.2, 0));
+    this.mirar(new THREE.Vector3(0, 4.8, 10), new THREE.Vector3(0, 1.5, 0));
   }
 
   montar_tostada() {
     const s = this.scene;
-    const encimera = caja(12, 1, 3.2, '#e9c48c', 0.1); encimera.position.set(0, -0.5, 0); s.add(encimera);
-    const pared = caja(14, 6, 0.3, '#ffd6b0'); pared.position.set(0, 2.5, -2.6); s.add(pared);
+    const barra = caja(12.5, 1, 3.2, std('#3a2a20', 0.45), 0.08); barra.position.set(0, 0.5, 0.3); s.add(barra);
+    const encimera = caja(12.6, 0.08, 3.3, std('#c9c2b8', 0.2, 0.1), 0.03); encimera.position.set(0, 1.04, 0.3); s.add(encimera);
     this.lista.forEach((m, i) => {
       const x = -4.5 + i * 3;
-      const tost = caja(1.6, 1.1, 1.1, '#d8dce4', 0.25); tost.position.set(x, 0.55, 0.3); s.add(tost);
-      const ranura = caja(1.1, 0.06, 0.25, '#2a2a33', 0.02); ranura.position.set(x, 1.11, 0.3); s.add(ranura);
-      const palanca = caja(0.25, 0.15, 0.3, '#ff5a5f', 0.05); palanca.position.set(x + 0.9, 0.7, 0.3); s.add(palanca);
-      const pan = caja(1, 0.9, 0.18, '#f2d8a0', 0.08); pan.position.set(x, 1.1, 0.3); s.add(pan);
-      const plato = cilindro(0.55, 0.45, 0.08, '#ffffff'); plato.position.set(x, 0.04, 1.4); s.add(plato);
-      this.cosas['pan' + i] = pan; this.cosas['plato' + i] = plato;
-      const taburete = cilindro(0.5, 0.55, 0.9, '#ff8fc0'); taburete.position.set(x, 0.45, -1.7); s.add(taburete);
-      m.raiz.position.set(x, 0.9, -1.7); m.poner('mirar', 0);
+      const tost = caja(1.6, 1.1, 1.1, std('#b8bcc4', 0.25, 0.85), 0.22); tost.position.set(x, 1.63, 0.3); s.add(tost);
+      const ranura = caja(1.1, 0.06, 0.25, std('#111', 0.5), 0.02); ranura.position.set(x, 2.19, 0.3); s.add(ranura);
+      const piloto = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), luzMat(m.color, 3)); piloto.position.set(x + 0.6, 1.4, 0.86); s.add(piloto);
+      const pan = caja(1, 0.9, 0.18, std('#e7cf9a', 0.8), 0.08); pan.position.set(x, 1.9, 0.3); s.add(pan);
+      const plato = cilindro(0.55, 0.45, 0.06, std('#e9e4dc', 0.3)); plato.position.set(x, 1.1, 1.45); s.add(plato);
+      this.cosas['pan' + i] = pan;
+      const taburete = cilindro(0.45, 0.5, 1.4, std('#222026', 0.4, 0.6)); taburete.position.set(x, 0.7, -2); s.add(taburete);
+      m.raiz.position.set(x, 1.4, -2); m.poner('mirar', 0);
     });
-    this.mirar(new THREE.Vector3(0, 5.2, 9.5), new THREE.Vector3(0, 1.5, -0.4));
+    this.mirar(new THREE.Vector3(0, 6.2, 9.6), new THREE.Vector3(0, 2, -0.4));
   }
 
   montar_croqueta() {
     const s = this.scene;
-    this.suelo('#5a4a78');
-    const mesa = cilindro(2, 2.1, 0.3, '#b07a40'); mesa.position.y = 1; s.add(mesa);
-    const pata = cilindro(0.3, 0.4, 1, '#7a4626'); pata.position.y = 0.45; s.add(pata);
-    const croq = malla(new THREE.CapsuleGeometry(0.28, 0.5, 8, 16), toon('#e8a050', { emissive: new THREE.Color('#ff3a00'), emissiveIntensity: 0 }));
+    const mesa = cilindro(2, 2.1, 0.25, std('#3a2416', 0.5)); mesa.position.y = 1.1; s.add(mesa);
+    const pata = cilindro(0.25, 0.4, 1, std('#1a120c', 0.5)); pata.position.y = 0.5; s.add(pata);
+    const croq = malla(new THREE.CapsuleGeometry(0.26, 0.5, 8, 18), std('#c8823e', 0.6, 0, { emissive: new THREE.Color('#ff3a00'), emissiveIntensity: 0 }));
     croq.rotation.z = Math.PI / 2; s.add(croq); this.cosas.croqueta = croq;
-    const bum = bola(1, '#ffb020'); bum.material.transparent = true; bum.visible = false; s.add(bum); this.cosas.bum = bum;
+    const bum = bola(1, new THREE.MeshBasicMaterial({ color: '#ffb35a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); bum.visible = false; bum.castShadow = false; s.add(bum); this.cosas.bum = bum;
     const n = this.lista.length;
     this.lista.forEach((m, i) => { const a = (i / n) * Math.PI * 2 + Math.PI / 4; m.raiz.position.set(Math.sin(a) * 3.2, 0, Math.cos(a) * 3.2); m.raiz.rotation.y = a + Math.PI; m.poner('mirar', 0); });
-    const foco = new THREE.PointLight('#ffb070', 30, 10); foco.position.set(0, 5, 0); s.add(foco);
-    this.mirar(new THREE.Vector3(0, 7.5, 8.5), new THREE.Vector3(0, 1, 0));
+    const brasa = new THREE.PointLight('#ff7a30', 12, 6); s.add(brasa); this.cosas.brasa = brasa;
+    this.mirar(new THREE.Vector3(0, 8, 8.5), new THREE.Vector3(0, 1, 0));
   }
   manos(id) { const m = this.munecos.get(id); return m ? m.raiz.position.clone().setY(2.1).lerp(new THREE.Vector3(0, 2.1, 0), 0.3) : new THREE.Vector3(); }
 
   montar_patos() {
     const s = this.scene;
-    this.suelo('#7ccb5a', 12);
-    const lago = cilindro(7, 7, 0.1, '#4fb0e8', 64); lago.scale.set(1.3, 1, 0.5); lago.position.set(0, 0.05, -2.5); s.add(lago);
+    const agua = cilindro(7, 7, 0.08, std('#0f3a4a', 0.08, 0.3, { transparent: true, opacity: 0.92 }), 64); agua.scale.set(1.3, 1, 0.5); agua.position.set(0, 0.05, -2.5); s.add(agua);
+    const borde = new THREE.Mesh(new THREE.TorusGeometry(7, 0.12, 8, 80), std('#2a2a30', 0.4, 0.5)); borde.scale.set(1.3, 0.5, 1); borde.rotation.x = Math.PI / 2; borde.position.set(0, 0.08, -2.5); s.add(borde);
     this.lista.forEach((m, i) => { m.raiz.position.set(-3 + i * 2, 0, 2.6); m.raiz.rotation.y = Math.PI; m.poner('mirar', 0); });
-    // plantillas de lo que pasa por el lago
     const pato = new THREE.Group();
-    const cuerpo = bola(0.45, '#ffd23f'); cuerpo.scale.set(1.3, 0.8, 1); pato.add(cuerpo);
-    const cabeza = bola(0.28, '#ffd23f'); cabeza.position.set(0.45, 0.45, 0); pato.add(cabeza);
-    const pico = malla(new THREE.ConeGeometry(0.1, 0.3, 12), '#ff8a2a'); pico.rotation.z = -Math.PI / 2; pico.position.set(0.8, 0.42, 0); pato.add(pico);
-    const ojo = bola(0.05, '#1b1720'); ojo.position.set(0.62, 0.55, 0.15); pato.add(ojo); const ojo2 = ojo.clone(); ojo2.position.z = -0.15; pato.add(ojo2);
-    const calcetin = new THREE.Group(); const c1 = cilindro(0.22, 0.22, 0.9, '#ffffff'); c1.position.y = 0.45; calcetin.add(c1); const c2 = caja(0.5, 0.3, 0.44, '#ffffff', 0.12); c2.position.set(0.18, 0.05, 0); calcetin.add(c2); const raya = cilindro(0.23, 0.23, 0.12, '#ff5a5f'); raya.position.y = 0.8; calcetin.add(raya);
-    const donut = new THREE.Group(); const d = malla(new THREE.TorusGeometry(0.38, 0.18, 12, 24), '#ff8fc0'); d.rotation.x = Math.PI / 2; d.position.y = 0.2; donut.add(d);
-    const pollo = new THREE.Group(); const p1 = bola(0.42, '#ffffff'); p1.scale.set(1.1, 1, 0.9); pollo.add(p1); const cresta = bola(0.14, '#ff3b3b'); cresta.position.set(0.2, 0.45, 0); pollo.add(cresta);
-    const pez = new THREE.Group(); const p2 = bola(0.4, '#5aa0ff'); p2.scale.set(1.5, 0.7, 0.5); pez.add(p2); const cola = malla(new THREE.ConeGeometry(0.25, 0.4, 3), '#5aa0ff'); cola.rotation.z = Math.PI / 2; cola.position.x = -0.7; pez.add(cola);
-    this.plantillas = [pato, calcetin, pollo, donut, pez];
+    const am = std('#f2c230', 0.3);
+    const cuerpo = bola(0.45, am); cuerpo.scale.set(1.3, 0.8, 1); pato.add(cuerpo);
+    const cabeza = bola(0.28, am); cabeza.position.set(0.45, 0.45, 0); pato.add(cabeza);
+    const pico = malla(new THREE.ConeGeometry(0.1, 0.3, 12), std('#e07a2a', 0.4)); pico.rotation.z = -Math.PI / 2; pico.position.set(0.8, 0.42, 0); pato.add(pico);
+    const ojo = bola(0.045, std('#111', 0.1)); ojo.position.set(0.62, 0.55, 0.15); pato.add(ojo); const ojo2 = ojo.clone(); ojo2.position.z = -0.15; pato.add(ojo2);
+    const calcetin = new THREE.Group(); const c1 = cilindro(0.22, 0.22, 0.9, std('#d9d4cc', 0.9)); c1.position.y = 0.45; calcetin.add(c1); const c2 = caja(0.5, 0.3, 0.44, std('#d9d4cc', 0.9), 0.12); c2.position.set(0.18, 0.05, 0); calcetin.add(c2); const raya = cilindro(0.23, 0.23, 0.12, std('#b8322a', 0.8)); raya.position.y = 0.8; calcetin.add(raya);
+    const lata = new THREE.Group(); const l1 = cilindro(0.25, 0.25, 0.6, std('#9aa0a8', 0.2, 0.9)); l1.rotation.z = Math.PI / 2; lata.add(l1);
+    const botella = new THREE.Group(); const b1 = cilindro(0.18, 0.2, 0.7, std('#2f6b3a', 0.05, 0, { transparent: true, opacity: 0.85 })); b1.rotation.z = Math.PI / 2; botella.add(b1);
+    const cisne = new THREE.Group(); const sb = bola(0.42, std('#f2eee8', 0.5)); sb.scale.set(1.4, 0.75, 0.9); cisne.add(sb); const cu = cilindro(0.07, 0.09, 0.7, std('#f2eee8', 0.5)); cu.position.set(0.45, 0.45, 0); cu.rotation.z = -0.3; cisne.add(cu);
+    this.plantillas = [pato, calcetin, lata, botella, cisne];
     this.nadadores = [];
-    this.mirar(new THREE.Vector3(0, 6, 9.5), new THREE.Vector3(0, 0, -2));
+    this.mirar(new THREE.Vector3(0, 6.3, 9.5), new THREE.Vector3(0, 0, -2));
   }
   ponerCosasLago(cosas) {
     this.nadadores.forEach((n) => this.scene.remove(n.obj));
@@ -248,13 +278,12 @@ export class Escenario {
 
   montar_espagueti() {
     const s = this.scene;
-    this.suelo('#ffe9c2', 12);
-    const salsa = cilindro(2.4, 2.4, 0.2, '#d42a18', 48); salsa.position.y = 0.02; s.add(salsa);
-    const borde = malla(new THREE.TorusGeometry(2.4, 0.2, 10, 48), '#ffffff'); borde.rotation.x = Math.PI / 2; borde.position.y = 0.15; s.add(borde);
-    for (const x of [-5.2, 5.2]) { const tarima = caja(4.5, 0.4, 3, '#b07a40', 0.1); tarima.position.set(x, 0.2, 0); s.add(tarima); }
+    const salsa = cilindro(2.4, 2.4, 0.2, std('#8e1d12', 0.15), 48); salsa.position.y = 0.05; s.add(salsa);
+    const borde = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.15, 10, 48), std('#d8d2c8', 0.3)); borde.rotation.x = Math.PI / 2; borde.position.y = 0.15; s.add(borde);
+    for (const x of [-5.2, 5.2]) { const tarima = caja(4.5, 0.4, 3, std('#2a2024', 0.5), 0.06); tarima.position.set(x, 0.2, 0); s.add(tarima); }
     const curva = new THREE.CatmullRomCurve3([new THREE.Vector3(-6.5, 1.5, 0), new THREE.Vector3(0, 1.2, 0), new THREE.Vector3(6.5, 1.5, 0)]);
-    const fideo = malla(new THREE.TubeGeometry(curva, 40, 0.09, 8), '#ffd66b'); s.add(fideo); this.cosas.fideo = fideo;
-    const albondiga = bola(0.3, '#7a3a1a'); albondiga.position.set(0, 1.25, 0); s.add(albondiga); this.cosas.albondiga = albondiga;
+    const fideo = malla(new THREE.TubeGeometry(curva, 40, 0.08, 8), std('#e6c46a', 0.5)); s.add(fideo); this.cosas.fideo = fideo;
+    const marca = bola(0.22, luzMat('#e0533f', 2)); marca.position.set(0, 1.25, 0); s.add(marca); this.cosas.albondiga = marca;
     const [eq0, eq1] = this.equipos || [this.jug.slice(0, 2).map((j) => j.id), this.jug.slice(2).map((j) => j.id)];
     eq0.forEach((id, k) => { const m = this.munecos.get(id); if (m) { m.raiz.position.set(-3.6 - k * 1.5, 0.4, 0); m.raiz.rotation.y = -Math.PI / 2; m.poner('tirar', 0); m.inclinado = -1; } });
     eq1.forEach((id, k) => { const m = this.munecos.get(id); if (m) { m.raiz.position.set(3.6 + k * 1.5, 0.4, 0); m.raiz.rotation.y = Math.PI / 2; m.poner('tirar', 0); m.inclinado = 1; } });
@@ -270,70 +299,240 @@ export class Escenario {
 
   montar_tarta() {
     const s = this.scene;
-    this.suelo('#ffe3ef', 12);
-    const mesa = caja(13, 0.3, 2.4, '#ffffff', 0.08); mesa.position.set(0, 1.1, 0.6); s.add(mesa);
-    const mantel = caja(13.2, 0.05, 2.5, '#ff8fc0', 0.02); mantel.position.set(0, 1.27, 0.6); s.add(mantel);
-    for (const x of [-6, 6]) { const p = cilindro(0.15, 0.15, 1.1, '#ffffff'); p.position.set(x, 0.55, 0.6); s.add(p); }
+    const mesa = caja(13, 0.25, 2.4, std('#2a1e18', 0.5), 0.05); mesa.position.set(0, 1.1, 0.6); s.add(mesa);
+    const mantel = caja(13.2, 0.04, 2.5, std('#5c1820', 0.9), 0.02); mantel.position.set(0, 1.25, 0.6); s.add(mantel);
     this.tartas = [];
-    const colores = ['#ff8fc0', '#8fd3ff', '#ffd23f', '#b4f08a', '#c9a0ff'];
+    const colores = ['#f2e6d6', '#4a2a1c', '#e8c27a', '#c64a5a', '#efe2c8'];
     for (let k = 0; k < 5; k++) {
-      const g = new THREE.Group(); g.position.set(-4.8 + k * 2.4, 1.3, 0.6);
-      const plato = cilindro(0.85, 0.75, 0.06, '#ffffff'); g.add(plato);
-      const base = cilindro(0.65, 0.65, 0.5, colores[k]); base.position.y = 0.3; g.add(base);
-      const tapa = new THREE.Group(); tapa.position.y = 0.55;
-      const crema = cilindro(0.67, 0.67, 0.18, '#ffffff'); tapa.add(crema);
-      const guinda = bola(0.12, '#e0203a'); guinda.position.y = 0.2; tapa.add(guinda);
+      const g = new THREE.Group(); g.position.set(-4.8 + k * 2.4, 1.27, 0.6);
+      g.add(cilindro(0.85, 0.75, 0.05, std('#d8d2c8', 0.2, 0.2)));
+      const base = cilindro(0.62, 0.62, 0.55, std(colores[k], 0.7)); base.position.y = 0.3; g.add(base);
+      const tapa = new THREE.Group(); tapa.position.y = 0.6;
+      tapa.add(cilindro(0.64, 0.64, 0.14, std('#f6f1e8', 0.6)));
+      const guinda = bola(0.1, std('#8a0e1e', 0.15)); guinda.position.y = 0.16; tapa.add(guinda);
       g.add(tapa);
-      const numero = this.cartel(String(k + 1), '#3b1f0e', '#ffffff'); numero.position.set(0, 0.3, 0.72); numero.scale.setScalar(0.45); g.add(numero);
-      base.userData.tarta = k; crema.userData.tarta = k;
+      const numero = this.cartel(String(k + 1)); numero.position.set(0, 0.3, 0.66); numero.scale.setScalar(0.42); g.add(numero);
       g.traverse((o) => { o.userData.tarta = k; });
-      s.add(g); this.tartas.push({ g, tapa, abierta: -1 });
+      s.add(g); this.tartas.push({ g, tapa });
     }
-    const grada = caja(12, 1, 1.6, '#ff8fc0', 0.1); grada.position.set(0, 0.5, -1.7); s.add(grada);
+    const grada = caja(12, 1, 1.6, std('#1d1a20', 0.5), 0.05); grada.position.set(0, 0.5, -1.7); s.add(grada);
     this.lista.forEach((m, i) => { m.raiz.position.set(-3.6 + i * 2.4, 1, -1.7); m.poner('mirar', 0); });
     this.mirar(new THREE.Vector3(0, 6.4, 9), new THREE.Vector3(0, 1.7, -0.4));
   }
   marcarTarta(k, color) {
     const t = this.tartas?.[k]; if (!t || t.bandera) return;
-    const asta = cilindro(0.02, 0.02, 0.8, '#3b1f0e', 6); asta.position.set(0.45, 0.95, 0);
-    const tela = caja(0.35, 0.22, 0.03, color, 0.02); tela.position.set(0.63, 1.25, 0);
+    const asta = cilindro(0.015, 0.015, 0.8, std('#222'), 6); asta.position.set(0.45, 0.95, 0);
+    const tela = caja(0.35, 0.22, 0.02, std(color, 0.6), 0.01); tela.position.set(0.63, 1.25, 0);
     t.g.add(asta, tela); t.bandera = true;
   }
-  tartaBajo(ndc) {
-    if (!this.tartas) return -1;
+  tartaBajo(ndc) { return this.elegidoBajo(ndc, this.tartas?.map((t) => t.g), 'tarta'); }
+
+  // ---------- Los trileros: 3 cubiletes y una ficha ----------
+  montar_trileros() {
+    const s = this.scene;
+    const mesa = caja(7, 0.2, 3, std('#1f3a2c', 0.95), 0.05); mesa.position.set(0, 1.1, 0.4); s.add(mesa); // tapete verde
+    const patas = caja(6.6, 1, 2.6, std('#231a14', 0.5), 0.05); patas.position.set(0, 0.5, 0.4); s.add(patas);
+    const ficha = new THREE.Group();
+    ficha.add(caja(0.42, 0.58, 0.12, std('#f1e9d8', 0.35), 0.05));
+    const num = this.cartel('13', '#c2302a', null); num.scale.setScalar(0.5); num.position.z = 0.07; ficha.add(num);
+    ficha.rotation.x = -Math.PI / 2 + 0.2; ficha.position.y = 1.27; s.add(ficha); this.cosas.ficha = ficha;
+    this.cubiletes = [0, 1, 2].map((i) => {
+      const g = new THREE.Group();
+      const v = cilindro(0.45, 0.62, 1.1, std('#7a1f1f', 0.35, 0.1), 32); v.position.y = 0.55; g.add(v);
+      const fondo = cilindro(0.46, 0.46, 0.06, std('#c9a24a', 0.3, 0.8)); fondo.position.y = 1.1; g.add(fondo);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.03, 8, 32), std('#c9a24a', 0.3, 0.8)); aro.rotation.x = Math.PI / 2; aro.position.y = 0.05; g.add(aro);
+      g.position.set((i - 1) * 2, 1.2, 0.4);
+      g.traverse((o) => { o.userData.cubilete = i; });
+      s.add(g); return g;
+    });
+    const grada = caja(9, 1, 1.4, std('#1d1a20', 0.5), 0.05); grada.position.set(0, 0.5, -1.9); s.add(grada);
+    this.enFila(-1.9, 2.2, 1);
+    this.lista.forEach((m) => { m.raiz.rotation.y = 0; });
+    this.mirar(new THREE.Vector3(0, 6.4, 8.4), new THREE.Vector3(0, 1.6, -0.3));
+  }
+  /** Pone los cubiletes según el momento de la mezcla. `ver` levanta el cubilete con la ficha. */
+  posTrileros(cambios, inicio, ms, msEnsenar, revelar = null) {
+    if (!this.cubiletes) return;
+    const ranura = [0, 1, 2]; // ranura[i] = cubilete que hay en la posición i
+    let t = ms - msEnsenar, mov = null;
+    for (const [a, b, dur] of cambios || []) {
+      if (t <= 0) break;
+      if (t < dur) { mov = { a, b, u: t / dur }; break; }
+      [ranura[a], ranura[b]] = [ranura[b], ranura[a]]; t -= dur;
+    }
+    const X = (i) => (i - 1) * 2;
+    ranura.forEach((cub, i) => { const g = this.cubiletes[cub]; g.position.set(X(i), 1.2, 0.4); g.userData.pos = i; });
+    if (mov) {
+      const ca = this.cubiletes[ranura[mov.a]], cb = this.cubiletes[ranura[mov.b]], u = mov.u * mov.u * (3 - 2 * mov.u);
+      ca.position.x = X(mov.a) + (X(mov.b) - X(mov.a)) * u; ca.position.z = 0.4 + Math.sin(u * Math.PI) * 0.8;
+      cb.position.x = X(mov.b) + (X(mov.a) - X(mov.b)) * u; cb.position.z = 0.4 - Math.sin(u * Math.PI) * 0.8;
+    }
+    // la ficha va bajo su cubilete
+    const conFicha = this.cubiletes[ranura.indexOf(inicio) >= 0 ? inicio : 0];
+    const fichaSlot = revelar != null ? revelar : null;
+    this.cosas.ficha.position.x = fichaSlot != null ? X(fichaSlot) : conFicha.position.x;
+    this.cosas.ficha.position.z = fichaSlot != null ? 0.4 : conFicha.position.z;
+    this.cosas.ficha.visible = ms < msEnsenar || revelar != null;
+    const levantar = (g, k) => { g.position.y = 1.2 + k * 1.1; g.rotation.z = -k * 0.3; };
+    if (ms < msEnsenar) levantar(conFicha, Math.sin(Math.min(1, ms / (msEnsenar * 0.5)) * Math.PI / 2) * (ms < msEnsenar * 0.75 ? 1 : 1 - (ms - msEnsenar * 0.75) / (msEnsenar * 0.25)));
+    if (revelar != null) this.cubiletes.forEach((g) => levantar(g, 1));
+  }
+  cubileteBajo(ndc) { const k = this.elegidoBajo(ndc, this.cubiletes, 'cubilete'); return k < 0 ? -1 : this.cubiletes[k].userData.pos; }
+  marcarCubilete(slot, color) {
+    const g = this.cubiletes?.find((c) => c.userData.pos === slot); if (!g) return;
+    const m = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.04, 8, 40), luzMat(color, 3)); m.rotation.x = Math.PI / 2;
+    m.position.set(g.position.x, 1.22, g.position.z + (this.marcas?.[slot] || 0) * 0.0); this.scene.add(m);
+    this.marcas ??= {}; this.marcas[slot] = (this.marcas[slot] || 0) + 1; m.scale.setScalar(1 + (this.marcas[slot] - 1) * 0.15);
+  }
+
+  // ---------- Globo explosivo: un globo encima de cada uno ----------
+  montar_globo() {
+    this.enFila(0.5, 2.6);
+    this.globos = this.lista.map((m, i) => {
+      const x = m.raiz.position.x;
+      const g = bola(0.5, std(m.color, 0.18, 0, { transparent: true, opacity: 0.95 }));
+      g.position.set(x, 3.4, 0.5); g.scale.setScalar(0.4);
+      const cuerda = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1.2, 4), std('#ddd')); cuerda.position.set(x, 2.6, 0.5);
+      const inflador = cilindro(0.12, 0.16, 0.9, std('#2a2a30', 0.3, 0.8)); inflador.position.set(x + 0.7, 0.45, 1.1);
+      this.scene.add(g, cuerda, inflador);
+      return { g, cuerda, tam: 0.4, reventado: false };
+    });
+    this.mirar(new THREE.Vector3(0, 4.8, 11), new THREE.Vector3(0, 2.4, 0));
+  }
+  tamGlobo(i, pulsos, t) {
+    const b = this.globos?.[i]; if (!b || b.reventado) return;
+    const obj = 0.4 + pulsos * 0.05;
+    b.tam += (obj - b.tam) * 0.25;
+    const w = Math.sin(t * 9 + i) * 0.015 * pulsos * 0.1;
+    b.g.scale.set(b.tam * (1 + w), b.tam * 1.12 * (1 - w), b.tam * (1 + w));
+    b.g.position.y = 2.95 + b.tam * 0.55;
+    b.cuerda.position.y = 2.6;
+  }
+  reventarGlobo(i) {
+    const b = this.globos?.[i]; if (!b || b.reventado) return;
+    b.reventado = true; b.g.visible = false;
+    this.chispas.explosion(b.g.position, 50, 5); this.sacudir(0.25);
+  }
+
+  // ---------- Cuenta hasta 10: un marcador grande y un pulsador por jugador ----------
+  montar_cronometro() {
+    const s = this.scene;
+    this.lienzoCrono = document.createElement('canvas'); this.lienzoCrono.width = 512; this.lienzoCrono.height = 192;
+    this.texCrono = new THREE.CanvasTexture(this.lienzoCrono); this.texCrono.colorSpace = THREE.SRGBColorSpace;
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.25), new THREE.MeshBasicMaterial({ map: this.texCrono, toneMapped: false }));
+    pantalla.position.set(0, 4.3, -2.5); s.add(pantalla);
+    const marco = caja(6.3, 2.5, 0.2, std('#141216', 0.4, 0.6), 0.06); marco.position.set(0, 4.3, -2.62); s.add(marco);
+    this.enFila(1.2, 2.6);
+    this.pulsadores = this.lista.map((m) => {
+      const peana = cilindro(0.35, 0.4, 1, std('#1d1a20', 0.4, 0.5)); peana.position.set(m.raiz.position.x + 0.75, 0.5, 2.0);
+      const boton = cilindro(0.28, 0.28, 0.12, std('#5a1410', 0.3, 0, { emissive: new THREE.Color(m.color), emissiveIntensity: 0.2 })); boton.position.set(m.raiz.position.x + 0.75, 1.06, 2.0);
+      s.add(peana, boton); return boton;
+    });
+    this.pintarCrono('0.00');
+    this.mirar(new THREE.Vector3(0, 4.4, 11.5), new THREE.Vector3(0, 2.6, 0));
+  }
+  pintarCrono(texto) {
+    if (!this.lienzoCrono || this.ultCrono === texto) return;
+    this.ultCrono = texto;
+    const g = this.lienzoCrono.getContext('2d');
+    g.fillStyle = '#0a0809'; g.fillRect(0, 0, 512, 192);
+    g.font = `800 150px ${FUENTE}`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#e3a33b'; g.shadowColor = '#e3a33b'; g.shadowBlur = 24; g.fillText(texto, 256, 104); g.shadowBlur = 0;
+    this.texCrono.needsUpdate = true;
+  }
+  pulsado(i) { const b = this.pulsadores?.[i]; if (b) { b.position.y = 1.0; b.material.emissiveIntensity = 2.5; } }
+
+  // ---------- Simón dice: cuatro paneles de luz ----------
+  montar_simon() {
+    const s = this.scene;
+    this.paneles = COLORES_FICHA.map((c, k) => {
+      const g = new THREE.Group(); g.position.set((k - 1.5) * 2.1, 2.6, -1.5);
+      const marco = caja(1.9, 1.9, 0.2, std('#141216', 0.4, 0.6), 0.08); g.add(marco);
+      const luz = caja(1.6, 1.6, 0.1, std(c, 0.3, 0, { emissive: new THREE.Color(k === 3 ? '#9a8cff' : c), emissiveIntensity: 0.05 }), 0.06); luz.position.z = 0.12; g.add(luz);
+      const n = this.cartel(String(k + 1), '#f2e6d6', null); n.scale.setScalar(0.45); n.position.set(0, -1.25, 0.1); g.add(n);
+      g.traverse((o) => { o.userData.panel = k; });
+      s.add(g); return { g, luz };
+    });
+    this.enFila(1.8, 2.4);
+    this.mirar(new THREE.Vector3(0, 4, 11), new THREE.Vector3(0, 2.2, 0));
+  }
+  encenderPanel(k, f) { const p = this.paneles?.[k]; if (p) { p.luz.material.emissiveIntensity = 0.05 + f * 3; p.luz.scale.setScalar(1 + f * 0.05); } }
+  panelBajo(ndc) { return this.elegidoBajo(ndc, this.paneles?.map((p) => p.g), 'panel'); }
+
+  // ---------- Torre de fichas: cada uno su torre ----------
+  montar_torre() {
+    const s = this.scene;
+    this.torres = this.lista.map((m, i) => {
+      const x = (i - 1.5) * 3;
+      const peana = caja(1.6, 0.4, 1.2, std('#1d1a20', 0.4, 0.5), 0.05); peana.position.set(x, 0.2, -0.5); s.add(peana);
+      const base = caja(1.3, 0.22, 0.6, std('#f1e9d8', 0.35), 0.04); base.position.set(x, 0.51, -0.5); s.add(base);
+      const movil = caja(1.3, 0.22, 0.6, std('#f1e9d8', 0.35, 0, { emissive: new THREE.Color(m.color), emissiveIntensity: 0.25 }), 0.04); s.add(movil);
+      m.raiz.position.set(x, 0, 1.6); m.raiz.rotation.y = Math.PI; m.poner('mirar', 0);
+      return { x, pisos: [{ centro: 0, ancho: 1, malla: base }], movil, caidas: [], fin: false };
+    });
+    this.mirar(new THREE.Vector3(0, 5.2, 11), new THREE.Vector3(0, 1.8, 0));
+  }
+  posTorre(i, xRel) {
+    const t = this.torres?.[i]; if (!t || t.fin) { if (t) t.movil.visible = false; return; }
+    const arriba = t.pisos[t.pisos.length - 1];
+    t.movil.scale.x = arriba.ancho; t.movil.position.set(t.x + xRel * 1.3, 0.51 + t.pisos.length * 0.24 + 0.15, -0.5);
+  }
+  apilar(i, centro, ancho) {
+    const t = this.torres?.[i]; if (!t) return;
+    const m = caja(1.3, 0.22, 0.6, std('#f1e9d8', 0.35), 0.04); m.scale.x = ancho; m.position.set(t.x + centro * 1.3, 0.51 + t.pisos.length * 0.24, -0.5);
+    this.scene.add(m); t.pisos.push({ centro, ancho, malla: m });
+  }
+  caerTorre(i, x) {
+    const t = this.torres?.[i]; if (!t) return;
+    t.fin = true; t.movil.visible = false;
+    const m = caja(1.3, 0.22, 0.6, std('#f1e9d8', 0.35), 0.04); m.scale.x = t.pisos[t.pisos.length - 1].ancho;
+    m.position.set(t.x + x * 1.3, 0.51 + t.pisos.length * 0.24 + 0.15, -0.5); this.scene.add(m);
+    t.caidas.push({ m, v: new THREE.Vector3(Math.sign(x || 1) * 1.5, 1, 0), g: (Math.random() - 0.5) * 8 });
+  }
+
+  /** Lo que hay bajo el puntero de una lista de grupos marcados (userData[clave] = índice). */
+  elegidoBajo(ndc, grupos, clave) {
+    if (!grupos) return -1;
     const r = new THREE.Raycaster(); r.setFromCamera(ndc, this.cam);
-    const hit = r.intersectObjects(this.tartas.map((t) => t.g), true)[0];
-    return hit ? hit.object.userData.tarta ?? -1 : -1;
+    const hit = r.intersectObjects(grupos, true)[0];
+    return hit ? hit.object.userData[clave] ?? -1 : -1;
   }
 
   // ---------- podio del final ----------
   montarPodio(orden, puestos) {
     const s = this.scene;
-    // quita el escenario del minijuego: solo quedan los personajes
-    [...s.children].forEach((o) => { if (!o.isLight && ![...this.munecos.values()].some((m) => m.raiz === o) && o !== this.confeti.m) s.remove(o); });
-    s.background = new THREE.Color('#c8b8ff'); s.fog = new THREE.Fog('#c8b8ff', 14, 30);
-    this.suelo('#ffe9c2', 10);
-    const alturas = [1.6, 1.1, 0.7];
-    const xs = [0, -2.2, 2.2];
-    const colores = ['#ffc93c', '#dfe6f2', '#f0b07a'];
-    for (let k = 0; k < 3; k++) { const c = caja(2, alturas[k], 2, colores[k], 0.12); c.position.set(xs[k], alturas[k] / 2, 0); s.add(c); const n = this.cartel(String(k + 1), '#3b1f0e', colores[k]); n.position.set(xs[k], alturas[k] / 2, 1.02); s.add(n); }
+    const quedan = new Set([...this.munecos.values()].map((m) => m.raiz));
+    [...s.children].forEach((o) => { if (!quedan.has(o)) s.remove(o); });
+    this.plato('#e3a33b');
+    const alturas = [1.6, 1.1, 0.7], xs = [0, -2.2, 2.2];
+    const metales = [std('#c9a24a', 0.25, 0.9), std('#a8adb6', 0.25, 0.9), std('#a8693a', 0.3, 0.85)];
+    for (let k = 0; k < 3; k++) {
+      const c = caja(2, alturas[k], 2, metales[k], 0.04); c.position.set(xs[k], alturas[k] / 2, 0); s.add(c);
+      const n = this.cartel(String(k + 1), '#0b090b', null); n.position.set(xs[k], alturas[k] / 2, 1.02); s.add(n);
+    }
+    const foco = new THREE.SpotLight('#ffe2b8', 160, 14, 0.3, 0.5, 1.4); foco.position.set(0, 9, 3); foco.target.position.set(0, 1.6, 0); s.add(foco, foco.target);
     const t = this.reloj.elapsedTime;
     orden.forEach((id, i) => {
       const m = this.munecos.get(id); if (!m) return;
       const p = (puestos?.[i] ?? i + 1) - 1;
       m.cuerpo.rotation.set(0, 0, 0); m.raiz.rotation.set(0, 0, 0); m.raiz.visible = true;
-      if (p < 3) { const enPuesto = orden.slice(0, i).filter((_, k) => (puestos?.[k] ?? k + 1) - 1 === p).length; m.raiz.position.set(xs[p] + enPuesto * 0.9 - (puestos && puestos.filter((x) => x - 1 === p).length > 1 ? 0.45 : 0), alturas[p], 0); m.poner(p === 0 ? 'celebrar' : 'contento', t); }
-      else { m.raiz.position.set(4.6 + (i - 3) * 1, 0, 1.2); m.raiz.rotation.y = -0.4; m.poner('llorar', t); }
+      if (p < 3) {
+        const empatados = puestos ? puestos.filter((x) => x - 1 === p).length : 1;
+        const enPuesto = orden.slice(0, i).filter((_, k) => (puestos?.[k] ?? k + 1) - 1 === p).length;
+        m.raiz.position.set(xs[p] + enPuesto * 0.9 - (empatados > 1 ? 0.45 : 0), alturas[p], 0); m.poner(p === 0 ? 'celebrar' : 'contento', t);
+      } else { m.raiz.position.set(4.6 + (i - 3) * 1, 0, 1.2); m.raiz.rotation.y = -0.4; m.poner('llorar', t); }
     });
-    this.confeti.lanzar(new THREE.Vector3(0, 2, 0));
-    this.mirar(new THREE.Vector3(0, 3.6, 9), new THREE.Vector3(0, 1.6, 0));
+    this.chispas.brasas(new THREE.Vector3(0, 1.6, 0), 2);
+    this.mirar(new THREE.Vector3(0, 3.8, 9.5), new THREE.Vector3(0, 1.7, 0));
   }
 
-  cartel(texto, color, fondo) {
+  /** Número pintado (disco oscuro con borde dorado, o solo el texto si fondo = null). */
+  cartel(texto, color = '#f2e6d6', fondo = '#141216') {
     const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-    g.fillStyle = fondo; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#3b1f0e'; g.stroke();
-    g.fillStyle = color; g.font = '900 72px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, 64, 68);
-    return new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true }));
+    if (fondo) { g.fillStyle = fondo; g.beginPath(); g.arc(64, 64, 60, 0, Math.PI * 2); g.fill(); g.lineWidth = 5; g.strokeStyle = '#c9a24a'; g.stroke(); }
+    g.fillStyle = color; g.font = `800 ${texto.length > 2 ? 44 : 76}px ${FUENTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(texto, 64, 70);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+    return new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true }));
   }
 
   /** Posición en pantalla (0..1) de la cabeza de un jugador, para poner su nombre encima. */
@@ -351,10 +550,10 @@ export class Escenario {
     const dt = Math.min(this.reloj.getDelta(), 0.05), t = this.reloj.elapsedTime;
     this.alTic?.(t, dt);
     for (const m of this.munecos.values()) m.update(t);
-    this.confeti.update(dt, t);
+    this.chispas?.update(dt);
+    for (const tr of this.torres || []) for (const c of tr.caidas) { c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.z += c.g * dt; if (c.m.position.y < 0.12) { c.m.position.y = 0.12; c.v.set(0, 0, 0); c.g = 0; } }
     if (this.camBase) {
-      // la cámara respira un poco (y tiembla con las explosiones)
-      this.cam.position.copy(this.camBase.pos).add(new THREE.Vector3(Math.sin(t * 0.3) * 0.25, Math.sin(t * 0.4) * 0.1, 0));
+      this.cam.position.copy(this.camBase.pos).add(new THREE.Vector3(Math.sin(t * 0.25) * 0.3, Math.sin(t * 0.35) * 0.08, 0));
       if (this.temblor > 0) { this.temblor -= dt; this.cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.temblor, (Math.random() - 0.5) * this.temblor, 0)); }
       this.cam.lookAt(this.camBase.obj);
     }

@@ -13,7 +13,7 @@
   <link rel="icon" href="img/icono.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="estilo.css">
 </head>
 <body>
@@ -40,11 +40,12 @@
       <p class="entradilla">Un Rummikub de verdad, en 3D y con amigos. Pero aquí puedes esconder fichas en la manga, espiar al de al lado, acusar al tramposo y, al final de cada ronda, jugar un minijuego en 3D para quitarte fichas. Todo vale mientras no te pillen.</p>
       <div class="botones">
         <a class="b b-coral" href="#empezar">Cómo jugar en clase</a>
-        <a class="b b-claro" href="https://github.com/campayoo/RummiKaos/releases/latest">Descargar la v1.1.0</a>
+        <a class="b b-claro" href="https://github.com/campayoo/RummiKaos/releases/latest">Descargar la v1.2.0</a>
       </div>
       <ul class="datos">
         <li><b>4</b> jugadores por mesa</li>
         <li><b>12</b> personajes</li>
+        <li><b>12</b> minijuegos</li>
         <li><b>45 s</b> por turno</li>
         <li><b>0</b> trampas de verdad posibles</li>
       </ul>
@@ -121,24 +122,25 @@ npm start</code></pre>
 
     <h3 class="sub-titulo">Las trampas</h3>
     <div class="trampas">
-      <article class="tarjeta t-morado"><span class="emoji" aria-hidden="true">🤫</span><h4>Esconder en la manga</h4><p>Guarda hasta 2 fichas. Quien te esté mirando justo en ese momento puede verlo. Si ganas con algo en la manga, te caen 3 fichas de castigo.</p></article>
-      <article class="tarjeta t-coral"><span class="emoji" aria-hidden="true">👉</span><h4>Acusar</h4><p>Una vez por turno. Si el acusado tenía fichas escondidas, las devuelve y roba 2. Si era inocente, robas tú 2.</p></article>
-      <article class="tarjeta t-turquesa"><span class="emoji" aria-hidden="true">👀</span><h4>Espiar</h4><p>Te inclinas y ves 2 fichas del vecino. Pero todos ven a tu personaje inclinarse, y te pueden pillar.</p></article>
-      <article class="tarjeta t-amarillo"><span class="emoji" aria-hidden="true">🧠</span><h4>Las miradas</h4><p>La cabeza de tu personaje sigue a tu cámara en directo. Los demás saben a quién miras.</p></article>
+      <article class="tarjeta t-morado"><h4>Esconder en la manga</h4><p>Guarda hasta 2 fichas. El contador público las sigue contando, así que no se nota. Quien te esté mirando justo en ese momento puede verlo.</p></article>
+      <article class="tarjeta t-coral"><h4>Acusar</h4><p>Una vez por turno. Si el acusado tenía fichas escondidas, las devuelve y roba 2. Si era inocente, robas tú 2.</p></article>
+      <article class="tarjeta t-turquesa"><h4>Espiar</h4><p>Te inclinas y ves 2 fichas del vecino. Pero todos ven a tu personaje inclinarse, y te pueden pillar.</p></article>
+      <article class="tarjeta t-coral"><h4>Última palabra</h4><p>Quien vacía el atril no gana al momento: los demás tienen 8 segundos para acusarle. Si tenía fichas en la manga y le pillan, sigue la partida; si nadie le pilla, gana igual.</p></article>
+      <article class="tarjeta t-amarillo"><h4>Las miradas</h4><p>La cabeza de tu personaje sigue a tu cámara en directo. Los demás saben a quién miras.</p></article>
     </div>
 
     <h3 class="sub-titulo">Rondas, minijuegos y eventos sorpresa</h3>
     <div class="dos">
       <article class="tarjeta">
-        <h4>🎉 Un minijuego cada ronda</h4>
+        <h4>Un minijuego cada ronda</h4>
         <p>Cuando los 4 habéis jugado vuestro turno se acaba la ronda. Se barajan las cartas, sale un minijuego con sus reglas, cuenta atrás… y jugáis los 4 a la vez, en 3D y con vuestros personajes. Mientras dura, el reloj del turno está parado.</p>
         <ul>
           <li><b>Premios</b>: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los ganadores devuelven 1 y los perdedores roban 1. Un minijuego nunca te deja sin fichas.</li>
-          <li><b>Minijuegos</b>: Carrera de mantequilla, Ojo al huevo, ¡Que salte la tostada!, Croqueta caliente, Cuenta patos, Tira y afloja y La tarta sorpresa. No se repite ninguno hasta que salen todos.</li>
+          <li><b>Minijuegos</b> (12): Carrera de mantequilla, Ojo al huevo, Punto de tostado, Croqueta caliente, Cuenta patos, Tira y afloja, La tarta sorpresa, Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice y Torre de fichas. No se repite ninguno hasta que salen todos.</li>
         </ul>
       </article>
       <article class="tarjeta">
-        <h4>⚡ Eventos sorpresa</h4>
+        <h4>Eventos sorpresa</h4>
         <p>De vez en cuando pasa algo en la taberna:</p>
         <ul class="eventos">
           <li><b>Terremoto</b>: todos pasan una ficha a la izquierda.</li>
@@ -152,8 +154,8 @@ npm start</code></pre>
 
     <h3 class="sub-titulo">La mesa</h3>
     <div class="dos">
-      <article class="tarjeta"><h4>🧩 Grupos en el atril</h4><p>Ordena tu atril por número o por color: los tríos y escaleras que tengas se juntan con un borde turquesa. Mantén pulsada una de sus fichas y arrastrarás el grupo entero a la mesa.</p></article>
-      <article class="tarjeta"><h4>✂️ Escaleras que se parten</h4><p>Si hay una escalera 1-2-3-4-5-6-7-8 y sueltas tu otro 5 al lado de su 5, la escalera se parte en dos: 1-2-3-4-5 y 5-6-7-8. Sacar una ficha del medio también la parte.</p></article>
+      <article class="tarjeta"><h4>Grupos en el atril</h4><p>Ordena tu atril por número o por color: los tríos y escaleras que tengas se juntan con un borde turquesa. Mantén pulsada una de sus fichas y arrastrarás el grupo entero a la mesa.</p></article>
+      <article class="tarjeta"><h4>Escaleras que se parten</h4><p>Si hay una escalera 1-2-3-4-5-6-7-8 y sueltas tu otro 5 al lado de su 5, la escalera se parte en dos: 1-2-3-4-5 y 5-6-7-8. Sacar una ficha del medio también la parte.</p></article>
     </div>
 
     <h3 class="sub-titulo">Controles</h3>
@@ -167,9 +169,11 @@ npm start</code></pre>
           <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Esconder</td></tr>
           <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Acusar</td></tr>
           <tr><td>Espiar a la izquierda o a la derecha</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← y →</td></tr>
-          <tr><td>Pulsar en el minijuego</td><td><kbd>Espacio</kbd></td><td>El botón gigante</td></tr>
-          <tr><td>Elegir tarta</td><td><kbd>1</kbd> a <kbd>5</kbd></td><td>Tocar la tarta</td></tr>
-          <tr><td>Emotes</td><td><kbd>1</kbd> a <kbd>8</kbd></td><td>😄</td></tr>
+          <tr><td>Pulsar en el minijuego</td><td><kbd>Espacio</kbd></td><td>El botón grande</td></tr>
+          <tr><td>Elegir tarta, cubilete o panel</td><td><kbd>1</kbd> a <kbd>5</kbd></td><td>Tocarlo</td></tr>
+          <tr><td>Gestos</td><td><kbd>1</kbd> a <kbd>8</kbd></td><td>Gestos</td></tr>
+          <tr><td>Coger y lanzar un objeto de la taberna</td><td>Mantener pulsado y soltar</td><td>Mantener y soltar</td></tr>
+          <tr><td>Puñetazo</td><td><kbd>F</kbd> o clic derecho</td><td>—</td></tr>
           <tr><td>Pausa, guía y ajustes</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
           <tr><td>Tocar cosas de la taberna (pelota, gato, gramola…)</td><td>Clic</td><td>Toque</td></tr>
         </tbody>
@@ -181,6 +185,8 @@ npm start</code></pre>
       <figure><img src="img/menu.jpg" alt="Menú principal con el selector de personaje" loading="lazy" width="1440" height="900"><figcaption>Menú: elige personaje y crea una sala.</figcaption></figure>
       <figure><img src="img/sala.jpg" alt="Sala de espera con el código de 4 letras y los sitios libres" loading="lazy" width="1440" height="900"><figcaption>Sala: comparte el código o el enlace.</figcaption></figure>
       <figure><img src="img/mesa.jpg" alt="La mesa vista desde arriba con las fichas tumbadas para arrastrarlas" loading="lazy" width="1440" height="900"><figcaption>La mesa desde arriba: arrastra tus fichas.</figcaption></figure>
+      <figure><img src="img/reglas.jpg" alt="Presentación de un minijuego con sus reglas encima del plató" loading="lazy" width="1440" height="900"><figcaption>Fin de ronda: sale un minijuego con sus reglas.</figcaption></figure>
+      <figure><img src="img/minijuego2.jpg" alt="Globo explosivo: cuatro personajes hinchando globos en un plató oscuro" loading="lazy" width="1440" height="900"><figcaption>Globo explosivo: ¿una más?</figcaption></figure>
       <figure><img src="img/guia.jpg" alt="La guía del juego abierta dentro de la partida" loading="lazy" width="1440" height="900"><figcaption>La guía, siempre a mano en la pausa.</figcaption></figure>
     </div>
   </section>
@@ -274,7 +280,8 @@ npm start</code></pre>
             <tr><td><code>robar</code></td><td>Robar una ficha y pasar</td></tr>
             <tr><td><code>esconder</code> / <code>sacar</code></td><td>Meter o sacar una ficha de la manga</td></tr>
             <tr><td><code>acusar</code> / <code>espiar</code></td><td>Las trampas</td></tr>
-            <tr><td><code>fiesta</code></td><td>Jugar el minijuego: <code>pulsar</code> o <code>elegir</code> (tarta 0-4)</td></tr>
+            <tr><td><code>fiesta</code></td><td>Jugar el minijuego: <code>pulsar</code> (con los ms en la torre) o <code>elegir</code> (tarta, cubilete o panel)</td></tr>
+            <tr><td><code>lanzar</code> / <code>golpe</code></td><td>Tirar un objeto de la taberna y avisar de a quién le ha dado, o dar un puñetazo</td></tr>
             <tr><td><code>emote</code> / <code>mirar</code></td><td>Gestos y hacia dónde miras (10 veces por segundo)</td></tr>
           </tbody>
         </table>
@@ -330,7 +337,7 @@ npm run personajes -- rosco guindilla   # solo esos dos</code></pre>
 </main>
 
 <footer class="pie">
-  <p><b>RummiKaos</b> · v1.1.0 · Hecho por <a href="https://github.com/campayoo">Pablo Campayo Viñes</a>, 2º de DAM en el IES Abastos.</p>
+  <p><b>RummiKaos</b> · v1.2.0 · Hecho por <a href="https://github.com/campayoo">Pablo Campayo Viñes</a>, 2º de DAM en el IES Abastos.</p>
   <p>Código con licencia <a href="https://github.com/campayoo/RummiKaos/blob/main/LICENSE">MIT</a>. Rummikub es una marca de Kodkod; este es un proyecto de clase sin relación con ella.</p>
 </footer>
 

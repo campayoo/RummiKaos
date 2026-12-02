@@ -95,10 +95,10 @@ export class Salas {
 
   programarBot(sala) {
     const p = sala.partida;
-    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.fiesta) return;
+    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.parado) return;
     sala.botTimer = setTimeout(() => {
       sala.botTimer = null;
-      if (p.fiesta) return; // al acabar el minijuego, cambio() vuelve a programarlo
+      if (p.parado) return; // al acabar el minijuego, cambio() vuelve a programarlo
       try { turnoBot(p, p.actual); } catch (e) { console.error('Error en bot:', e); p.robarOPasar(p.actual.id); }
     }, 2500 + randomInt(3000));
   }
@@ -107,9 +107,9 @@ export class Salas {
   ticRapido() {
     for (const sala of this.salas.values()) {
       const p = sala.partida;
-      if (!p || !p.fiesta) continue;
+      if (!p || (!p.fiesta && !p.ultima)) continue;
       try {
-        for (const j of p.jugadores) if (j.bot) botFiesta(p, j);
+        if (p.fiesta) for (const j of p.jugadores) if (j.bot) botFiesta(p, j);
         p.ticRapido();
       } catch (e) { console.error('Error en el minijuego:', e); p.acabarFiesta(); }
     }

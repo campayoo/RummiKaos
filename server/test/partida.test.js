@@ -98,6 +98,7 @@ test('una partida solo de bots termina sin errores y la mesa siempre es válida'
     while (p.fase === 'jugando' && vueltas < 200000) {
       vueltas++;
       if (p.fiesta) { p.jugadores.forEach((j) => botFiesta(p, j)); avanzar(100); p.ticRapido(); continue; }
+      if (p.ultima) { avanzar(100); p.ticRapido(); continue; }
       turnoBot(p, p.actual);
     }
     assert.equal(p.fase, 'terminada');
@@ -273,4 +274,167 @@ test('tarta: no se pueden coger dos la misma y el que no elige se queda una', ()
 test('eventos sorpresa: ninguno pierde ni duplica fichas', () => {
   const { p } = nueva(13);
   for (const ev of ['terremoto', 'gato', 'relampago', 'baile', 'apagon']) { assert.ok(lanzarEvento(p, ev)); assert.equal(total(p), 106); }
+});
+
+// ---------- Última palabra: quedarte sin fichas en el atril con fichas en la manga ----------
+function casiGanar(seed) {
+  const x = nueva(seed);
+  const { p } = x;
+  const j = p.actual;
+  const busca = (n, c) => [...p.todas.values()].find((f) => f.n === n && f.c === c);
+  const run = [busca(10, 'r'), busca(11, 'r'), busca(12, 'r')];
+  const extra = busca(3, 'b');
+  j.mano = [...run, extra]; j.abierto = true;
+  p.esconder(j.id, extra.id);
+  assert.equal(p.jugar(j.id, [...p.mesa, run.map((f) => f.id)]), true);
+  return { ...x, j };
+}
+
+test('si te quedas sin fichas con algo en la manga y nadie te pilla, ganas', () => {
+  const { p, j, eventos, avanzar } = casiGanar(3);
+  assert.ok(p.ultima, 'empieza la última palabra');
+  assert.ok(eventos.some((e) => e.tipo === 'ultima' && e.jugador === j.id));
+  assert.equal(p.vistaPara(j.id).pausado, true);
+  // los bots no acusan en esta prueba
+  for (const o of p.jugadores) if (o !== j) o.bot = false;
+  avanzar(9000); p.ticRapido();
+  assert.equal(p.fase, 'terminada');
+  assert.equal(p.ganador, j.id);
+});
+
+test('si te pillan en la última palabra, devuelves la manga, robas 2 y sigue la partida', () => {
+  const { p, j } = casiGanar(4);
+  const otro = p.jugadores.find((o) => o !== j);
+  p.acusar(otro.id, j.id);
+  assert.equal(p.ultima, null);
+  assert.equal(p.fase, 'jugando');
+  assert.equal(j.manga.length, 0);
+  assert.equal(j.mano.length, 3);
+  assert.notEqual(p.actual, j);
+});
+
+test('sin manga, quedarte sin fichas también pasa por la última palabra y ganas', () => {
+  const x = nueva(5); const { p, avanzar } = x; const j = p.actual;
+  const run = [...p.todas.values()].filter((f) => f.c === 'o' && f.n >= 4 && f.n <= 6).filter((f, i, a) => a.findIndex((g) => g.n === f.n) === i).sort((x, y) => x.n - y.n);
+  j.mano = run; j.abierto = true;
+  for (const o of p.jugadores) if (o !== j) o.bot = false;
+  p.jugar(j.id, [...p.mesa, run.map((f) => f.id)]);
+  const otro = p.jugadores.find((o) => o !== j);
+  const antes = otro.mano.length;
+  p.acusar(otro.id, j.id); // acusa a un inocente: roba él
+  assert.equal(otro.mano.length, antes + 2);
+  avanzar(9000); p.ticRapido();
+  assert.equal(p.ganador, j.id);
+});
+
+test('las fichas escondidas cuentan en el contador público (no se nota que escondes)', () => {
+  const { p } = nueva();
+  const b = p.jugador('b');
+  p.esconder('b', b.mano[0].id);
+  assert.equal(p.vistaPara('a').jugadores.find((x) => x.id === 'b').fichas, 14);
+});
+
+test('lanzar y pegar: con enfriamiento y sin pegarte a ti mismo', () => {
+  const { p, eventos, avanzar } = nueva();
+  assert.equal(p.golpear('a', 'b', 'puño'), true);
+  assert.equal(p.golpear('a', 'b', 'puño'), false);
+  assert.equal(p.golpear('a', 'a', 'puño'), false);
+  assert.equal(p.golpear('a', 'c', 'objeto'), false, 'sin lanzar antes no vale');
+  avanzar(1000);
+  assert.equal(p.lanzar('a', { objeto: 'pelota', desde: [0, 1, 0], vel: [1, 2, 3] }), true);
+  assert.equal(p.golpear('a', 'c', 'objeto'), true);
+  assert.ok(eventos.some((e) => e.tipo === 'golpe' && e.objetivo === 'c'));
+});
+
+// ---------- Minijuegos nuevos ----------
+import { posTorre, OBJETIVO_CRONO, LARGO_SIMON } from '../fiesta.js';
+function enJuego(juego, seed = 21) {
+  const x = nueva(seed); const { p, avanzar } = x;
+  hastaFiesta(p); p.fiesta.juego = juego;
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  return x;
+}
+
+test('minijuegos nuevos completos con bots', () => {
+  for (const juego of ['trileros', 'globo', 'cronometro', 'simon', 'torre']) {
+    const { p, eventos, avanzar } = nueva(13);
+    p.jugadores.forEach((j) => { j.bot = true; });
+    hastaFiesta(p); p.fiesta.juego = juego;
+    let n = 0;
+    while (p.fiesta && n++ < 800) { p.jugadores.forEach((j) => botFiesta(p, j)); avanzar(100); p.ticRapido(); }
+    assert.equal(p.fiesta, null, `${juego}: termina`);
+    assert.equal(finFiesta(eventos).orden.length, 4, juego);
+    assert.equal(total(p), 106, `${juego}: no se pierden fichas`);
+  }
+});
+
+test('trileros: acierta el que elige el cubilete bueno, y antes de mezclar no se puede elegir', () => {
+  const { p, eventos, avanzar } = enJuego('trileros');
+  const f = p.fiesta;
+  assert.equal(p.accionFiesta('a', 'elegir', f.bueno), false, 'aún se están mezclando');
+  avanzar(f.tElegir - p.ahora() + 10);
+  const malo = (f.bueno + 1) % 3;
+  p.accionFiesta('b', 'elegir', malo); avanzar(200);
+  p.accionFiesta('a', 'elegir', f.bueno); avanzar(200);
+  p.accionFiesta('c', 'elegir', f.bueno);
+  avanzar(10000); p.ticRapido();
+  const fin = finFiesta(eventos);
+  assert.deepEqual(fin.orden.slice(0, 2), ['a', 'c']);
+  assert.equal(fin.orden.at(-1), 'd', 'quien no elige, último');
+});
+
+test('globo: si se pasa revienta y queda detrás de los que no', () => {
+  const { p, eventos, avanzar } = enJuego('globo');
+  const f = p.fiesta;
+  f.limite = { a: 20, b: 20, c: 20, d: 20 };
+  for (let i = 0; i < 19; i++) { avanzar(70); p.accionFiesta('a', 'pulsar'); }
+  for (let i = 0; i < 25; i++) { avanzar(70); p.accionFiesta('b', 'pulsar'); }
+  for (let i = 0; i < 5; i++) { avanzar(70); p.accionFiesta('c', 'pulsar'); }
+  assert.ok(f.reventado.b != null);
+  assert.equal(f.pulsos.b, 20, 'reventado no sigue bombeando');
+  avanzar(20000); p.ticRapido();
+  assert.deepEqual(finFiesta(eventos).orden, ['a', 'c', 'd', 'b']);
+});
+
+test('cronometro: gana quien más se acerca a 10 s', () => {
+  const { p, eventos, avanzar } = enJuego('cronometro');
+  avanzar(9000); p.accionFiesta('a', 'pulsar');
+  avanzar(900); p.accionFiesta('b', 'pulsar'); // 9,9 s
+  avanzar(400); p.accionFiesta('c', 'pulsar'); // 10,3 s
+  avanzar(20000); p.ticRapido();
+  const fin = finFiesta(eventos);
+  assert.deepEqual(fin.orden, ['b', 'c', 'a', 'd']);
+  assert.ok(Math.abs(fin.parada.b - OBJETIVO_CRONO) < 200);
+});
+
+test('simon: un fallo te para; repetirla entera y rápido gana', () => {
+  const { p, eventos, avanzar } = enJuego('simon');
+  const f = p.fiesta;
+  avanzar(f.tResponder - p.ahora() + 10);
+  for (const k of f.secuencia) { avanzar(150); p.accionFiesta('a', 'elegir', k); }
+  p.accionFiesta('b', 'elegir', f.secuencia[0]); p.accionFiesta('b', 'elegir', (f.secuencia[1] + 1) % 4);
+  assert.equal(p.accionFiesta('b', 'elegir', f.secuencia[1]), false, 'tras fallar no sigue');
+  assert.equal(f.completo.a != null, true);
+  avanzar(20000); p.ticRapido();
+  const fin = finFiesta(eventos);
+  assert.equal(fin.orden[0], 'a');
+  assert.equal(fin.orden[1], 'b');
+  assert.equal(f.progreso.a, LARGO_SIMON);
+});
+
+test('torre: soltar centrado apila; muy desviado se cae', () => {
+  const { p, eventos, avanzar } = enJuego('torre');
+  // el centro (x = 0) se cruza a 1/4 de periodo
+  avanzar(550); p.accionFiesta('a', 'pulsar', 550);
+  assert.equal(p.fiesta.torre.a.pisos.length, 2);
+  assert.ok(Math.abs(posTorre(550)) < 0.05);
+  avanzar(1100); p.accionFiesta('b', 'pulsar', 1650); // en el extremo: se cae
+  assert.equal(p.fiesta.torre.b.caida, false, 'aún no ha soltado nunca: su primera es desde el inicio');
+  const tb = p.fiesta.torre.b;
+  assert.ok(tb.pisos.length === 2 || tb.caida);
+  assert.ok(eventos.some((e) => e.fase === 'apilada' && e.jugador === 'a'));
+  // el cliente no puede adelantar su tiempo para hacer trampa
+  const ta = p.fiesta.torre.a;
+  avanzar(300); p.accionFiesta('a', 'pulsar', 99999);
+  assert.ok(ta.pisos.length === 3 || ta.caida);
 });

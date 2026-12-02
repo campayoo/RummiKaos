@@ -8,7 +8,7 @@
   <meta name="author" content="Pablo Campayo Viñes">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect x=%2210%22 y=%224%22 width=%2244%22 height=%2256%22 rx=%228%22 fill=%22%23fff7e6%22 stroke=%22%233b1f0e%22 stroke-width=%225%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-size=%2230%22 font-family=%22Arial%22 font-weight=%22bold%22 text-anchor=%22middle%22 fill=%22%23ff5a5f%22%3E13%3C/text%3E%3C/svg%3E">
   <title>RummiKaos</title>
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link href="/src/estilo.css" rel="stylesheet">
 </head>
 <body>
@@ -25,11 +25,11 @@
   <section id="p-menu" class="pantalla activa">
     <div class="menu-izq">
       <h1 class="logo"><span class="c-coral">RUMMI</span><span class="c-amarillo">KAOS</span></h1>
-      <p class="lema">Rummikub · Trampas · Caos</p>
+      <p class="lema">Rummikub con trampas. Gana el que no se deja pillar.</p>
       <ul class="menu-claves">
-        <li>🎲 Rummikub de verdad, con sus reglas</li>
-        <li>🤫 Esconde fichas en la manga y espía al de al lado</li>
-        <li>🎉 Minijuego en 3D al final de cada ronda (¡y eventos sorpresa!)</li>
+        <li>Rummikub de verdad: 106 fichas, grupos, escaleras y comodines</li>
+        <li>Esconde fichas en la manga, espía al de al lado y acusa</li>
+        <li>Cada ronda, un minijuego en 3D que te quita o te mete fichas</li>
       </ul>
     </div>
     <div class="menu-der panel">
@@ -45,8 +45,8 @@
         <button id="btn-unirse" class="b b-amarillo">UNIRSE</button>
       </div>
       <div class="fila menu-extra">
-        <button id="btn-guia" class="b b-turquesa">❓ Cómo se juega</button>
-        <button id="btn-ajustes" class="b b-claro" aria-label="Ajustes">⚙️ Ajustes</button>
+        <button id="btn-guia" class="b b-turquesa">Cómo se juega</button>
+        <button id="btn-ajustes" class="b b-claro" aria-label="Ajustes">Ajustes</button>
       </div>
       <p id="msg-menu" class="msg" role="alert"></p>
     </div>
@@ -61,7 +61,7 @@
       <div class="ficha-pj">
         <h3 id="pj-nombre"></h3>
         <p id="pj-bio"></p>
-        <div class="fila"><button id="btn-saludar" class="b b-claro">👋 Saluda</button><button id="btn-elegir-pj" class="b b-coral">¡ME LO QUEDO!</button></div>
+        <div class="fila"><button id="btn-saludar" class="b b-claro">Saludar</button><button id="btn-elegir-pj" class="b b-coral">ELEGIR</button></div>
       </div>
     </div>
     <div class="estanteria" id="rejilla-personajes"></div>
@@ -71,7 +71,7 @@
   <section id="p-sala" class="pantalla">
     <div class="panel sala">
       <span class="etiqueta">CÓDIGO DE LA SALA</span>
-      <div class="codigo-fila"><div id="codigo-sala" class="codigo-grande"></div><button id="btn-copiar-codigo" class="b b-claro">📋 Copiar enlace</button></div>
+      <div class="codigo-fila"><div id="codigo-sala" class="codigo-grande"></div><button id="btn-copiar-codigo" class="b b-claro">Copiar enlace</button></div>
       <p class="sub">Tus amigos abren <b id="dir-red"></b> (en el mismo wifi) y entran con este código, o con el enlace que copia el botón.</p>
       <ul id="lista-sala" class="lista-sala"></ul>
       <div class="fila">
@@ -103,7 +103,7 @@
       <div class="fila">
         <button id="btn-espiar-i" class="b b-morado" aria-label="Espiar a la izquierda">← Q</button>
         <button id="btn-espiar-d" class="b b-morado" aria-label="Espiar a la derecha">E →</button>
-        <button id="btn-emotes" class="b b-claro" aria-label="Emotes">😄</button>
+        <button id="btn-emotes" class="b b-claro" aria-label="Gestos">Gestos</button>
       </div>
     </div>
 
@@ -112,6 +112,17 @@
 
     <div id="emotes" class="emotes" hidden></div>
     <div id="elegir-acusado" class="panel flotante" hidden><span id="titulo-elegir" class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar" class="lista-elegir"></div><button class="b b-claro cerrar">Cancelar</button></div>
+
+    <!-- Última palabra: alguien se ha quedado sin fichas en el atril y los demás pueden acusarle -->
+    <div id="ultima" class="ultima" hidden role="alertdialog" aria-labelledby="ultima-titulo">
+      <img id="ultima-retrato" alt="">
+      <div>
+        <p id="ultima-titulo" class="ultima-titulo">¡SE HA QUEDADO SIN FICHAS!</p>
+        <p id="ultima-texto" class="ultima-texto">¿Tendrá algo escondido en la manga?</p>
+        <div class="ultima-barra"><span id="ultima-tiempo"></span></div>
+      </div>
+      <button id="btn-acusar-ultima" class="b b-coral b-grande">ACUSAR</button>
+    </div>
 
     <!-- Minijuego de fin de ronda: escenario 3D + rótulos encima (ver src/fiesta/) -->
     <div id="fiesta" class="fiesta-capa" hidden>
@@ -156,9 +167,9 @@
       <h2>PAUSA</h2>
       <p class="sub">La partida sigue: el reloj no se para mientras miras esto.</p>
       <button id="btn-seguir" class="b b-coral b-grande">SEGUIR JUGANDO</button>
-      <button id="btn-guia-pausa" class="b b-turquesa">❓ Cómo se juega</button>
-      <button id="btn-ajustes-pausa" class="b b-claro">⚙️ Ajustes</button>
-      <button id="btn-abandonar" class="b b-claro">🚪 Salir de la partida</button>
+      <button id="btn-guia-pausa" class="b b-turquesa">Cómo se juega</button>
+      <button id="btn-ajustes-pausa" class="b b-claro">Ajustes</button>
+      <button id="btn-abandonar" class="b b-claro">Salir de la partida</button>
     </div>
   </section>
 
@@ -185,22 +196,29 @@
         <p>La <b>primera bajada</b> tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa, siempre que al final todas las jugadas sean válidas. El ☺ es un comodín: vale por cualquier ficha.</p>
       </div>
       <div class="pest" id="pest-trampas" hidden>
-        <p>🤫 <b>Manga</b>: esconde hasta 2 fichas. Si te pillan, las devuelves y robas 2.</p>
-        <p>👉 <b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
-        <p>👀 <b>Espiar</b>: te inclinas y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
-        <p>🎉 <b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago… pasan cuando menos te lo esperas.</p>
+        <p><b>Manga</b>: esconde hasta 2 fichas. Nadie ve cuántas tienes escondidas: el contador de fichas las incluye. Si te pillan, las devuelves y robas 2.</p>
+        <p><b>Última palabra</b>: cuando alguien vacía el atril, los demás tienen 8 segundos para acusarle. Si tenía fichas en la manga y le pillan, sigue la partida. Si nadie le pilla, gana aunque tuviera fichas escondidas.</p>
+        <p><b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
+        <p><b>Espiar</b>: te inclinas un momento y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
+        <p><b>Pelea</b>: mantén pulsado un objeto de la taberna para cogerlo y suéltalo para tirarlo. Clic derecho (o <kbd>F</kbd> mirando a alguien) para darle un puñetazo. No cambia la partida; es para picarse.</p>
+        <p><b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago y baile. Pasan cuando menos te lo esperas.</p>
       </div>
       <div class="pest" id="pest-minijuegos" hidden>
         <p>Al final de cada ronda se baraja un minijuego en 3D y jugáis los 4 a la vez. <b>1º</b> devuelve 2 fichas al pozo, <b>2º</b> devuelve 1, <b>3º</b> se queda igual y <b>4º</b> roba 1 (nunca te quedas sin fichas por un minijuego).</p>
-        <ul class="lista-minijuegos">
-          <li>🧈 <b>Carrera de mantequilla</b>: machaca para patinar hasta la meta.</li>
-          <li>🥚 <b>Ojo al huevo</b>: pulsa cuando se casque. Si te adelantas, último.</li>
-          <li>🍞 <b>¡Que salte la tostada!</b>: párala en la franja dorada.</li>
-          <li>🔥 <b>Croqueta caliente</b>: pásala antes de que te explote.</li>
-          <li>🦆 <b>Cuenta patos</b>: cuenta solo los patos (no los calcetines).</li>
-          <li>🍝 <b>Tira y afloja</b>: 2 contra 2 sobre una piscina de tomate.</li>
-          <li>🎂 <b>La tarta sorpresa</b>: fresas… o nata en la cara.</li>
-        </ul>
+        <ol class="lista-minijuegos">
+          <li><b>Carrera de mantequilla</b>: pulsa sin parar para llegar a la meta.</li>
+          <li><b>Ojo al huevo</b>: pulsa cuando se raje. Si te adelantas, último.</li>
+          <li><b>Punto de tostado</b>: para la tostada en la franja dorada.</li>
+          <li><b>Croqueta caliente</b>: pásala antes de que te explote.</li>
+          <li><b>Cuenta patos</b>: cuenta solo los patos que cruzan el estanque.</li>
+          <li><b>Tira y afloja</b>: 2 contra 2 sobre una piscina de tomate.</li>
+          <li><b>La tarta sorpresa</b>: fresas… o nata a la cara.</li>
+          <li><b>Los trileros</b>: sigue la ficha bajo los cubiletes.</li>
+          <li><b>Globo explosivo</b>: hínchalo todo lo que te atrevas sin que reviente.</li>
+          <li><b>Cuenta hasta diez</b>: para el reloj a ciegas en los 10 segundos.</li>
+          <li><b>Simón dice</b>: repite la secuencia de colores sin fallar.</li>
+          <li><b>Torre de fichas</b>: apila la ficha que va y viene; lo que sobresale se cae.</li>
+        </ol>
       </div>
       <div class="pest" id="pest-controles" hidden>
         <table class="tabla-controles">
@@ -211,8 +229,10 @@
           <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Botón</td></tr>
           <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Botón</td></tr>
           <tr><td>Espiar</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← →</td></tr>
-          <tr><td>Minijuego</td><td><kbd>Espacio</kbd> / <kbd>1</kbd>-<kbd>5</kbd></td><td>Botón ¡PULSA! / tocar</td></tr>
-          <tr><td>Emotes</td><td><kbd>1</kbd>–<kbd>8</kbd></td><td>😄</td></tr>
+          <tr><td>Coger y lanzar un objeto</td><td>Mantener pulsado y soltar</td><td>Mantener y soltar</td></tr>
+          <tr><td>Puñetazo</td><td><kbd>F</kbd> / clic derecho</td><td>—</td></tr>
+          <tr><td>Minijuego</td><td><kbd>Espacio</kbd> / <kbd>1</kbd>–<kbd>5</kbd></td><td>Botón / tocar</td></tr>
+          <tr><td>Gestos</td><td><kbd>1</kbd>–<kbd>8</kbd></td><td>Gestos</td></tr>
           <tr><td>Pausa</td><td><kbd>Esc</kbd></td><td>☰</td></tr>
         </table>
       </div>

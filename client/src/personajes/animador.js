@@ -42,6 +42,15 @@ const ESTADOS = {
   roba: (p, t) => { p.hd = [-1.6 + Math.sin(t * 4) * 0.2, 0, -0.3]; p.cd = [-0.3, 0, 0]; p.pecho = [0.2, -0.2, 0]; },
   gana: (p, t) => { p.hi = [-2.9, 0, 0.4]; p.hd = [-2.9, 0, -0.4]; p.ci = [-0.3, 0, 0]; p.cd = [-0.3, 0, 0]; p.salto = Math.abs(Math.sin(t * 9)) * 0.06; p.ojos = 0.35; p.boca = 'abierta'; p.cab = [-0.25, 0, Math.sin(t * 6) * 0.15]; },
   pillado: (p, t) => { p.hi = [-2.4, 0, 0.6]; p.hd = [-2.4, 0, -0.6]; p.ci = [-0.6, 0, 0]; p.cd = [-0.6, 0, 0]; p.ojos = 1.6; p.boca = 'abierta'; p.cejas = 1; p.pecho = [-0.15 + Math.sin(t * 40) * 0.03, 0, 0]; p.sudor = true; },
+  // puñetazo: se echa hacia delante con el brazo derecho estirado
+  pegar: (p, t) => { const k = Math.sin(Math.min(1, t / 0.35) * Math.PI); p.hd = [-1.55 - k * 0.1, 0, -0.1]; p.cd = [-0.1 * (1 - k), 0, 0]; p.pecho = [0.35 * k, -0.35 * k, 0]; p.cejas = -0.8; p.boca = 'abierta'; },
+  // ¡le han dado! cabeza hacia atrás, brazos al aire, ojos como platos y tembleque
+  golpeado: (p, t) => {
+    const k = Math.exp(-t * 3.5), w = Math.sin(t * 22) * k;
+    p.cab = [-0.7 * k + w * 0.15, w * 0.3, w * 0.25]; p.pecho = [-0.35 * k, 0, w * 0.15];
+    p.hi = [-2.2 + w * 0.5, 0, 0.9]; p.hd = [-2.2 - w * 0.5, 0, -0.9]; p.ci = [-0.4, 0, 0]; p.cd = [-0.4, 0, 0];
+    p.ojos = t < 0.9 ? 1.7 : 0.4; p.boca = 'abierta'; p.cejas = 1; p.salto = Math.max(0, Math.sin(Math.min(1, t * 5) * Math.PI)) * 0.05;
+  },
   llora: (p, t) => { p.hi = [-2.0, 0, 0.9]; p.hd = [-2.0, 0, -0.9]; p.ci = [-1.6, 0, 0]; p.cd = [-1.6, 0, 0]; p.cab = [0.45 + Math.sin(t * 10) * 0.05, 0, 0]; p.ojos = 0.2; p.boca = 'abierta'; p.pecho = [0.3, 0, 0]; }
 };
 

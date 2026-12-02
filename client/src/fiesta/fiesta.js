@@ -1,25 +1,35 @@
-// fiesta.js — El minijuego de fin de ronda (cada 4 turnos), como en las fiestas de consola:
-// se barajan las cartas, sale el minijuego con sus reglas, cuenta atrás… ¡y a jugar los 4 en 3D!
+// fiesta.js — El minijuego de fin de ronda (cada vez que los 4 han jugado su turno).
+// Se barajan las cartas, sale el minijuego con sus reglas, cuenta atrás y a jugar los 4 en 3D.
 // El servidor lo decide todo; aquí se dibuja (escenario.js para el 3D, un lienzo encima para los rótulos)
 // y se mandan las pulsaciones.
 import * as THREE from 'three';
-import { Escenario, COLORES_JUGADOR } from './escenario.js';
+import { Escenario, COLORES_JUGADOR, COLORES_FICHA } from './escenario.js';
 
 export const MINIJUEGOS = {
-  mantequilla: { icono: '🧈', nombre: 'Carrera de mantequilla', reglas: 'Cada uno patina en su trozo de mantequilla por una sartén gigante. Machaca el botón para llegar el primero a la meta.', controles: 'Machaca ESPACIO o el botón', color: '#ff9a3a', claro: '#ffe0b8', ayuda: '¡MACHACA!' },
-  huevo: { icono: '🥚', nombre: 'Ojo al huevo', reglas: 'El huevo gigante tiembla… Pulsa en cuanto se casque. Si te adelantas, quedas el último.', controles: 'ESPACIO o el botón, una sola vez', color: '#ffc93c', claro: '#fff1b0', ayuda: 'Espera… ¡y pulsa al cascarse!' },
-  tostada: { icono: '🍞', nombre: '¡Que salte la tostada!', reglas: 'Tu tostada se dora… y luego se quema, una y otra vez. Hazla saltar cuando esté en la franja dorada.', controles: 'ESPACIO o el botón, una sola vez', color: '#e8841a', claro: '#ffe9c2', ayuda: '¡Párala en el dorado!' },
-  croqueta: { icono: '🔥', nombre: 'Croqueta caliente', reglas: 'Una croqueta ardiendo pasa de mano en mano. Cuando la tengas, pásala al de tu izquierda. ¡Al que le explote, último!', controles: 'ESPACIO o el botón para pasarla', color: '#ff5a5f', claro: '#ffd6d0', ayuda: '¡Pásala rápido!' },
-  patos: { icono: '🦆', nombre: 'Cuenta patos', reglas: 'Pulsa una vez por cada pato que cruce el lago. Ojo: también pasan calcetines, pollos y donuts. Gana quien más se acerque.', controles: 'ESPACIO o el botón por cada pato', color: '#34a8d1', claro: '#d4f0ff', ayuda: '¡Solo los patos!' },
-  espagueti: { icono: '🍝', nombre: 'Tira y afloja', reglas: '2 contra 2 tirando de un espagueti gigante sobre una piscina de tomate. El equipo que arrastre al otro, gana.', controles: 'Machaca ESPACIO o el botón', color: '#e0402a', claro: '#ffd9cc', ayuda: '¡TIRA!' },
-  tarta: { icono: '🎂', nombre: 'La tarta sorpresa', reglas: 'Hay 5 tartas. Dentro hay 5, 3, 2 o 1 fresas… o un chorro de nata en la cara. Elige una antes que los demás.', controles: 'Toca una tarta o pulsa 1 a 5', color: '#ff7eb6', claro: '#ffe0ef', ayuda: 'Elige una tarta' }
+  mantequilla: { n: 1, nombre: 'Carrera de mantequilla', reglas: 'Cada uno patina sobre su taco de mantequilla por una sartén de hierro. Pulsa sin parar para llegar el primero a la meta.', controles: 'Espacio o el botón, todo lo rápido que puedas', color: '#e3a33b', ayuda: 'PULSA SIN PARAR' },
+  huevo: { n: 2, nombre: 'Ojo al huevo', reglas: 'El huevo tiembla y en algún momento se raja. Pulsa justo cuando se abra. Si te adelantas, quedas el último.', controles: 'Espacio o el botón, una sola vez', color: '#efe6d6', ayuda: 'NO TE ADELANTES' },
+  tostada: { n: 3, nombre: 'Punto de tostado', reglas: 'Tu tostada se dora y se quema una y otra vez. Hazla saltar cuando la aguja esté en la franja dorada.', controles: 'Espacio o el botón, una sola vez', color: '#c98a3a', ayuda: 'PÁRALA EN EL DORADO' },
+  croqueta: { n: 4, nombre: 'Croqueta caliente', reglas: 'Una croqueta a punto de estallar va de mano en mano. Cuando la tengas, pásala al de tu izquierda. Al que le explote, último.', controles: 'Espacio o el botón para pasarla', color: '#e0533f', ayuda: 'QUÍTATELA DE ENCIMA' },
+  patos: { n: 5, nombre: 'Cuenta patos', reglas: 'Por el estanque pasan patos… y basura. Pulsa una vez por cada pato. Gana quien más se acerque al número real.', controles: 'Espacio o el botón, una vez por pato', color: '#3f8fd6', ayuda: 'SOLO LOS PATOS' },
+  espagueti: { n: 6, nombre: 'Tira y afloja', reglas: 'Dos contra dos tirando de un espagueti sobre una piscina de tomate. El equipo que arrastre al otro, gana.', controles: 'Espacio o el botón, sin parar', color: '#e0533f', ayuda: 'TIRA' },
+  tarta: { n: 7, nombre: 'La tarta sorpresa', reglas: 'Cinco tartas. Dentro hay 5, 3, 2 o 1 fresas… o un chorro de nata a la cara. Elige antes que los demás.', controles: 'Toca una tarta o pulsa 1 a 5', color: '#c64a5a', ayuda: 'ELIGE UNA TARTA' },
+  trileros: { n: 8, nombre: 'Los trileros', reglas: 'La ficha está bajo un cubilete. Se mezclan cada vez más rápido. Elige el bueno: gana el que acierta antes.', controles: 'Toca un cubilete o pulsa 1, 2 o 3', color: '#7a1f1f', ayuda: 'SIGUE LA FICHA' },
+  globo: { n: 9, nombre: 'Globo explosivo', reglas: 'Hincha tu globo todo lo que te atrevas. Cada globo revienta en un punto secreto. El más grande sin reventar, gana.', controles: 'Espacio o el botón para hinchar', color: '#e0533f', ayuda: '¿UNA MÁS?' },
+  cronometro: { n: 10, nombre: 'Cuenta hasta diez', reglas: 'El marcador corre a la vista solo 3 segundos. Después, a ciegas: pulsa cuando creas que llevas exactamente 10.', controles: 'Espacio o el botón, una sola vez', color: '#e3a33b', ayuda: 'CUENTA EN TU CABEZA' },
+  simon: { n: 11, nombre: 'Simón dice', reglas: 'Se encienden cinco paneles en orden. Memorízalos y repítelos. Un fallo y estás fuera; gana quien termine antes.', controles: 'Toca los paneles o pulsa 1 a 4', color: '#3f8fd6', ayuda: 'REPITE LA SECUENCIA' },
+  torre: { n: 12, nombre: 'Torre de fichas', reglas: 'La ficha va y viene encima de tu torre. Suéltala bien centrada: lo que sobresale se cae. Gana la torre más alta.', controles: 'Espacio o el botón para soltar', color: '#55a866', ayuda: 'SUELTA EN EL CENTRO' }
 };
-const PREMIO_TEXTO = (n) => (n < 0 ? `devuelve ${-n} ficha${n < -1 ? 's' : ''}` : n > 0 ? `roba ${n} ficha${n > 1 ? 's' : ''}` : 'se queda igual');
+const PREMIO_TEXTO = (n) => (n < 0 ? `devuelve ${-n} ficha${n < -1 ? 's' : ''}` : n > 0 ? `roba ${n} ficha${n > 1 ? 's' : ''}` : 'sin cambios');
 const salida = (k) => 1 + 2.7 * Math.pow(Math.min(1, k) - 1, 3) + 1.7 * Math.pow(Math.min(1, k) - 1, 2); // se pasa un poco y vuelve
-const PERIODO_TOSTADA = 520, DORADO = 0.57;
+const suave = (k) => { const x = Math.min(1, Math.max(0, k)); return 1 - Math.pow(1 - x, 3); };
+const PERIODO_TOSTADA = 520, DORADO = 0.57, PERIODO_TORRE = 2200, AMPLITUD_TORRE = 1.1, MS_CRONO_VISIBLE = 3000;
 const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
-const COLOR_PAN = [new THREE.Color('#f2d8a0'), new THREE.Color('#c98a3a'), new THREE.Color('#2a1a10')];
+const posTorre = (ms) => Math.sin((ms / PERIODO_TORRE) * Math.PI * 2 - Math.PI / 2) * AMPLITUD_TORRE;
+const COLOR_PAN = [new THREE.Color('#e7cf9a'), new THREE.Color('#b9742e'), new THREE.Color('#1c120c')];
+const PULSAR = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'globo', 'cronometro', 'torre'];
 const W = 960, H = 540;
+const DISPLAY = "'Big Shoulders Display', 'Arial Narrow', sans-serif", TEXTO = "Barlow, system-ui, sans-serif";
+const TINTA = '#f2e6d6', SUAVE = '#a8998a', AMBAR = '#e3a33b', PANEL = 'rgba(14,11,10,.86)', LINEA = 'rgba(242,230,214,.16)';
 
 export class Fiesta {
   /** @param {{ capa, lienzo3d, lienzoHud, boton, red, retrato, jugadores: ()=>object[], yo: ()=>string, modelo: (p:string)=>string, alAbrir?: Function, alCerrar?: Function }} o */
@@ -38,7 +48,8 @@ export class Fiesta {
   get activo() { return !!this.d; }
   get juego() { return this.d && MINIJUEGOS[this.d.juego]; }
   jug(id) { return this.d?.jugadores.find((j) => j.id === id); }
-  color(id) { const i = this.d?.jugadores.findIndex((j) => j.id === id); return COLORES_JUGADOR[i] || '#fff'; }
+  indice(id) { return this.d?.jugadores.findIndex((j) => j.id === id) ?? -1; }
+  color(id) { return COLORES_JUGADOR[this.indice(id)] || TINTA; }
   nombre(id) { return id === this.yo() ? 'Tú' : (this.jug(id)?.nombre || '¿?'); }
   img(personaje) {
     const src = this.retrato(personaje || 'platano');
@@ -54,9 +65,9 @@ export class Fiesta {
       clearTimeout(this.tCerrar);
       const jugadores = this.jugadores().map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje }));
       const claves = Object.keys(MINIJUEGOS);
-      const tira = Array.from({ length: 16 }, (_, i) => claves[(i * 3 + Math.floor(Math.random() * 4)) % claves.length]);
+      const tira = Array.from({ length: 16 }, (_, i) => claves[(i * 5 + Math.floor(Math.random() * 4)) % claves.length]);
       tira.push(ev.juego, ...claves.slice(0, 3));
-      this.d = { ...ev, jugadores, fase: 'presentacion', t0: t, tira, mis: 0, pulsos: {}, parado: {}, falso: {}, meta: {}, eleccion: {}, quien: null, vuelo: null, pos: 0 };
+      this.d = { ...ev, jugadores, fase: 'presentacion', t0: t, tira, mis: 0, pulsos: {}, parado: {}, falso: {}, meta: {}, eleccion: {}, simon: {}, quien: null, vuelo: null, pos: 0, torre: {} };
       this.capa.hidden = false; this.boton.hidden = true;
       this.ajustarHud();
       this.alAbrir?.();
@@ -65,23 +76,39 @@ export class Fiesta {
     }
     const d = this.d;
     if (!d) return;
-    const m = (id) => this.esc.munecos?.get(id);
+    const E = this.esc, ts = E.reloj.elapsedTime;
+    const m = (id) => E.munecos?.get(id);
     switch (ev.fase) {
       case 'juego':
-        Object.assign(d, { fase: 'juego', tj: t, ms: ev.ms, cosas: ev.cosas, quien: ev.quien ?? null, equipos: ev.equipos || d.equipos, mis: 0 });
-        if (d.juego === 'patos') this.esc.ponerCosasLago?.(ev.cosas);
-        this.boton.hidden = d.juego === 'tarta';
-        this.boton.textContent = d.juego === 'croqueta' ? '¡PÁSALA!' : d.juego === 'mantequilla' || d.juego === 'espagueti' ? '¡MACHACA!' : '¡PULSA!';
+        Object.assign(d, { fase: 'juego', tj: t, ms: ev.ms, cosas: ev.cosas, quien: ev.quien ?? null, equipos: ev.equipos || d.equipos, mis: 0,
+          cambios: ev.cambios, inicio: ev.inicio, msEnsenar: ev.msEnsenar, secuencia: ev.secuencia, msColor: ev.msColor, visible: ev.visible });
+        d.jugadores.forEach((j) => { d.torre[j.id] = { desde: t, fin: false }; });
+        if (d.juego === 'patos') E.ponerCosasLago?.(ev.cosas);
+        this.boton.hidden = !PULSAR.includes(d.juego);
+        this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR' }[d.juego] || 'PULSAR';
         break;
-      case 'ya': d.ya = t; this.esc.sacudir(0.15); break;
+      case 'ya': d.ya = t; E.sacudir(0.15); break;
       case 'marcador': d.pulsos = ev.pulsos || {}; if (ev.pos != null) d.pos = ev.pos; break;
-      case 'meta': d.meta[ev.jugador] = t; m(ev.jugador)?.poner('celebrar', this.esc.reloj.elapsedTime); break;
-      case 'falso': d.falso[ev.jugador] = t; m(ev.jugador)?.poner('caer', this.esc.reloj.elapsedTime); break;
-      case 'parado': d.parado[ev.jugador] = { valor: ev.valor, t }; m(ev.jugador)?.poner('contento', this.esc.reloj.elapsedTime); m(ev.jugador)?.saltar(this.esc.reloj.elapsedTime); break;
+      case 'meta': d.meta[ev.jugador] = t; m(ev.jugador)?.poner('celebrar', ts); break;
+      case 'falso': d.falso[ev.jugador] = t; m(ev.jugador)?.poner('caer', ts); break;
+      case 'parado':
+        d.parado[ev.jugador] = { valor: ev.valor, t };
+        m(ev.jugador)?.poner(d.juego === 'cronometro' ? 'pulsar' : 'contento', ts);
+        if (d.juego === 'cronometro') E.pulsado(this.indice(ev.jugador)); else m(ev.jugador)?.saltar(ts);
+        break;
       case 'pase': d.vuelo = { de: ev.de, a: ev.quien, t }; d.quien = ev.quien; break;
-      case 'elegida': d.eleccion[ev.jugador] = ev.valor; this.esc.marcarTarta?.(ev.valor, this.color(ev.jugador)); m(ev.jugador)?.saltar(this.esc.reloj.elapsedTime); break;
+      case 'elegida':
+        d.eleccion[ev.jugador] = ev.valor;
+        if (d.juego === 'tarta') E.marcarTarta?.(ev.valor, this.color(ev.jugador));
+        if (d.juego === 'trileros') E.marcarCubilete?.(ev.valor, this.color(ev.jugador));
+        m(ev.jugador)?.saltar(ts);
+        break;
+      case 'reventado': d.falso[ev.jugador] = t; E.reventarGlobo(this.indice(ev.jugador)); m(ev.jugador)?.poner('caer', ts); break;
+      case 'simon': d.simon[ev.jugador] = { ok: ev.ok, n: ev.n, t }; if (!ev.ok) m(ev.jugador)?.poner('llorar', ts); else if (ev.n >= 5) m(ev.jugador)?.poner('celebrar', ts); break;
+      case 'apilada': d.torre[ev.jugador] = { desde: t, fin: false }; E.apilar(this.indice(ev.jugador), ev.centro, ev.ancho); break;
+      case 'caida': d.torre[ev.jugador] = { desde: t, fin: true }; E.caerTorre(this.indice(ev.jugador), ev.x); m(ev.jugador)?.poner('llorar', ts); break;
       case 'fin':
-        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos });
+        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
         this.boton.hidden = true;
         this.revelar();
         clearTimeout(this.tPodio); this.tPodio = setTimeout(() => { if (this.d === d) { d.podio = true; this.esc.montarPodio(d.orden, d.puestos); } }, 2600);
@@ -101,40 +128,54 @@ export class Fiesta {
   // ======================================================= lo que hace el jugador
   pulsar() {
     const d = this.d, yo = this.yo();
-    if (!d || d.fase !== 'juego' || d.juego === 'tarta') return;
+    if (!d || d.fase !== 'juego' || !PULSAR.includes(d.juego)) return;
     const t = performance.now();
     if (t - (this.ultPulso || 0) < 62) return; // el servidor no cuenta más rápido
-    if ((d.juego === 'huevo' || d.juego === 'tostada') && (d.parado[yo] || d.falso[yo] || d.yaPulse)) return;
+    if (['huevo', 'tostada', 'cronometro'].includes(d.juego) && (d.parado[yo] || d.falso[yo] || d.yaPulse)) return;
     if (d.juego === 'croqueta' && d.quien !== yo) return;
     if (d.juego === 'mantequilla' && d.meta[yo]) return;
+    if (d.juego === 'globo' && d.falso[yo]) return;
+    if (d.juego === 'torre' && (d.torre[yo]?.fin || t - d.torre[yo].desde < 250)) return;
     this.ultPulso = t;
-    if (d.juego === 'huevo' || d.juego === 'tostada') d.yaPulse = true;
-    if (['mantequilla', 'patos', 'espagueti'].includes(d.juego)) d.mis++;
+    if (['huevo', 'tostada', 'cronometro'].includes(d.juego)) d.yaPulse = true;
+    if (['mantequilla', 'patos', 'espagueti', 'globo'].includes(d.juego)) d.mis++;
     d.pulsoVis = t;
-    this.red.fiesta('pulsar');
+    if (d.juego === 'torre') this.red.fiesta('pulsar', Math.round(t - d.torre[yo].desde)); else this.red.fiesta('pulsar');
     this.boton.classList.remove('golpe'); void this.boton.offsetWidth; this.boton.classList.add('golpe');
   }
   elegir(k) {
-    const d = this.d;
-    if (!d || d.fase !== 'juego' || d.juego !== 'tarta' || d.eleccion[this.yo()] != null || Object.values(d.eleccion).includes(k)) return;
+    const d = this.d, yo = this.yo();
+    if (!d || d.fase !== 'juego') return;
+    if (d.juego === 'tarta' && (d.eleccion[yo] != null || Object.values(d.eleccion).includes(k))) return;
+    if (d.juego === 'trileros' && (d.eleccion[yo] != null || performance.now() - d.tj < this.msMezcla())) return;
+    if (d.juego === 'simon') {
+      if (performance.now() - d.tj < this.msSimon() || d.simon[yo]?.ok === false || d.simon[yo]?.n >= 5) return;
+      this.panelPulsado = { k, t: performance.now() };
+    }
+    if (!['tarta', 'trileros', 'simon'].includes(d.juego)) return;
     this.red.fiesta('elegir', k);
   }
+  msMezcla() { const d = this.d; return (d.msEnsenar || 0) + (d.cambios || []).reduce((s, c) => s + c[2], 0); }
+  msSimon() { const d = this.d; return (d.secuencia?.length || 5) * (d.msColor || 650) + 700; }
   /** Teclado: devuelve true si la tecla era para el minijuego. */
   tecla(k, e) {
-    if (!this.d) return false;
+    const d = this.d;
+    if (!d) return false;
     if (k === ' ' || k === 'enter') { e?.preventDefault(); if (!e?.repeat) this.pulsar(); return true; }
-    if (this.d.juego === 'tarta' && /^[1-5]$/.test(k)) { this.elegir(Number(k) - 1); return true; }
+    const n = Number(k);
+    if (d.juego === 'tarta' && n >= 1 && n <= 5) this.elegir(n - 1);
+    if (d.juego === 'trileros' && n >= 1 && n <= 3) this.elegir(n - 1);
+    if (d.juego === 'simon' && n >= 1 && n <= 4) this.elegir(n - 1);
     return true; // durante el minijuego el resto del teclado no toca la partida
   }
   tocar(e) {
     const d = this.d;
     if (!d || d.fase !== 'juego') return;
-    if (d.juego === 'tarta') {
-      const r = this.lienzo3d.getBoundingClientRect();
-      const k = this.esc.tartaBajo(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1));
-      if (k >= 0) this.elegir(k);
-      return;
-    }
+    const r = this.lienzo3d.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    if (d.juego === 'tarta') { const k = this.esc.tartaBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (d.juego === 'trileros') { const k = this.esc.cubileteBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (d.juego === 'simon') { const k = this.esc.panelBajo(ndc); if (k >= 0) this.elegir(k); return; }
     this.pulsar();
   }
 
@@ -146,31 +187,28 @@ export class Fiesta {
     const jugando = d.fase === 'juego';
     switch (d.juego) {
       case 'mantequilla':
-        d.jugadores.forEach((j, i) => {
-          const p = Math.max(d.pulsos[j.id] || 0, j.id === yo ? d.mis : 0);
-          E.pos_mantequilla(i, d.meta[j.id] ? 1 : p / 40);
-        });
+        d.jugadores.forEach((j, i) => E.pos_mantequilla(i, d.meta[j.id] ? 1 : Math.max(d.pulsos[j.id] || 0, j.id === yo ? d.mis : 0) / 40));
         break;
       case 'huevo': {
         const h = E.cosas.huevo; if (!h) break;
-        if (!d.ya && d.fase !== 'fin') { const a = jugando ? Math.min(0.12, k * 0.03) : 0.01; h.rotation.z = Math.sin(t * 28) * a; h.position.y = 1.4 + Math.abs(Math.sin(t * 14)) * a * 0.6; }
-        else if (h.visible) { h.visible = false; E.cosas.arriba.visible = E.cosas.abajo.visible = E.cosas.yema.visible = E.cosas.clara.visible = true; d.tCasca = t; }
-        if (d.tCasca != null) { const q = Math.min(1, (t - d.tCasca) * 2); E.cosas.arriba.position.set(q * 1.2, 1.4 + Math.sin(q * Math.PI) * 1.5 + q * 0.4, -q * 0.6); E.cosas.arriba.rotation.z = -q * 1.8; E.cosas.abajo.position.y = 1.4 - q * 0.9; E.cosas.yema.scale.setScalar(0.3 + q * 0.7); }
+        if (!d.ya && d.fase !== 'fin') { const a = jugando ? Math.min(0.1, k * 0.025) : 0.01; h.rotation.z = Math.sin(t * 28) * a; h.position.y = 1.9 + Math.abs(Math.sin(t * 14)) * a * 0.6; }
+        else if (h.visible) { h.visible = false; E.cosas.arriba.visible = E.cosas.abajo.visible = E.cosas.yema.visible = E.cosas.clara.visible = true; d.tCasca = t; E.chispas.explosion(h.position, 30, 3); }
+        if (d.tCasca != null) { const q = Math.min(1, (t - d.tCasca) * 2); E.cosas.arriba.position.set(q * 1.2, 1.9 + Math.sin(q * Math.PI) * 1.5 + q * 0.4, -q * 0.6); E.cosas.arriba.rotation.z = -q * 1.8; E.cosas.abajo.position.y = 1.9 - q * 0.9; E.cosas.yema.scale.setScalar(0.3 + q * 0.7); }
         break;
       }
       case 'tostada':
         d.jugadores.forEach((j, i) => {
           const pan = E.cosas['pan' + i]; if (!pan) return;
           const par = d.parado[j.id];
-          const n = par ? par.valor : jugando ? nivelTostada(ahora - d.tj) : d.fase === 'fin' ? 0 : 0;
+          const n = par ? par.valor : jugando ? nivelTostada(ahora - d.tj) : 0;
           const c = n < DORADO ? COLOR_PAN[0].clone().lerp(COLOR_PAN[1], n / DORADO) : COLOR_PAN[1].clone().lerp(COLOR_PAN[2], (n - DORADO) / (1 - DORADO));
           pan.material.color.copy(c);
           const x = -4.5 + i * 3;
           if (par) {
             const q = (ahora - par.t) / 1000;
-            if (q < 0.35) pan.position.set(x, 1.1 + (q / 0.35) * 1.6, 0.3);
-            else { const u = Math.min(1, (q - 0.35) / 0.45); pan.position.set(x, 2.7 - u * 2.5, 0.3 + u * 1.1); pan.rotation.x = -u * Math.PI / 2; }
-          } else pan.position.set(x, 0.85 + (jugando ? Math.sin(t * 20 + i) * 0.01 : 0), 0.3);
+            if (q < 0.35) pan.position.set(x, 1.9 + (q / 0.35) * 1.6, 0.3);
+            else { const u = Math.min(1, (q - 0.35) / 0.45); pan.position.set(x, 3.5 - u * 2.3, 0.3 + u * 1.15); pan.rotation.x = -u * Math.PI / 2; }
+          } else pan.position.set(x, 1.75 + (jugando ? Math.sin(t * 20 + i) * 0.01 : 0), 0.3);
         });
         break;
       case 'croqueta': {
@@ -181,8 +219,8 @@ export class Fiesta {
         c.position.lerp(p, 0.5); c.position.y += Math.sin(t * 9) * 0.03;
         c.rotation.y = t * 4;
         const calor = jugando ? Math.min(1, k / 10) : 0;
-        c.material.emissiveIntensity = calor * (0.6 + Math.abs(Math.sin(t * (6 + calor * 14))) * 0.8);
-        c.scale.setScalar(1 + calor * 0.2 + Math.sin(t * 20) * calor * 0.05);
+        c.material.emissiveIntensity = calor * (0.6 + Math.abs(Math.sin(t * (6 + calor * 14))) * 1.2);
+        E.cosas.brasa.position.copy(c.position); E.cosas.brasa.intensity = 4 + calor * 30;
         for (const j of d.jugadores) { const mu = E.munecos.get(j.id); if (mu && mu.estado !== 'caer') mu.poner(j.id === quien ? 'contento' : 'mirar', t); }
         break;
       }
@@ -191,12 +229,35 @@ export class Fiesta {
           const tt = jugando ? (ahora - d.tj - c.t) / 1000 : -1;
           const x = -c.dir * 9 + c.dir * c.v * tt;
           obj.visible = tt >= 0 && Math.abs(x) < 9;
-          obj.position.set(x, 0.15 + Math.abs(Math.sin(t * 6 + c.t)) * 0.08, -4.2 + c.carril * 3.2);
-          obj.rotation.z = Math.sin(t * 5 + c.t) * 0.08;
+          obj.position.set(x, 0.15 + Math.abs(Math.sin(t * 6 + c.t)) * 0.06, -4.2 + c.carril * 3.2);
+          obj.rotation.z = Math.sin(t * 5 + c.t) * 0.06;
         });
         break;
-      case 'espagueti':
-        if (d.fase !== 'fin') E.pos_espagueti(d.pos || 0);
+      case 'espagueti': if (d.fase !== 'fin') E.pos_espagueti(d.pos || 0); break;
+      case 'trileros': {
+        const ms = jugando ? ahora - d.tj : 0;
+        if (d.fase === 'fin') E.posTrileros(d.cambios, d.inicio, 1e9, 0, d.bueno);
+        else E.posTrileros(d.cambios, d.inicio ?? 0, ms, d.msEnsenar || 1400);
+        break;
+      }
+      case 'globo':
+        d.jugadores.forEach((j, i) => E.tamGlobo(i, Math.max(d.pulsos[j.id] || 0, j.id === yo ? d.mis : 0), t));
+        break;
+      case 'cronometro': {
+        const ms = jugando ? ahora - d.tj : 0;
+        if (d.fase === 'fin') break;
+        E.pintarCrono(ms < (d.visible || MS_CRONO_VISIBLE) ? (ms / 1000).toFixed(2) : Math.floor(t * 8) % 2 ? '?.??' : '??.??');
+        break;
+      }
+      case 'simon': {
+        const ms = jugando ? ahora - d.tj : 0, mc = d.msColor || 650;
+        for (let p = 0; p < 4; p++) E.encenderPanel(p, 0);
+        if (jugando && d.secuencia && ms < d.secuencia.length * mc) { const i = Math.floor(ms / mc), u = (ms % mc) / mc; E.encenderPanel(d.secuencia[i], u < 0.75 ? Math.sin((u / 0.75) * Math.PI) : 0); }
+        if (this.panelPulsado && ahora - this.panelPulsado.t < 220) E.encenderPanel(this.panelPulsado.k, 1 - (ahora - this.panelPulsado.t) / 220);
+        break;
+      }
+      case 'torre':
+        d.jugadores.forEach((j, i) => { const tr = d.torre[j.id]; if (tr) E.posTorre(i, jugando && !tr.fin ? posTorre(ahora - tr.desde) : 0); });
         break;
       default: break;
     }
@@ -211,9 +272,9 @@ export class Fiesta {
     if (d.juego === 'croqueta' && d.explota) {
       const c = E.cosas.croqueta, bum = E.cosas.bum;
       if (c && bum) {
-        bum.position.copy(c.position); bum.visible = true; c.visible = false; E.sacudir(0.5);
+        bum.position.copy(c.position); bum.visible = true; c.visible = false; E.sacudir(0.5); E.chispas.explosion(c.position, 90, 6);
         const t0 = performance.now();
-        const crece = () => { const u = (performance.now() - t0) / 600; if (u > 1 || !this.d) { bum.visible = false; return; } bum.scale.setScalar(0.3 + u * 1.7); bum.material.opacity = 1 - u; requestAnimationFrame(crece); };
+        const crece = () => { const u = (performance.now() - t0) / 500; if (u > 1 || !this.d) { bum.visible = false; return; } bum.scale.setScalar(0.3 + u * 1.6); bum.material.opacity = 1 - u; requestAnimationFrame(crece); };
         crece();
       }
       m(d.explota)?.tiznar(); m(d.explota)?.poner('caer', t);
@@ -222,7 +283,7 @@ export class Fiesta {
       E.tartas.forEach((ta, k) => {
         const c = d.contenido?.[k];
         ta.tapa.position.set(0.75, 0.1, 0.4); ta.tapa.rotation.z = -1.2;
-        const cartel = E.cartel(c === 'nata' ? '💥' : String(c), c === 'nata' ? '#ffffff' : '#e0203a', c === 'nata' ? '#ff5a5f' : '#ffffff');
+        const cartel = E.cartel(c === 'nata' ? 'NATA' : String(c), c === 'nata' ? '#141216' : '#f2e6d6', c === 'nata' ? '#f2e6d6' : '#8a0e1e');
         cartel.position.set(0, 1.15, 0.2); cartel.scale.setScalar(1.2); ta.g.add(cartel);
       });
       Object.entries(d.eleccionFin || {}).forEach(([id, k]) => { if (d.contenido?.[k] === 'nata') m(id)?.poner('caer', t); });
@@ -239,27 +300,49 @@ export class Fiesta {
     c.width = Math.round(innerWidth * r); c.height = Math.round(innerHeight * r);
     this.esc.ajustar();
   }
-  texto(t, x, y, tam = 28, color = '#3b1f0e', al = 'center', peso = 700) { const c = this.cx; c.font = `${peso} ${tam}px Fredoka, sans-serif`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }
-  rotulo(t, x, y, tam, color = '#ffffff') { const c = this.cx; c.font = `400 ${tam}px Bungee, Fredoka, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = tam * 0.22; c.strokeStyle = '#3b1f0e'; c.strokeText(t, x, y); c.fillStyle = color; c.fillText(t, x, y); }
-  caja(x, y, w, h, r, relleno, borde = '#3b1f0e', g = 5) { const c = this.cx; c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = relleno; c.fill(); if (borde) { c.lineWidth = g; c.strokeStyle = borde; c.stroke(); } }
-  parrafo(t, x, y, ancho, tam = 21, color = '#3b1f0e', al = 'left') {
-    const c = this.cx; c.font = `500 ${tam}px Fredoka, sans-serif`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle';
-    let linea = '', yy = y; for (const w of t.split(' ')) { if (c.measureText(linea + w).width > ancho && linea) { c.fillText(linea.trim(), x, yy); yy += tam * 1.35; linea = ''; } linea += w + ' '; } c.fillText(linea.trim(), x, yy); return yy;
+  texto(t, x, y, tam = 20, color = TINTA, al = 'center', peso = 600) { const c = this.cx; c.font = `${peso} ${tam}px ${TEXTO}`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle'; c.fillText(t, x, y); }
+  titular(t, x, y, tam, color = TINTA, al = 'center') {
+    const c = this.cx; c.font = `800 ${tam}px ${DISPLAY}`; c.textAlign = al; c.textBaseline = 'middle';
+    c.save(); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = tam * 0.35; c.shadowOffsetY = tam * 0.06; c.fillStyle = color; c.fillText(t.toUpperCase(), x, y); c.restore();
   }
-  rayos(c1, c2, giro, alfa = 1) { const c = this.cx; c.save(); c.globalAlpha = alfa; c.fillStyle = c1; c.fillRect(-2000, -2000, 5000, 5000); c.fillStyle = c2; for (let i = 0; i < 16; i++) { const a = giro + (i / 16) * Math.PI * 2; c.beginPath(); c.moveTo(W / 2, H / 2); c.arc(W / 2, H / 2, 2400, a, a + Math.PI / 16); c.closePath(); c.fill(); } c.restore(); }
-  avatar(id, x, y, tam, marco = '#ffffff') {
+  caja(x, y, w, h, r, relleno = PANEL, borde = LINEA, g = 1.2) { const c = this.cx; c.beginPath(); c.roundRect(x, y, w, h, r); c.fillStyle = relleno; c.fill(); if (borde) { c.lineWidth = g; c.strokeStyle = borde; c.stroke(); } }
+  parrafo(t, x, y, ancho, tam = 18, color = TINTA, al = 'left') {
+    const c = this.cx; c.font = `500 ${tam}px ${TEXTO}`; c.fillStyle = color; c.textAlign = al; c.textBaseline = 'middle';
+    let linea = '', yy = y; for (const w of t.split(' ')) { if (c.measureText(linea + w).width > ancho && linea) { c.fillText(linea.trim(), x, yy); yy += tam * 1.4; linea = ''; } linea += w + ' '; } c.fillText(linea.trim(), x, yy); return yy;
+  }
+  fondo(acento, k) {
+    const c = this.cx;
+    const g = c.createRadialGradient(W / 2, H * 0.45, 40, W / 2, H / 2, 700);
+    g.addColorStop(0, '#2a1f19'); g.addColorStop(0.6, '#120d0b'); g.addColorStop(1, '#070505');
+    c.fillStyle = g; c.fillRect(-2000, -2000, 5000, 5000);
+    // haz de luz que barre el fondo
+    c.save(); c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.07;
+    for (let i = 0; i < 3; i++) { const a = Math.sin(k * 0.6 + i * 2) * 0.5; c.save(); c.translate(W / 2, -60); c.rotate(a); c.fillStyle = acento; c.beginPath(); c.moveTo(-20, 0); c.lineTo(20, 0); c.lineTo(180, 900); c.lineTo(-180, 900); c.fill(); c.restore(); }
+    c.restore();
+  }
+  avatar(id, x, y, tam) {
     const j = this.jug(id), c = this.cx, i = this.img(j?.personaje);
-    c.save(); c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.fillStyle = marco; c.fill(); c.clip();
+    c.save(); c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.fillStyle = '#221b17'; c.fill(); c.clip();
     if (i.complete && i.naturalWidth) c.drawImage(i, x - tam / 2, y - tam / 2 - tam * 0.06, tam, tam * (i.naturalHeight / i.naturalWidth));
-    c.restore(); c.lineWidth = Math.max(3, tam / 14); c.strokeStyle = this.color(id); c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.stroke();
+    c.restore(); c.lineWidth = Math.max(2, tam / 18); c.strokeStyle = this.color(id); c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.stroke();
   }
   carta(clave, x, y, s, brillo) {
     const m = MINIJUEGOS[clave], c = this.cx;
     c.save(); c.translate(x, y); c.scale(s, s);
-    this.caja(-70, -95, 140, 190, 18, brillo ? '#fffbe6' : '#ffffff');
-    this.caja(-60, -85, 120, 110, 12, m.claro, null); this.texto(m.icono, 0, -30, 60);
-    this.parrafo(m.nombre, 0, 52, 118, 15, '#3b1f0e', 'center');
+    this.caja(-70, -95, 140, 190, 10, brillo ? '#2a2019' : '#191311', brillo ? AMBAR : 'rgba(242,230,214,.22)', brillo ? 2.5 : 1.2);
+    c.fillStyle = m.color; c.fillRect(-58, -83, 116, 4);
+    c.font = `800 64px ${DISPLAY}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = brillo ? AMBAR : 'rgba(242,230,214,.85)';
+    c.fillText(String(m.n).padStart(2, '0'), 0, -28);
+    c.font = `700 19px ${DISPLAY}`; c.fillStyle = TINTA;
+    this.parrafoDisplay(m.nombre.toUpperCase(), 0, 42, 116, 19);
     c.restore();
+  }
+  parrafoDisplay(t, x, y, ancho, tam) {
+    const c = this.cx; c.font = `700 ${tam}px ${DISPLAY}`; c.textAlign = 'center';
+    const palabras = t.split(' '), lineas = []; let l = '';
+    for (const w of palabras) { if (c.measureText(l + w).width > ancho && l) { lineas.push(l.trim()); l = ''; } l += w + ' '; }
+    lineas.push(l.trim());
+    lineas.forEach((ln, i) => c.fillText(ln, x, y + (i - (lineas.length - 1) / 2) * tam * 1.05));
   }
 
   dibujar(ahora) {
@@ -274,7 +357,6 @@ export class Fiesta {
     if (d.fase === 'juego') return this.hudJuego(ahora);
     if (d.fase === 'fin') return this.hudFin(ahora);
   }
-  // pasa de 0..1 de pantalla al espacio virtual
   aVirtual(p) {
     const cv = this.lienzoHud, s = this.esc_;
     return { x: (p.x * cv.width - (cv.width - W * s) / 2) / s, y: (p.y * cv.height - (cv.height - H * s) / 2) / s };
@@ -283,47 +365,48 @@ export class Fiesta {
   presentacion(ahora) {
     const d = this.d, m = this.juego, k = (ahora - d.t0) / 1000, total = d.ms / 1000;
     const tBaraja = 2.3, tTitulo = 3.9, tCuenta = total - 2;
+    const c = this.cx;
     if (k < tBaraja + 0.6) {
-      this.rayos('#3a2a5a', '#4a3870', k * 0.5);
+      this.fondo(AMBAR, k);
       const ancho = 170, u = Math.min(1, k / tBaraja), e = 1 - Math.pow(1 - u, 4), off = e * (d.tira.length - 4) * ancho;
-      this.caja(390, 150, 180, 240, 26, 'rgba(255,210,63,.3)', '#ffd23f', 6);
-      d.tira.forEach((cl, i) => { const x = 480 + i * ancho - off; if (x > -300 && x < 1260) this.carta(cl, x, 270, 0.85 + Math.max(0, 1 - Math.abs(x - 480) / 300) * 0.2, u >= 1 && Math.abs(x - 480) < 4); });
-      this.texto('▼', 480, 128, 34, '#ffd23f'); this.texto('▲', 480, 414, 34, '#ffd23f');
-      this.rotulo(`FIN DE LA RONDA ${d.ronda}`, 480, 60, 34, '#ffd23f');
-      this.rotulo('¡MINIJUEGO!', 480, 470, 40, '#ffffff');
+      d.tira.forEach((cl, i) => { const x = 480 + i * ancho - off; if (x > -300 && x < 1260) this.carta(cl, x, 280, 0.85 + Math.max(0, 1 - Math.abs(x - 480) / 300) * 0.2, u >= 1 && Math.abs(x - 480) < 4); });
+      c.fillStyle = AMBAR; c.fillRect(478, 150, 4, 16); c.fillRect(478, 394, 4, 16);
+      this.texto(`FIN DE LA RONDA ${d.ronda}`, 480, 70, 14, SUAVE, 'center', 700);
+      this.titular('Minijuego', 480, 110, 44);
       return;
     }
     if (k < tTitulo) {
       const q = k - tBaraja - 0.6;
-      this.rayos(m.color, m.claro, k * 0.6);
-      const c = this.cx, a = salida(q / 0.35);
-      c.save(); c.translate(480, 150); c.scale(2.4 - 1.4 * a, 2.4 - 1.4 * a); this.rotulo('¡A JUGAR!', 0, 0, 64, '#ffd23f'); c.restore();
-      c.save(); c.translate(480, 290); c.rotate(Math.sin(k * 5) * 0.1); c.scale(salida(q / 0.4), salida(q / 0.4)); this.texto(m.icono, 0, 0, 110); c.restore();
-      if (q > 0.35) this.rotulo(m.nombre, 480, 420, 38);
+      this.fondo(m.color, k);
+      c.save(); c.globalAlpha = suave(q / 0.3);
+      this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')}`, 480, 200, 16, AMBAR, 'center', 700);
+      c.translate(480, 270); const z = 1.25 - 0.25 * salida(q / 0.4); c.scale(z, z);
+      this.titular(m.nombre, 0, 0, 78);
+      c.restore();
+      c.fillStyle = AMBAR; c.fillRect(480 - 160 * suave(q / 0.5), 322, 320 * suave(q / 0.5), 2);
       return;
     }
     // reglas encima del escenario 3D (que ya se ve detrás)
-    const entra = salida((k - tTitulo) / 0.4);
-    const c = this.cx;
-    if (!d.listo) this.rayos('#fff3df', '#ffe9c8', k * 0.15);
-    c.save(); c.translate(0, (1 - entra) * 300);
-    this.caja(40, 250, 880, 230, 26, 'rgba(255,255,255,.96)');
-    this.caja(60, 270, 150, 150, 22, m.claro, null); this.texto(m.icono, 135, 345, 84);
-    this.rotulo(m.nombre, 565, 285, 28);
-    this.parrafo(m.reglas, 230, 325, 670, 19);
-    this.caja(230, 400, 670, 34, 12, '#f3f7ff', null); this.texto('🎮 ' + m.controles, 246, 417, 17, '#3b1f0e', 'left');
-    const premio = d.juego === 'espagueti' ? 'Ganadores: devuelven 1 ficha cada uno · Perdedores: roban 1' : '1º devuelve 2 fichas · 2º devuelve 1 · 3º nada · 4º roba 1';
-    this.caja(60, 440, 840, 30, 12, '#fff3c9', null); this.texto('🏆 ' + premio, 76, 455, 16, '#3b1f0e', 'left');
+    const entra = suave((k - tTitulo) / 0.45);
+    if (!d.listo) this.fondo(m.color, k);
+    c.save(); c.globalAlpha = entra; c.translate(0, (1 - entra) * 40);
+    this.caja(110, 300, 740, 200, 14);
+    c.fillStyle = m.color; c.fillRect(110, 300, 6, 200);
+    this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')}`, 140, 330, 13, AMBAR, 'left', 700);
+    this.titular(m.nombre, 140, 362, 36, TINTA, 'left');
+    this.parrafo(m.reglas, 140, 402, 680, 17, TINTA);
+    this.texto(m.controles, 140, 470, 15, SUAVE, 'left', 600);
+    const premio = d.juego === 'espagueti' ? 'Ganadores −1 ficha · perdedores +1' : '1º −2 fichas · 2º −1 · 3º igual · 4º +1';
+    this.texto(premio, 830, 470, 15, AMBAR, 'right', 700);
     c.restore();
-    // equipos del tira y afloja
     if (d.juego === 'espagueti' && d.equipos) {
-      d.equipos.forEach((eq, e) => { const x = e ? 700 : 260; this.caja(x - 150, 20, 300, 60, 30, 'rgba(255,247,230,.95)'); eq.forEach((id, i) => { this.avatar(id, x - 110 + i * 120, 50, 44); this.texto(this.nombre(id), x - 80 + i * 120, 50, 15, '#3b1f0e', 'left'); }); });
-      this.rotulo('VS', 480, 50, 28, '#ff5a5f');
+      d.equipos.forEach((eq, e) => { const x = e ? 700 : 260; this.caja(x - 150, 24, 300, 56, 28); eq.forEach((id, i) => { this.avatar(id, x - 110 + i * 120, 52, 40); this.texto(this.nombre(id), x - 84 + i * 120, 52, 15, TINTA, 'left', 600); }); });
+      this.titular('vs', 480, 52, 30, AMBAR);
     }
     const resta = total - k;
     if (k >= tCuenta && resta > 0) {
       const n = Math.max(1, Math.ceil(resta / 0.67)), u = 1 - ((resta % 0.67) / 0.67);
-      c.save(); c.translate(480, 150); c.scale(1.6 - salida(u * 2.5) * 0.6, 1.6 - salida(u * 2.5) * 0.6); this.rotulo(String(Math.min(3, n)), 0, 0, 110, '#ffd23f'); c.restore();
+      c.save(); c.globalAlpha = 1 - u * 0.6; c.translate(480, 170); const z = 1.3 - suave(u * 2) * 0.3; c.scale(z, z); this.titular(String(Math.min(3, n)), 0, 0, 120, TINTA); c.restore();
     }
   }
 
@@ -331,69 +414,93 @@ export class Fiesta {
     for (const j of this.d.jugadores) {
       const p = this.esc.enPantalla(j.id); if (!p) continue;
       const v = this.aVirtual(p), extra = info?.(j.id);
-      const txt = this.nombre(j.id) + (extra ? '  ' + extra : '');
-      this.cx.font = '700 15px Fredoka, sans-serif';
-      const w = this.cx.measureText(txt).width + 22;
-      this.caja(v.x - w / 2, v.y - 34, w, 26, 13, this.color(j.id), '#3b1f0e', 3);
-      this.texto(txt, v.x, v.y - 21, 15, '#ffffff');
+      const txt = this.nombre(j.id) + (extra ? '  ·  ' + extra : '');
+      this.cx.font = `600 14px ${TEXTO}`;
+      const w = this.cx.measureText(txt).width + 26;
+      this.caja(v.x - w / 2, v.y - 34, w, 24, 12);
+      this.cx.fillStyle = this.color(j.id); this.cx.beginPath(); this.cx.arc(v.x - w / 2 + 11, v.y - 22, 4, 0, Math.PI * 2); this.cx.fill();
+      this.texto(txt, v.x + 5, v.y - 22, 14, TINTA, 'center', 600);
     }
   }
 
   hudJuego(ahora) {
     const d = this.d, m = this.juego, yo = this.yo(), k = (ahora - d.tj) / 1000, total = d.ms / 1000;
-    // tiempo
     const queda = Math.max(0, 1 - k / total);
-    this.caja(280, 14, 400, 26, 13, 'rgba(255,247,230,.9)', '#3b1f0e', 4);
-    this.caja(284, 18, Math.max(0, 392 * queda), 18, 9, queda < 0.25 ? '#ff5a5f' : m.color, null);
-    this.texto(m.icono + ' ' + m.nombre, 480, 56, 18, '#3b1f0e');
-    const pulso = d.pulsoVis && ahora - d.pulsoVis < 120 ? 1.08 : 1;
-    const ayuda = (t, color = '#ffffff', tam = 30) => { const c = this.cx; c.save(); c.translate(480, 500); c.scale(pulso, pulso); this.rotulo(t, 0, 0, tam, color); c.restore(); };
+    // barra de tiempo fina arriba y el nombre del minijuego
+    this.caja(330, 18, 300, 6, 3, 'rgba(242,230,214,.12)', null);
+    this.caja(330, 18, 300 * queda, 6, 3, queda < 0.25 ? '#e0533f' : AMBAR, null);
+    this.texto(m.nombre.toUpperCase(), 480, 40, 13, SUAVE, 'center', 700);
+    const pulso = d.pulsoVis && ahora - d.pulsoVis < 110 ? 1.04 : 1;
+    const ayuda = (t, color = TINTA, tam = 30) => { const c = this.cx; c.save(); c.translate(480, 500); c.scale(pulso, pulso); this.titular(t, 0, 0, tam, color); c.restore(); };
     switch (d.juego) {
       case 'mantequilla':
-        this.etiquetas((id) => (d.meta[id] ? '🏁' : `${Math.round((Math.max(d.pulsos[id] || 0, id === yo ? d.mis : 0) / 40) * 100)}%`));
-        ayuda(d.meta[yo] ? '¡EN LA META!' : '¡MACHACA!', '#ffd23f');
+        this.etiquetas((id) => (d.meta[id] ? 'META' : `${Math.round((Math.max(d.pulsos[id] || 0, id === yo ? d.mis : 0) / 40) * 100)}%`));
+        ayuda(d.meta[yo] ? 'En la meta' : m.ayuda, d.meta[yo] ? AMBAR : TINTA);
         break;
       case 'huevo':
-        this.etiquetas((id) => (d.falso[id] ? '❌' : d.parado[id] ? `${d.parado[id].valor} ms` : ''));
-        if (d.ya) { const c = this.cx; c.save(); c.translate(480, 160); c.scale(salida((ahora - d.ya) / 250), salida((ahora - d.ya) / 250)); this.rotulo('¡YA!', 0, 0, 90, '#ffd23f'); c.restore(); }
-        ayuda(d.falso[yo] ? '¡TE HAS ADELANTADO!' : d.parado[yo] ? `${d.parado[yo].valor} ms` : d.ya ? '¡PULSA!' : 'Espera… espera…', d.falso[yo] ? '#ff8a80' : '#ffffff');
+        this.etiquetas((id) => (d.falso[id] ? 'SE ADELANTÓ' : d.parado[id] ? `${d.parado[id].valor} ms` : ''));
+        if (d.ya) { const c = this.cx; c.save(); c.translate(480, 160); const z = salida((ahora - d.ya) / 250); c.scale(z, z); this.titular('Ya', 0, 0, 110, AMBAR); c.restore(); }
+        ayuda(d.falso[yo] ? 'Te has adelantado' : d.parado[yo] ? `${d.parado[yo].valor} ms` : d.ya ? 'Pulsa' : 'Espera…', d.falso[yo] ? '#e0533f' : TINTA);
         break;
       case 'tostada': {
         this.etiquetas((id) => (d.parado[id] ? `${Math.max(0, Math.round(100 - Math.abs(d.parado[id].valor - DORADO) * 200))} pts` : ''));
         const n = d.parado[yo] ? d.parado[yo].valor : nivelTostada(ahora - d.tj);
-        // medidor del tostado con su franja dorada
-        this.caja(330, 440, 300, 30, 15, '#ffffff', '#3b1f0e', 4);
-        const g = this.cx.createLinearGradient(334, 0, 626, 0); g.addColorStop(0, '#f2d8a0'); g.addColorStop(DORADO, '#c98a3a'); g.addColorStop(1, '#2a1a10');
-        this.caja(334, 444, 292, 22, 11, g, null);
-        this.caja(334 + 292 * (DORADO - 0.06), 440, 292 * 0.12, 30, 4, 'rgba(255,210,63,.55)', '#ffd23f', 3);
-        this.caja(334 + 292 * n - 4, 434, 8, 42, 4, '#ff5a5f', '#3b1f0e', 2);
-        ayuda(d.parado[yo] ? '¡HA SALTADO!' : '¡PÁRALA EN EL DORADO!', '#ffd23f', 26);
+        const g = this.cx.createLinearGradient(330, 0, 630, 0); g.addColorStop(0, '#e7cf9a'); g.addColorStop(DORADO, '#b9742e'); g.addColorStop(1, '#1c120c');
+        this.caja(330, 440, 300, 14, 7, g, LINEA);
+        this.caja(330 + 300 * (DORADO - 0.06), 434, 300 * 0.12, 26, 4, 'rgba(227,163,59,.18)', AMBAR, 1.5);
+        this.caja(330 + 300 * n - 2, 428, 4, 38, 2, TINTA, null);
+        ayuda(d.parado[yo] ? 'Fuera' : m.ayuda, d.parado[yo] ? AMBAR : TINTA, 26);
         break;
       }
       case 'croqueta':
-        this.etiquetas((id) => (id === d.quien ? '🔥' : ''));
-        if (d.quien === yo) ayuda(Math.floor(ahora / 180) % 2 ? '¡PÁSALA!' : '¡QUEMA!', '#ff8a5a', 40);
-        else ayuda(`La tiene ${this.nombre(d.quien)}…`, '#ffffff', 24);
+        this.etiquetas((id) => (id === d.quien ? 'LA TIENE' : ''));
+        ayuda(d.quien === yo ? 'Pásala' : `La tiene ${this.nombre(d.quien)}`, d.quien === yo ? '#e0533f' : TINTA, d.quien === yo ? 40 : 24);
         break;
       case 'patos':
         this.etiquetas(() => '');
-        this.caja(400, 420, 160, 50, 25, 'rgba(255,247,230,.95)'); this.texto(`🦆 ${d.mis}`, 480, 445, 28, '#3b1f0e');
-        ayuda('¡SOLO LOS PATOS!', '#ffd23f', 24);
+        this.caja(410, 418, 140, 44, 8); this.titular(String(d.mis), 480, 441, 34, AMBAR);
+        ayuda(m.ayuda, TINTA, 22);
         break;
       case 'espagueti': {
         this.etiquetas(() => '');
         const mio = d.equipos?.[0]?.includes(yo) ? 0 : 1;
-        // barra del tira y afloja
-        this.caja(280, 440, 400, 22, 11, '#ffffff', '#3b1f0e', 4);
+        this.caja(280, 444, 400, 6, 3, 'rgba(242,230,214,.15)', null);
         const x = 480 + (d.pos || 0) * 196;
-        this.caja(x - 10, 432, 20, 38, 8, '#d42a18', '#3b1f0e', 3);
-        ayuda(`¡TIRA HACIA LA ${mio === 0 ? 'IZQUIERDA' : 'DERECHA'}!`, '#ffd23f', 24);
+        this.caja(x - 3, 436, 6, 22, 3, '#e0533f', null);
+        ayuda(`Tira hacia la ${mio === 0 ? 'izquierda' : 'derecha'}`, TINTA, 24);
         break;
       }
       case 'tarta':
-        this.etiquetas((id) => (d.eleccion[id] != null ? `🎂${d.eleccion[id] + 1}` : '🤔'));
-        ayuda(d.eleccion[yo] != null ? `¡Has elegido la ${d.eleccion[yo] + 1}!` : 'TOCA UNA TARTA (1-5)', '#ffd23f', 26);
+        this.etiquetas((id) => (d.eleccion[id] != null ? `TARTA ${d.eleccion[id] + 1}` : ''));
+        ayuda(d.eleccion[yo] != null ? `Has elegido la ${d.eleccion[yo] + 1}` : 'Elige una tarta · 1 a 5', TINTA, 24);
         break;
+      case 'trileros': {
+        const mezclando = ahora - d.tj < this.msMezcla();
+        this.etiquetas((id) => (d.eleccion[id] != null ? `CUBILETE ${d.eleccion[id] + 1}` : ''));
+        ayuda(mezclando ? 'Sigue la ficha' : d.eleccion[yo] != null ? `Cubilete ${d.eleccion[yo] + 1}` : '¿Dónde está? · 1, 2 o 3', mezclando ? SUAVE : TINTA, 26);
+        break;
+      }
+      case 'globo':
+        this.etiquetas((id) => (d.falso[id] ? 'REVENTADO' : String(Math.max(d.pulsos[id] || 0, id === yo ? d.mis : 0))));
+        ayuda(d.falso[yo] ? 'Reventado' : m.ayuda, d.falso[yo] ? '#e0533f' : TINTA, 26);
+        break;
+      case 'cronometro':
+        this.etiquetas((id) => (d.parado[id] ? 'PARADO' : ''));
+        ayuda(d.parado[yo] ? 'Parado · a ver cuánto' : (ahora - d.tj) < (d.visible || MS_CRONO_VISIBLE) ? 'Cuenta…' : m.ayuda, TINTA, 26);
+        break;
+      case 'simon': {
+        const viendo = ahora - d.tj < this.msSimon();
+        this.etiquetas((id) => { const s = d.simon[id]; return !s ? '' : s.ok === false ? 'FALLO' : `${s.n}/5`; });
+        const s = d.simon[yo];
+        ayuda(viendo ? 'Memoriza' : s?.ok === false ? 'Fallaste' : s?.n >= 5 ? 'Perfecto' : `Repite · ${s?.n || 0}/5`, s?.ok === false ? '#e0533f' : viendo ? SUAVE : TINTA, 26);
+        break;
+      }
+      case 'torre': {
+        this.etiquetas(() => '');
+        const tr = d.torre[yo];
+        ayuda(tr?.fin ? 'Se te cayó' : m.ayuda, tr?.fin ? '#e0533f' : TINTA, 26);
+        break;
+      }
       default: break;
     }
   }
@@ -401,25 +508,29 @@ export class Fiesta {
   hudFin(ahora) {
     const d = this.d, k = (ahora - d.tf) / 1000, yo = this.yo(), c = this.cx;
     if (k < 2.6) {
-      c.save(); c.translate(480, 120); c.scale(1.8 - salida(k / 0.35) * 0.8, 1.8 - salida(k / 0.35) * 0.8);
-      this.rotulo(d.juego === 'patos' ? `¡HABÍA ${d.real} PATOS!` : '¡SE ACABÓ!', 0, 0, 56, '#ffd23f'); c.restore();
+      c.save(); c.globalAlpha = suave(k / 0.25); c.translate(480, 110); const z = 1.15 - 0.15 * suave(k / 0.4); c.scale(z, z);
+      this.titular(d.juego === 'patos' ? `Había ${d.real} patos` : d.juego === 'trileros' ? `Estaba en el ${d.bueno + 1}` : 'Tiempo', 0, 0, 60, TINTA); c.restore();
       this.etiquetas((id) => d.detalle[id] || '');
       return;
     }
     const puesto = d.puestos[d.orden.indexOf(yo)];
-    c.save(); c.translate(480, 54); c.scale(1.6 - salida((k - 2.6) / 0.35) * 0.6, 1.6 - salida((k - 2.6) / 0.35) * 0.6);
-    this.rotulo(puesto === 1 ? '¡HAS GANADO!' : (d.texto || '').toUpperCase(), 0, 0, 36, puesto === 1 ? '#ffd23f' : '#ffffff'); c.restore();
+    c.save(); c.globalAlpha = suave((k - 2.6) / 0.3);
+    this.titular(puesto === 1 ? 'Has ganado' : (d.texto || '').replace(/[¡!]/g, ''), 480, 56, 40, puesto === 1 ? AMBAR : TINTA);
+    c.restore();
     // tabla de resultados
-    const filas = d.orden.length, alto = 44;
-    this.caja(170, 520 - filas * alto - 24, 620, filas * alto + 14, 20, 'rgba(255,247,230,.96)');
+    const filas = d.orden.length, alto = 42, y0 = 520 - filas * alto - 18;
+    this.caja(190, y0, 580, filas * alto + 10, 12);
     d.orden.forEach((id, i) => {
-      const y = 520 - (filas - i) * alto - 4;
-      this.texto(`${d.puestos[i]}º`, 200, y, 22, '#3b1f0e');
-      this.avatar(id, 248, y, 36);
-      this.texto(this.nombre(id), 276, y, 19, '#3b1f0e', 'left');
-      this.texto(d.detalle[id] || '', 470, y, 16, '#6e4f3a', 'left', 600);
+      const y = y0 + 26 + i * alto;
+      if (i) { c.fillStyle = LINEA; c.fillRect(206, y - alto / 2, 548, 1); }
+      this.titular(`${d.puestos[i]}`, 222, y, 24, d.puestos[i] === 1 ? AMBAR : SUAVE);
+      this.avatar(id, 266, y, 30);
+      this.texto(this.nombre(id), 292, y, 17, TINTA, 'left', 700);
+      this.texto(d.detalle[id] || '', 470, y, 15, SUAVE, 'left', 500);
       const n = d.premio[id] || 0;
-      this.texto(PREMIO_TEXTO(n), 770, y, 16, n < 0 ? '#2e9a4a' : n > 0 ? '#d43a2a' : '#6e4f3a', 'right', 700);
+      this.texto(PREMIO_TEXTO(n), 754, y, 15, n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
     });
   }
 }
+// para pruebas
+export { COLORES_FICHA };

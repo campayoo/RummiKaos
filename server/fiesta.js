@@ -14,11 +14,16 @@
 //   patos        Cuenta patos: pulsa una vez por cada pato; gana quien más se acerque.
 //   espagueti    Tira y afloja: 2 contra 2 tirando de un espagueti gigante.
 //   tarta        La tarta sorpresa: elige una de 5 tartas; dentro hay fresas… o nata en la cara.
+//   trileros     Los trileros: sigue la ficha bajo los cubiletes y elige el bueno (el más rápido en acertar gana).
+//   globo        Globo explosivo: hincha tu globo todo lo que te atrevas… cada uno revienta en un punto secreto.
+//   cronometro   Cuenta hasta 10: el reloj se esconde a los 3 s; pulsa cuando creas que van 10 s.
+//   simon        Simón dice: memoriza la secuencia de colores y repítela sin fallar.
+//   torre        Torre de fichas: la ficha va y viene; suéltala encima de la torre. Lo que sobresale, se cae.
 //
 // Premios según el puesto: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º nada, 4º roba 1.
 // (En el 2 contra 2: los ganadores devuelven 1 cada uno y los perdedores roban 1.)
 
-export const MINIJUEGOS = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta'];
+export const MINIJUEGOS = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre'];
 export const MS_PRESENTACION = 7500;
 export const MS_RESULTADOS = 7000;
 export const PREMIO_POR_PUESTO = [-2, -1, 0, 1]; // negativo: fichas que devuelves al pozo; positivo: las que robas
@@ -35,6 +40,18 @@ const MS_ESPAGUETI = 11000;
 export const TIRON = 0.022; // lo que mueve cada pulsación el espagueti (de -1 a 1)
 const MS_TARTA = 9000;
 const MS_HUEVO_MAX = 3000; // tras el «¡YA!»
+// trileros: se ve la ficha, se mezclan los cubiletes (cada vez más rápido) y luego hay tiempo para elegir
+export const MS_ENSENAR = 1400, MS_ELEGIR_TRILEROS = 4500;
+// globo: cada globo revienta en un número secreto de bombeos
+export const MS_GLOBO = 10000, GLOBO_MIN = 16, GLOBO_MAX = 34;
+// cronómetro: objetivo 10 s; el reloj se ve los 3 primeros
+export const OBJETIVO_CRONO = 10000, MS_CRONO_VISIBLE = 3000; const MS_CRONO = 16000;
+// simón: 5 colores, cada uno se enseña 650 ms
+export const LARGO_SIMON = 5, MS_COLOR_SIMON = 650; const MS_RESPONDER_SIMON = 7000;
+// torre: la ficha va y viene con este periodo; ancho inicial 1, máximo 8 pisos
+export const PERIODO_TORRE = 2200, MAX_PISOS = 8; const MS_TORRE = 16000, AMPLITUD_TORRE = 1.1;
+/** Dónde está (de -1,1 por la amplitud) la ficha que va y viene, ms después de soltar la anterior. */
+export const posTorre = (ms) => Math.sin((ms / PERIODO_TORRE) * Math.PI * 2 - Math.PI / 2) * AMPLITUD_TORRE;
 
 export const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
 
@@ -92,6 +109,33 @@ function empezarJuego(p) {
       f.eleccion = {}; f.finFase = t + MS_TARTA;
       break;
     }
+    case 'trileros': {
+      // la ficha empieza bajo un cubilete; cada cambio intercambia dos posiciones (cada vez más rápido)
+      const inicio = Math.floor(p.rng() * 3), cambios = [];
+      let ms = 0, dur = 520;
+      while (ms < 5200) { const a = Math.floor(p.rng() * 3), b = (a + 1 + Math.floor(p.rng() * 2)) % 3; cambios.push([a, b, dur]); ms += dur; dur = Math.max(230, dur * 0.9); }
+      let pos = inicio; for (const [a, b] of cambios) pos = pos === a ? b : pos === b ? a : pos;
+      f.bueno = pos; f.eleccion = {}; f.cuando = {};
+      f.tElegir = t + MS_ENSENAR + ms; f.finFase = f.tElegir + MS_ELEGIR_TRILEROS;
+      Object.assign(extra, { inicio, cambios, msEnsenar: MS_ENSENAR });
+      break;
+    }
+    case 'globo':
+      f.limite = Object.fromEntries(f.ids.map((id) => [id, GLOBO_MIN + Math.floor(p.rng() * (GLOBO_MAX - GLOBO_MIN + 1))]));
+      f.reventado = {}; f.finFase = t + MS_GLOBO;
+      break;
+    case 'cronometro': f.parada = {}; f.finFase = t + MS_CRONO; extra.visible = MS_CRONO_VISIBLE; break;
+    case 'simon': {
+      f.secuencia = Array.from({ length: LARGO_SIMON }, () => Math.floor(p.rng() * 4));
+      f.tResponder = t + LARGO_SIMON * MS_COLOR_SIMON + 700; f.finFase = f.tResponder + MS_RESPONDER_SIMON;
+      f.progreso = Object.fromEntries(f.ids.map((id) => [id, 0])); f.fallo = {}; f.completo = {};
+      Object.assign(extra, { secuencia: f.secuencia, msColor: MS_COLOR_SIMON });
+      break;
+    }
+    case 'torre':
+      f.torre = Object.fromEntries(f.ids.map((id) => [id, { pisos: [{ x: 0, ancho: 1 }], desde: t, caida: false }]));
+      f.finFase = t + MS_TORRE;
+      break;
   }
   p.avisar({ tipo: 'fiesta', fase: 'juego', juego: f.juego, ms: f.finFase - t, equipos: f.equipos || null, ...extra });
 }
@@ -130,6 +174,32 @@ export function accionFiesta(p, id, accion, valor) {
         p.avisar({ tipo: 'fiesta', fase: 'parado', jugador: id, valor: +f.nivel[id].toFixed(3) });
         if (f.ids.every((x) => f.nivel[x] != null)) terminarJuego(p);
         return true;
+      case 'globo': {
+        if (f.reventado[id] != null || !pulso()) return false;
+        if (f.pulsos[id] >= f.limite[id]) { f.reventado[id] = t; p.avisar({ tipo: 'fiesta', fase: 'reventado', jugador: id }); }
+        if (f.ids.every((x) => f.reventado[x] != null)) terminarJuego(p);
+        return true;
+      }
+      case 'cronometro':
+        if (f.parada[id] != null) return false;
+        f.parada[id] = t - f.t0;
+        p.avisar({ tipo: 'fiesta', fase: 'parado', jugador: id, valor: null }); // el tiempo, al final (si no, se copian)
+        if (f.ids.every((x) => f.parada[x] != null)) terminarJuego(p);
+        return true;
+      case 'torre': {
+        const tr = f.torre[id];
+        if (tr.caida || tr.pisos.length > MAX_PISOS || t - tr.desde < 250) return false;
+        // el cliente dice cuántos ms llevaba la ficha moviéndose cuando pulsó (para que no cuente el retraso de la red);
+        // solo se acepta si cuadra con lo que sabe el servidor
+        const est = t - tr.desde, ms = Number.isFinite(valor) ? Math.min(est, Math.max(est - 300, valor)) : est;
+        const x = posTorre(ms), arriba = tr.pisos[tr.pisos.length - 1];
+        const izq = Math.max(x - arriba.ancho / 2, arriba.x - arriba.ancho / 2), der = Math.min(x + arriba.ancho / 2, arriba.x + arriba.ancho / 2);
+        tr.desde = t;
+        if (der - izq <= 0.04) { tr.caida = true; p.avisar({ tipo: 'fiesta', fase: 'caida', jugador: id, x: +x.toFixed(3) }); }
+        else { tr.pisos.push({ x: (izq + der) / 2, ancho: der - izq }); p.avisar({ tipo: 'fiesta', fase: 'apilada', jugador: id, x: +x.toFixed(3), centro: +((izq + der) / 2).toFixed(3), ancho: +(der - izq).toFixed(3), n: tr.pisos.length - 1 }); }
+        if (f.ids.every((x2) => f.torre[x2].caida || f.torre[x2].pisos.length > MAX_PISOS)) terminarJuego(p);
+        return true;
+      }
       case 'croqueta': {
         if (f.quien !== id || t - f.desde < MS_AGARRE) return false;
         f.tenido[id] += t - f.desde;
@@ -140,6 +210,24 @@ export function accionFiesta(p, id, accion, valor) {
       }
       default: return false;
     }
+  }
+  if (accion === 'elegir' && f.juego === 'trileros') {
+    const k = Number(valor);
+    if (!Number.isInteger(k) || k < 0 || k > 2 || f.eleccion[id] != null || t < f.tElegir) return false;
+    f.eleccion[id] = k; f.cuando[id] = t - f.tElegir;
+    p.avisar({ tipo: 'fiesta', fase: 'elegida', jugador: id, valor: k });
+    if (f.ids.every((x) => f.eleccion[x] != null)) terminarJuego(p);
+    return true;
+  }
+  if (accion === 'elegir' && f.juego === 'simon') {
+    const k = Number(valor);
+    if (!Number.isInteger(k) || k < 0 || k > 3 || t < f.tResponder || f.fallo[id] || f.completo[id] != null) return false;
+    const ok = f.secuencia[f.progreso[id]] === k;
+    if (ok) f.progreso[id] += 1; else f.fallo[id] = true;
+    if (ok && f.progreso[id] === LARGO_SIMON) f.completo[id] = t - f.tResponder;
+    p.avisar({ tipo: 'fiesta', fase: 'simon', jugador: id, ok, n: f.progreso[id] });
+    if (f.ids.every((x) => f.fallo[x] || f.completo[x] != null)) terminarJuego(p);
+    return true;
   }
   if (accion === 'elegir' && f.juego === 'tarta') {
     const k = Number(valor);
@@ -209,6 +297,36 @@ function terminarJuego(p) {
       extra.contenido = f.contenido; extra.eleccion = f.eleccion;
       break;
     }
+    case 'trileros': {
+      orden = porValor((id) => (f.eleccion[id] === f.bueno ? f.cuando[id] : f.eleccion[id] != null ? 1e7 + f.cuando[id] : 1e9));
+      orden.forEach((id) => { detalle[id] = f.eleccion[id] == null ? 'no eligió' : f.eleccion[id] === f.bueno ? `¡acertó en ${(f.cuando[id] / 1000).toFixed(1)} s!` : 'cubilete vacío'; });
+      Object.assign(extra, { bueno: f.bueno, eleccion: f.eleccion });
+      break;
+    }
+    case 'globo':
+      orden = porValor((id) => (f.reventado[id] != null ? 1e9 - f.pulsos[id] : -f.pulsos[id]));
+      orden.forEach((id) => { detalle[id] = f.reventado[id] != null ? `¡PUM! (aguantaba ${f.limite[id] - 1})` : `${f.pulsos[id]} bombeos (aguantaba ${f.limite[id] - 1})`; });
+      extra.limite = f.limite;
+      break;
+    case 'cronometro': {
+      const dist = (id) => (f.parada[id] == null ? 1e9 : Math.abs(f.parada[id] - OBJETIVO_CRONO));
+      orden = porValor(dist);
+      orden.forEach((id) => { detalle[id] = f.parada[id] == null ? 'no paró' : `${(f.parada[id] / 1000).toFixed(2)} s`; });
+      extra.parada = f.parada;
+      break;
+    }
+    case 'simon':
+      orden = porValor((id) => (f.completo[id] != null ? f.completo[id] : 1e8 - f.progreso[id] * 1e6));
+      orden.forEach((id) => { detalle[id] = f.completo[id] != null ? `¡perfecto en ${(f.completo[id] / 1000).toFixed(1)} s!` : `${f.progreso[id]} de ${LARGO_SIMON}`; });
+      extra.secuencia = f.secuencia;
+      break;
+    case 'torre': {
+      const pisos = (id) => f.torre[id].pisos.length - 1;
+      const ancho = (id) => f.torre[id].pisos.slice(1).reduce((s, x) => s + x.ancho, 0);
+      orden = porValor((id) => -pisos(id) * 100 - ancho(id));
+      orden.forEach((id) => { detalle[id] = `${pisos(id)} piso${pisos(id) === 1 ? '' : 's'}`; });
+      break;
+    }
   }
   // premios
   const premio = {};
@@ -244,7 +362,7 @@ export function ticFiesta(p) {
   if (f.fase === 'presentacion') { if (t >= f.finFase) empezarJuego(p); return; }
   if (f.fase === 'fin') { if (t >= f.finFase) p.acabarFiesta(); return; }
   if (f.juego === 'huevo' && !f.yaAvisado && t >= f.tYa) { f.yaAvisado = true; p.avisar({ tipo: 'fiesta', fase: 'ya' }); }
-  if ((f.juego === 'mantequilla' || f.juego === 'espagueti') && t - f.marcador >= 200) {
+  if ((f.juego === 'mantequilla' || f.juego === 'espagueti' || f.juego === 'globo') && t - f.marcador >= 200) {
     f.marcador = t;
     p.avisar({ tipo: 'fiesta', fase: 'marcador', pulsos: { ...f.pulsos }, pos: f.pos ?? null });
   }
@@ -275,6 +393,33 @@ export function botFiesta(p, bot) {
       if (b.cuenta == null) b.cuenta = Math.max(0, f.real + Math.round((rng() - 0.5) * 5));
       const quiere = Math.round(b.cuenta * Math.min(1, (t - f.t0) / (MS_PATOS - 2000)));
       if (f.pulsos[id] < quiere) accionFiesta(p, id, 'pulsar');
+      break;
+    }
+    case 'trileros':
+      // a veces se lían siguiendo los cubiletes
+      if (f.eleccion[id] == null && t >= f.tElegir + b.reaccion * 2) accionFiesta(p, id, 'elegir', rng() < 0.6 ? f.bueno : Math.floor(rng() * 3));
+      break;
+    case 'globo':
+      b.meta ??= 12 + Math.floor(rng() * 16);
+      if (f.reventado[id] == null && f.pulsos[id] < b.meta && rng() < 0.55) accionFiesta(p, id, 'pulsar');
+      break;
+    case 'cronometro':
+      b.crono ??= OBJETIVO_CRONO + (rng() - 0.5) * 2400;
+      if (f.parada[id] == null && t - f.t0 >= b.crono) accionFiesta(p, id, 'pulsar');
+      break;
+    case 'simon':
+      if (t >= f.tResponder + b.espera && !f.fallo[id] && f.completo[id] == null && rng() < 0.3) {
+        const bien = f.secuencia[f.progreso[id]];
+        accionFiesta(p, id, 'elegir', rng() < 0.9 ? bien : (bien + 1) % 4);
+      }
+      break;
+    case 'torre': {
+      const tr = f.torre[id];
+      if (tr.caida || tr.pisos.length > MAX_PISOS) break;
+      const arriba = tr.pisos[tr.pisos.length - 1], ms = t - tr.desde;
+      // suelta cuando la ficha pasa cerca del centro de la torre (con algo de puntería)
+      b.tol ??= 0.08 + rng() * 0.22;
+      if (ms > 400 && Math.abs(posTorre(ms) - arriba.x) < b.tol && rng() < 0.5) accionFiesta(p, id, 'pulsar');
       break;
     }
     case 'tarta':

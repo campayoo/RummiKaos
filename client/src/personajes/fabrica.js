@@ -4,6 +4,7 @@
 // Solo los ojos, la boca abierta, las gafas y lo que llevan en la mano son piezas sueltas,
 // igual que los ojos de un muñeco de stop-motion.
 import * as THREE from 'three';
+import { acabado } from './acabado.js';
 import { arcilla, metal, brillante, texturaTexto } from './materiales.js';
 import { Escultor, TIPO, materialPlastilina } from './escultor.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -796,7 +797,7 @@ function crearDesdeModelo(d) {
   const ESC = d.escalaModelo || 1.75;
   let H = null;
   const listo = cargarModelo(d.modelo).then((g) => {
-    const obj = clonarConEsqueleto(g.scene);
+    const obj = acabado(clonarConEsqueleto(g.scene));
     const b = (n) => obj.getObjectByName(n) || null;
     obj.updateMatrixWorld(true);
     const pc = new THREE.Vector3(); (b('cadera') || obj).getWorldPosition(pc);

@@ -15,7 +15,7 @@ const $ = (id) => document.getElementById(id);
 // fotos: se hacen en el navegador a partir de los modelos 3D (mientras tanto, las imágenes de /retratos)
 let RETRATOS = {};
 const retrato = (clave) => RETRATOS[clave] || `/retratos/${clave}.jpg`;
-const EMOTE_NOMBRE = { saludar: '👋 Saludar', reir: '😂 Reír', aplaudir: '👏 Aplaudir', llorar: '😭 Llorar', senalar: '👉 ¡Te pillé!', encoger: '🤷 Ni idea', golpear: '👊 Golpe en la mesa', bailar: '💃 Bailar' };
+const EMOTE_NOMBRE = { saludar: 'Saludar', reir: 'Reírse', aplaudir: 'Aplaudir', llorar: 'Lamentarse', senalar: 'Señalar', encoger: 'Ni idea', golpear: 'Golpe en la mesa', bailar: 'Bailar' };
 
 const red = new Red();
 const mundo = new Mundo($('mundo'));
@@ -199,7 +199,7 @@ red.on('sala', (s) => {
     const img = document.createElement('img'); img.src = retrato(j.personaje); img.alt = '';
     const d = document.createElement('div');
     const n = document.createElement('b'); n.textContent = j.nombre + (j.id === red.id ? ' (tú)' : '');
-    const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = j.id === s.anfitrion ? '👑 ANFITRIÓN' : (j.bot ? '🤖 BOT' : CATALOGO[j.personaje]?.nombre || '');
+    const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = j.id === s.anfitrion ? 'ANFITRIÓN' : (j.bot ? 'BOT' : CATALOGO[j.personaje]?.nombre || '');
     d.append(n, a); li.append(img, d); ul.appendChild(li);
   }
   $('btn-empezar').disabled = s.anfitrion !== red.id;
@@ -256,7 +256,7 @@ function pintarHud() {
     const d = document.createElement('div');
     d.className = 'jug' + (j.id === e.turno ? ' turno' : '');
     const img = document.createElement('img'); img.src = retrato(j.personaje); img.alt = '';
-    const n = document.createElement('span'); n.textContent = (j.id === red.id ? 'Tú' : j.nombre) + (j.conectado ? '' : ' 💤');
+    const n = document.createElement('span'); n.textContent = (j.id === red.id ? 'Tú' : j.nombre) + (j.conectado ? '' : ' (desconectado)');
     const f = document.createElement('span'); f.className = 'n'; f.textContent = j.fichas;
     d.append(img, n, f); cont.appendChild(d);
   });
@@ -287,6 +287,12 @@ function alternarFicha(id) {
 setInterval(() => {
   if (!estado || estado.fase !== 'jugando') return;
   const max = estado.segundos || 45;
+  if (estado.ultima) {
+    const s = Math.max(0, Math.ceil((finUltima - Date.now()) / 1000));
+    $('segundos').textContent = '0:' + String(s).padStart(2, '0'); $('sub-reloj').textContent = '⏳ ¡Última palabra!';
+    $('ultima-tiempo').style.width = Math.max(0, (finUltima - Date.now()) / (estado.ultima.msTotal || 8000)) * 100 + '%';
+    return;
+  }
   if (estado.pausado) { $('segundos').textContent = '⏸'; $('sub-reloj').textContent = '⏸ Minijuego de fin de ronda'; return; }
   const s = Math.max(0, Math.ceil((estado.limite - Date.now()) / 1000));
   $('segundos').textContent = '0:' + String(Math.min(max, s)).padStart(2, '0');
@@ -309,22 +315,25 @@ red.on('evento', (ev) => {
     case 'roba': mundo.animo(ev.jugador, 'roba', 1.5); narrar(`${nombreDe(ev.jugador)} roba del pozo.`); break;
     case 'tiempo': narrar(ev.texto); break;
     case 'gesto': mundo.animo(ev.jugador, ev.gesto === 'manga' ? (Math.random() < 0.5 ? 'esconde' : 'guarda') : 'roba', ev.gesto === 'manga' ? 2.6 : 1); break;
-    case 'sospecha': narrar(ev.texto); destello('¡LO HAS VISTO!', '#b893f0'); break;
+    case 'sospecha': narrar(ev.texto); destello('Lo has visto', '#b9a6ff'); break;
     case 'acusacion':
       mundo.emote(ev.jugador, 'senalar');
       mundo.animo(ev.objetivo, ev.acierto ? 'pillado' : 'gana', 2.5);
       if (!ev.acierto) mundo.animo(ev.jugador, 'llora', 2.5);
-      destello(ev.acierto ? '¡PILLADO!' : 'ERA INOCENTE…', ev.acierto ? '#ffd23f' : '#6ecbff');
+      destello(ev.acierto ? 'Pillado' : 'Era inocente', ev.acierto ? '#e3a33b' : '#8fc3e8');
       narrar(ev.texto); break;
     case 'espiado': mostrarFichas(`ESPÍAS A ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 6000); break;
     case 'chivato': mostrarFichas(`LA MANO DE ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 9000); break;
     case 'fiesta': eventoFiesta(ev); break;
     case 'sorpresa': eventoSorpresa(ev); break;
-    case 'pillado-espiando': mundo.emote(ev.objetivo, 'senalar'); mundo.animo(ev.jugador, 'pillado', 2); narrar(ev.texto); if (ev.jugador === red.id) destello('¡TE HAN VISTO!', '#ff5a5f'); break;
+    case 'pillado-espiando': mundo.emote(ev.objetivo, 'senalar'); mundo.animo(ev.jugador, 'pillado', 2); narrar(ev.texto); if (ev.jugador === red.id) destello('Te han visto', '#e0533f'); break;
     case 'emote': mundo.emote(ev.jugador, ev.emote); break;
+    case 'lanzar': mundo.pelea.remoto(ev); break;
+    case 'golpe': mundo.pelea.golpe(ev); if (ev.objetivo === red.id) narrar(`¡${nombreDe(ev.jugador)} te ha dado${ev.como === 'puño' ? ' un guantazo' : ' con algo'}!`); else if (ev.jugador === red.id && ev.como === 'objeto') narrar(`¡Le has dado a ${nombreDe(ev.objetivo)}!`); break;
+    case 'ultima': eventoUltima(ev); break;
     case 'error': narrar(ev.texto); avisar(ev.texto, 'mal'); break;
     case 'texto': narrar(ev.texto); break;
-    case 'fin': destello(ev.texto, '#ffd23f'); break;
+    case 'fin': destello(ev.texto, '#e3a33b'); break;
     default: break;
   }
 });
@@ -346,7 +355,7 @@ function mostrarFin() {
   });
   const ol = $('lista-fin');
   ol.replaceChildren();
-  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${r.puntos === 0 ? 'sin fichas 🏆' : `${r.puntos} puntos`}`; ol.appendChild(li); });
+  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${r.puntos === 0 ? 'sin fichas' : `${r.puntos} puntos`}`; ol.appendChild(li); });
   setTimeout(() => ir('p-fin'), 2500);
 }
 $('btn-volver-menu').onclick = () => { red.olvidar(); location.reload(); };
@@ -356,7 +365,7 @@ $('btn-guia-pausa').onclick = () => abrirCapa('p-guia');
 $('btn-ajustes-pausa').onclick = () => abrirCapa('p-ajustes');
 let seguroSalir = 0;
 $('btn-abandonar').onclick = () => {
-  if (Date.now() - seguroSalir > 3000) { seguroSalir = Date.now(); $('btn-abandonar').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { $('btn-abandonar').textContent = '🚪 Salir de la partida'; }, 3000); return; }
+  if (Date.now() - seguroSalir > 3000) { seguroSalir = Date.now(); $('btn-abandonar').textContent = '¿Seguro? Pulsa otra vez'; setTimeout(() => { $('btn-abandonar').textContent = 'Salir de la partida'; }, 3000); return; }
   red.olvidar(); location.reload();
 };
 
@@ -379,7 +388,7 @@ $('btn-esconder').onclick = () => {
   if (!id) return avisar(tableroAbierto() ? 'Toca primero en tu atril la ficha que quieres esconder (que no esté en la mesa).' : 'Toca primero en tu atril la ficha que quieres esconder.');
   seleccion.delete(id);
   if (tableroAbierto()) { tablero.sel = null; tablero.quitarDeAtril?.(id); }
-  red.esconder(id).then((r) => { if (r.ok) destello('SHHH…', '#b893f0'); }).catch(fallo);
+  red.esconder(id).then((r) => { if (r.ok) destello('Escondida', '#b9a6ff'); }).catch(fallo);
 };
 // Solo un panel flotante abierto a la vez
 const PANELES = ['elegir-acusado', 'emotes', 'vistas'];
@@ -429,7 +438,11 @@ mundo.alClicar = (tipo, dato) => {
   const FRASES = { tele: 'Cambias de canal. No hay nada bueno.', nevera: 'Abres la nevera… solo hay Cola Loca.', sofa: 'El sofá cruje. Huele a patatas.', espejo: 'Te miras al espejo: qué cara de farol tienes.', pato: '¡Cuac! El patito pita.', cuco: '¡Cucú! ¡Cucú!', alce: 'El alce te mira con sus gafas de sol.', gramola: '¡Suena la música!', planta: 'Riegas la planta con tu bebida.', flor: 'Hueles la flor. Achís.', cartel: 'EL COMODÍN LOCO: aquí se hacen trampas desde 1987.', pelota: '¡Pelotazo! A ver a quién le da…', vela: 'Juegas con la vela.', lampara: 'Empujas la lámpara: las sombras bailan.', dado: 'Tiras el dado por aburrimiento.', gato: 'El gato salta y te mira con desprecio.', diana: '¡Dardo! Se clava en la diana.', barril: 'Golpeas el barril. Suena hueco.', botella: 'Las botellas tintinean.', vaso: 'Brindas con nadie.', poker: 'Haces una torre con las fichas de póker.' };
   if (tipo === 'objeto' && FRASES[dato]) narrar(FRASES[dato]);
 };
-mundo.alGolpear = (id) => { narrar(`¡PUM! La pelota le da en la cabeza a ${nombreDe(id)}.`); destello('¡PUM!', '#ff8f92'); };
+// pelearse: lanzar cosas y guantazos
+mundo.pelea.alLanzar = (d) => red.lanzar(d);
+mundo.pelea.alDar = (id, como) => red.golpe(id, como);
+mundo.alCoger = (si) => { if (si) avisar('¡Lo tienes! Apunta y suelta para lanzarlo.', 'ok', 1800); };
+mundo.alRecibir = (id) => { if (id === red.id) { mundo.temblor(0.45); document.body.classList.remove('golpeado'); void document.body.offsetWidth; document.body.classList.add('golpeado'); } };
 
 // teclado (ordenador)
 addEventListener('keydown', (e) => {
@@ -446,6 +459,7 @@ addEventListener('keydown', (e) => {
   if (k === 'a') $('btn-acusar').click();
   if (k === 'q') espiar(-1);
   if (k === 'e') espiar(1);
+  if (k === 'f') { const id = mundo.personajeMirado(); if (id) mundo.pelea.pegar(id); else avisar('Mira a alguien para darle un guantazo (F o clic derecho).'); }
   const n = Number(k);
   if (n >= 1 && n <= LISTA_EMOTES.length) lanzarEmote(LISTA_EMOTES[n - 1]);
 });
@@ -469,6 +483,26 @@ function mostrarFichas(titulo, fichas, ms) {
   clearTimeout(tVistas); tVistas = setTimeout(() => { $('vistas').hidden = true; }, ms);
 }
 
+// ---------------- Última palabra: atril vacío, ¿le acusas antes de que gane? ----------------
+let finUltima = 0;
+function eventoUltima(ev) {
+  finUltima = Date.now() + ev.ms;
+  narrar(ev.texto);
+  if (tableroAbierto()) cerrarTablero();
+  const yo = ev.jugador === red.id;
+  const j = estado?.jugadores.find((x) => x.id === ev.jugador);
+  $('ultima-retrato').src = retrato(j?.personaje || 'platano');
+  $('ultima-titulo').textContent = yo ? 'Te has quedado sin fichas' : `${j?.nombre || '¿?'} se ha quedado sin fichas`;
+  $('ultima-texto').textContent = yo ? 'Aguanta el tipo: si nadie te acusa con razón, ganas.' : '¿Tendrá algo escondido en la manga? Acúsale antes de que gane.';
+  $('btn-acusar-ultima').hidden = yo;
+  $('btn-acusar-ultima').onclick = () => { $('btn-acusar-ultima').disabled = true; red.acusar(ev.jugador).catch(fallo); };
+  $('btn-acusar-ultima').disabled = false;
+  $('ultima').hidden = false;
+  mundo.animo(ev.jugador, yo ? 'normal' : 'piensa', 8);
+  destello(yo ? 'Aguanta' : 'Última palabra', '#e0533f');
+}
+red.on('estado', (e) => { if (!e.ultima) $('ultima').hidden = true; else if (e.ultima) e.ultima.msTotal = 8000; });
+
 // ---------------- Minijuego de fin de ronda (ver fiesta/) ----------------
 const fiesta = new Fiesta({
   capa: $('fiesta'), lienzo3d: $('fiesta-3d'), lienzoHud: $('fiesta-hud'), boton: $('fiesta-pulsa'), red, retrato,
@@ -491,8 +525,8 @@ red.on('estado', (e) => { if (fiesta.activo && !e.pausado && fiesta.d?.fase !== 
 
 // ---------------- Eventos sorpresa ----------------
 function eventoSorpresa(ev) {
-  const TITULO = { terremoto: '¡TERREMOTO!', apagon: '¡APAGÓN!', gato: '¡EL GATO!', relampago: '¡RONDA RELÁMPAGO!', baile: '¡A BAILAR!' };
-  destello(TITULO[ev.evento] || '¡SORPRESA!', ev.evento === 'apagon' ? '#b893f0' : '#ffd23f');
+  const TITULO = { terremoto: 'Terremoto', apagon: 'Apagón', gato: 'El gato', relampago: 'Ronda relámpago', baile: 'Baile' };
+  destello(TITULO[ev.evento] || 'Sorpresa', ev.evento === 'apagon' ? '#b9a6ff' : '#e3a33b');
   narrar(ev.texto);
   if (ev.evento === 'terremoto') mundo.temblor(1.6);
   if (ev.evento === 'apagon') mundo.apagon(ev.ms || 12000);

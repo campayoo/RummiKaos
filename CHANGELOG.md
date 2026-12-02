@@ -2,6 +2,25 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-02
+
+### Añadido
+- **5 minijuegos nuevos**, ya son 12: Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice y Torre de fichas.
+- **Última palabra**: quien vacía el atril no gana al momento; los demás tienen 8 segundos para acusarle. Si escondía fichas y nadie le pilla, gana igual.
+- **Pelea en la taberna**: mantén pulsado un objeto (pelota, dados, jarras, botellas, el pato, fichas de póker, un plátano, una taza, un zapato, un libro, un cojín) para cogerlo y suéltalo para lanzarlo. Si le da a alguien, se lleva el golpe. Puñetazo con <kbd>F</kbd> o clic derecho.
+- Animaciones de golpe y de puñetazo; destello y temblor de pantalla al recibir.
+- Acabado nuevo de los personajes: vinilo con terciopelo, barniz en ojos y gafas y luz de recorte cálida.
+
+### Cambiado
+- **Dirección visual nueva, más adulta**: taberna de noche (papel pintado verde botella, madera oscura, luz de luna y bombillas de filamento), interfaz de cristal ahumado con líneas finas y ámbar, tipografías Big Shoulders Display y Barlow.
+- Minijuegos en un plató nocturno con focos y tiras de luz; rótulos y tarjetas rediseñados; podio de metal con brasas en lugar de confeti.
+- Textos sin emojis ni onomatopeyas.
+- El contador de fichas de cada jugador incluye las que tiene escondidas.
+- README reescrito y web de documentación con el estilo nuevo.
+
+### Quitado
+- Quedarte sin fichas con algo en la manga ya no te castiga con 3 fichas: ahora decide la última palabra.
+
 ## [1.1.0] - 2026-12-02
 
 ### Añadido

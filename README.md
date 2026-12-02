@@ -1,39 +1,80 @@
 <div align="center">
 
-# 🎲 RummiKaos
+<img src="docs/img/partida.jpg" alt="Una partida de RummiKaos: la mesa de la taberna de noche, el atril con las fichas y los rivales enfrente" width="860">
 
-**Rummikub online en 3D, con trampas, minijuegos en 3D cada ronda y eventos sorpresa.**
+# RummiKaos
 
-Siéntate a la mesa con tus amigos (o con bots) y juega una partida de Rummikub de verdad.<br>
-Pero aquí puedes esconder fichas en la manga, espiar al de al lado y acusar al tramposo.
+**Rummikub en 3D con trampas, para cuatro, en el navegador.**
+Esconde fichas, espía al de al lado, acusa al tramposo y, cada ronda, juégatela en un minijuego.
 
 [![Pruebas](https://github.com/campayoo/RummiKaos/actions/workflows/pruebas.yml/badge.svg)](https://github.com/campayoo/RummiKaos/actions/workflows/pruebas.yml)
-[![Versión](https://img.shields.io/github/v/release/campayoo/RummiKaos?label=versi%C3%B3n&color=ff5a5f)](https://github.com/campayoo/RummiKaos/releases/latest)
-[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-ffc93c)](LICENSE)
-![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-34d1bf)
+[![Versión](https://img.shields.io/github/v/release/campayoo/RummiKaos?label=versi%C3%B3n&color=e3a33b)](https://github.com/campayoo/RummiKaos/releases/latest)
+[![Licencia MIT](https://img.shields.io/badge/licencia-MIT-3a9a91)](LICENSE)
+![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-555)
 
-[**📖 Guía y documentación**](https://campayoo.github.io/RummiKaos/) · [**⬇️ Descargar**](https://github.com/campayoo/RummiKaos/releases/latest) · [**📝 Cambios**](CHANGELOG.md)
-
-<img src="docs/img/partida.jpg" alt="Una partida de RummiKaos en la taberna" width="820">
+[Guía y documentación](https://campayoo.github.io/RummiKaos/) · [Descargar](https://github.com/campayoo/RummiKaos/releases/latest) · [Cambios](CHANGELOG.md)
 
 </div>
 
-## ✨ Qué tiene
+---
 
-- 🎲 **Rummikub de verdad**: 106 fichas, grupos, escaleras, comodines y primera bajada de 30 puntos.
-- 🤫 **Trampas**: esconde fichas en la manga, espía al vecino y acusa a quien creas que hace trampa.
-- 🎉 **Un minijuego en 3D al final de cada ronda** (cuando los 4 habéis jugado tu turno), al estilo de las fiestas de consola, con vuestros personajes: Carrera de mantequilla, Ojo al huevo, ¡Que salte la tostada!, Croqueta caliente, Cuenta patos, Tira y afloja (2 contra 2) y La tarta sorpresa. Los primeros devuelven fichas al pozo y el último roba.
-- 🧩 **Mesa cómoda**: al ordenar tu atril, los tríos y escaleras se juntan y los arrastras enteros manteniendo pulsado; si dejas una ficha repetida al lado de su gemela en una escalera, la escalera se parte en dos.
-- ⚡ **Eventos sorpresa**: terremoto, apagón, el gato, ronda relámpago y baile.
-- 🧑‍🍳 **12 personajes** esculpidos por código, con esqueleto, animaciones y 8 emotes. Su cabeza sigue a tu cámara y los demás ven a quién miras.
-- 🍺 **Una taberna llena de cosas** con las que enredar: pelota, gato, gramola, dardos, tele…
-- 🤖 **Bots** que juegan con las mismas reglas que tú, para rellenar la mesa.
-- 📱 **Ordenador y móvil**: ratón, teclado o pantalla táctil, con tres niveles de calidad gráfica.
-- 🛡️ **A prueba de tramposos de verdad**: el servidor decide todo y cada jugador solo recibe sus fichas.
+## Qué es
 
-## ▶️ Jugar
+RummiKaos es un Rummikub de verdad (106 fichas, grupos, escaleras, comodines y primera bajada de 30) jugado en primera persona, sentado a una mesa de una taberna de noche con otros tres jugadores o bots.
 
-Necesitas **[Node.js](https://nodejs.org) 20 o superior**.
+La diferencia está en lo que no dicen las reglas. Puedes esconder fichas en la manga, inclinarte para ver las del vecino o acusar a quien creas que hace trampa. Cada personaje gira la cabeza hacia donde mira su jugador, así que los demás ven a quién vigilas… y quién te vigila a ti.
+
+Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **minijuego en 3D** para todos. Quedar primero te quita fichas; quedar último te mete una.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/img/reglas.jpg" alt="Presentación de un minijuego: el nombre, las reglas y el premio encima del plató"></td>
+    <td width="50%"><img src="docs/img/minijuego2.jpg" alt="Globo explosivo: cuatro personajes hinchando globos en un plató oscuro"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/img/mesa.jpg" alt="La mesa vista desde arriba con el atril ordenado y una escalera agrupada"></td>
+    <td><img src="docs/img/menu.jpg" alt="Menú principal con el selector de personaje"></td>
+  </tr>
+</table>
+
+## Cómo se juega
+
+| | |
+|---|---|
+| **Objetivo** | Quedarte sin fichas en el atril antes que nadie. Empiezas con 14. |
+| **Tu turno** | 45 segundos. Bajas jugadas y confirmas (✓), o robas del pozo. Al confirmar, pasa el turno. |
+| **Jugadas** | Grupo: 3 o 4 del mismo número y distinto color. Escalera: 3 o más seguidas del mismo color. La primera bajada suma 30 con fichas tuyas; después puedes rehacer toda la mesa. |
+| **La manga** | Esconde hasta 2 fichas. El contador público las sigue contando, así que nadie lo nota por los números. Quien te esté mirando en ese momento puede verte. |
+| **Acusar** | Una vez por turno. Si el acusado tenía algo en la manga, lo devuelve y roba 2. Si era inocente, robas tú 2. |
+| **Espiar** | Te inclinas un momento y ves 2 fichas del vecino. Todos ven cómo te inclinas. |
+| **Última palabra** | Quien vacía el atril no gana al momento: los demás tienen 8 segundos para acusarle. Si escondía fichas y le pillan, sigue la partida. Si nadie le pilla, gana aunque las tuviera en la manga. |
+| **Rondas** | Cuando los cuatro han jugado, minijuego. El reloj del turno se para y después el turno empieza entero. |
+| **Premios** | 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los que ganan devuelven 1 y los que pierden roban 1. Un minijuego nunca te deja sin fichas. |
+| **Pelea** | Mantén pulsado un objeto de la taberna para cogerlo y suéltalo para lanzarlo. <kbd>F</kbd> o clic derecho sobre alguien para darle un puñetazo. No cambia la partida; sirve para picarse. |
+| **Eventos** | De vez en cuando: terremoto (todos pasan una ficha a la izquierda), apagón, el gato, ronda relámpago y baile. |
+
+## Los minijuegos
+
+Doce, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
+
+| | Minijuego | Qué hay que hacer |
+|---:|---|---|
+| 01 | Carrera de mantequilla | Pulsar sin parar para patinar hasta la meta. |
+| 02 | Ojo al huevo | Pulsar justo cuando se raje. Si te adelantas, último. |
+| 03 | Punto de tostado | Parar la tostada en la franja dorada. |
+| 04 | Croqueta caliente | Pasarla a la izquierda antes de que te explote en las manos. |
+| 05 | Cuenta patos | Contar solo los patos que cruzan el estanque, no la basura. |
+| 06 | Tira y afloja | Dos contra dos tirando de un espagueti sobre tomate. |
+| 07 | La tarta sorpresa | Elegir una de cinco tartas: fresas o nata a la cara. |
+| 08 | Los trileros | Seguir la ficha bajo los cubiletes; gana quien acierta antes. |
+| 09 | Globo explosivo | Hinchar todo lo que te atrevas; cada globo revienta en un punto secreto. |
+| 10 | Cuenta hasta diez | El reloj se esconde a los 3 segundos; párale a ciegas en los 10. |
+| 11 | Simón dice | Repetir una secuencia de cinco colores sin fallar. |
+| 12 | Torre de fichas | Soltar la ficha que va y viene; lo que sobresale se cae. |
+
+## Empezar
+
+Necesitas [Node.js](https://nodejs.org) 20 o superior.
 
 ```bash
 git clone https://github.com/campayoo/RummiKaos.git
@@ -42,95 +83,103 @@ npm install
 npm start
 ```
 
-Abre **http://localhost:3000**. En Windows también puedes hacer doble clic en `arrancar_juego.bat`.
+Abre `http://localhost:3000`. En Windows también vale doble clic en `arrancar_juego.bat`.
 
-1. Elige personaje con las flechas, escribe tu nombre y pulsa **Crear sala**.
-2. Comparte el código de 4 letras o pulsa **Copiar enlace**. Tus amigos entran con tu IP, por ejemplo `http://192.168.1.25:3000`, en el mismo wifi.
-3. El anfitrión pulsa **Empezar**. Los sitios vacíos los ocupan bots.
+1. Elige personaje, escribe tu nombre y pulsa **Crear sala**.
+2. Pasa el código de 4 letras o el enlace (**Copiar enlace**). En la misma red, los demás entran con tu IP: `http://192.168.1.25:3000`.
+3. El anfitrión pulsa **Empezar**. Los sitios libres los ocupan bots.
 
-<table>
-  <tr>
-    <td><img src="docs/img/menu.jpg" alt="Menú principal con el selector de personaje"></td>
-    <td><img src="docs/img/sala.jpg" alt="Sala de espera con el código de la sala"></td>
-  </tr>
-  <tr>
-    <td><img src="docs/img/mesa.jpg" alt="La mesa vista desde arriba para mover fichas"></td>
-    <td><img src="docs/img/guia.jpg" alt="La guía del juego abierta en la pausa"></td>
-  </tr>
-</table>
+### Controles
 
-## 🎮 Controles
-
-| Acción | Ordenador | Móvil o tablet |
+| Acción | Teclado y ratón | Táctil |
 |---|---|---|
-| Mirar alrededor | Arrastrar con el ratón | Arrastrar con el dedo |
-| Abrir o cerrar la mesa para mover fichas | `V` | Mover fichas |
-| Robar o pasar | `D` | Robar / pasar |
-| Esconder en la manga | `H` | Esconder |
-| Acusar | `A` | Acusar |
-| Espiar a la izquierda o a la derecha | `Q` / `E` | ← y → |
-| Pulsar en el minijuego | `Espacio` | El botón gigante |
-| Elegir tarta en el minijuego | `1` a `5` | Tocar la tarta |
+| Mirar alrededor | Arrastrar | Arrastrar |
+| Abrir o cerrar la mesa | <kbd>V</kbd> | Mover fichas |
+| Robar o pasar | <kbd>D</kbd> | Robar / pasar |
+| Esconder la ficha elegida | <kbd>H</kbd> | Esconder |
+| Acusar | <kbd>A</kbd> | Acusar |
+| Espiar | <kbd>Q</kbd> / <kbd>E</kbd> | ← → |
 | Mover un grupo entero del atril | Mantener pulsada una ficha con borde turquesa | Igual |
-| Emotes | `1` a `8` | 😄 |
-| Pausa, guía y ajustes | `Esc` | ☰ |
+| Coger y lanzar un objeto | Mantener pulsado y soltar | Igual |
+| Puñetazo | <kbd>F</kbd> o clic derecho | — |
+| Minijuego | <kbd>Espacio</kbd>, <kbd>1</kbd>–<kbd>5</kbd> | Botón o tocar |
+| Gestos | <kbd>1</kbd>–<kbd>8</kbd> | Gestos |
+| Pausa, guía y ajustes | <kbd>Esc</kbd> | ☰ |
 
-## 📜 Reglas en un minuto
+## Cómo está hecho
 
-- Cada jugador empieza con **14 fichas**. Gana quien se queda antes sin ninguna.
-- **Grupo**: 3 o 4 fichas del mismo número y distinto color. **Escalera**: 3 o más seguidas del mismo color.
-- La **primera bajada** tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa.
-- **45 segundos por turno**. Al confirmar (✓) tu jugada pasa el turno; si se acaba el tiempo, robas una ficha y pasa el turno.
-- **Rondas**: cuando los 4 habéis jugado, minijuego para todos con el reloj parado. 1º devuelve 2 fichas, 2º devuelve 1, 3º nada y 4º roba 1.
-- **Manga**: hasta 2 fichas escondidas. **Acusar**: si aciertas, el otro devuelve lo escondido y roba 2; si fallas, robas tú 2.
-
-La guía completa, con un probador de jugadas, está en la **[web de documentación](https://campayoo.github.io/RummiKaos/#guia)** y dentro del juego (botón **❓ Cómo se juega**).
-
-## 🧱 Cómo está hecho
+```mermaid
+flowchart LR
+  subgraph Navegador["Navegador (uno por jugador)"]
+    UI[Pantallas y HUD] --> Mundo[Taberna 3D · Three.js]
+    Mundo --> Mesa[Mesa y atril 3D]
+    Mundo --> Pelea[Lanzar y golpes]
+    UI --> Fiesta[Minijuegos 3D]
+  end
+  subgraph Servidor["Servidor Node"]
+    Salas[Salas y reloj] --> Partida[Partida]
+    Partida --> Reglas[Reglas]
+    Partida --> FiestaS[Minijuegos]
+    Partida --> Caos[Eventos]
+    Salas --> Bots[Bots]
+  end
+  Navegador <-- Socket.IO --> Servidor
+```
 
 | Parte | Tecnología |
 |---|---|
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test` (reglas, partida completa entre bots y validación) |
+| Pruebas | `node --test`: 41 pruebas de reglas, partidas completas entre bots, los 12 minijuegos y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
+Algunas decisiones que importan:
+
+- **El servidor es la única fuente de verdad.** Baraja, reparte, valida cada jugada, lleva el reloj y decide los minijuegos. El navegador solo pide y dibuja.
+- **Cada jugador recibe solo lo suyo.** La vista que manda el servidor se hace por jugador: tus fichas, tu manga y el número de fichas de los demás, nunca cuáles.
+- **Los bots juegan con la misma API que un humano.** No pueden hacer nada que tú no puedas.
+- **Los minijuegos de reflejos no dependen de la red.** En la Torre de fichas el navegador dice cuánto llevaba moviéndose la ficha al pulsar, y el servidor solo lo acepta dentro de un margen de 300 ms. Así no penaliza el ping, y adelantarse no sirve.
+- **Lanzar es local; acertar se confirma.** Cada navegador simula el vuelo del objeto. Solo el que lo lanzó dice a quién le ha dado, y el servidor limita la frecuencia.
+
 ```
-client/                 el juego en el navegador
+client/
   index.html            todas las pantallas
   public/models/        los 12 personajes (.glb)
-  src/                  main, mundo 3D, red, tablero, escena/, fiesta/ (minijuegos 3D) y personajes/
-server/                 la partida: salas, reglas, fiesta (minijuegos), caos, bots y validación
-herramientas/escultura/ el escultor que genera los personajes
+  src/
+    main.js             pantallas, HUD, teclado y eventos
+    mundo.js            escena, cámara, calidad gráfica, clics
+    escena/             la taberna, las fichas 3D y la pelea
+    fiesta/             minijuegos: escenarios 3D y rótulos
+    personajes/         catálogo, animaciones y acabado
+server/
+  partida.js            una partida de principio a fin
+  fiesta.js             los 12 minijuegos
+  reglas.js · bots.js · caos.js · salas.js · validar.js
+  test/                 pruebas con node --test
+herramientas/escultura/ el escultor de personajes
 docs/                   la web de GitHub Pages
 ```
-
-La **[documentación del código](https://campayoo.github.io/RummiKaos/#codigo)** explica la arquitectura, qué pasa en un turno, los mensajes entre el navegador y el servidor, la seguridad y cómo se esculpen los personajes.
-
-### Comandos
 
 | Comando | Qué hace |
 |---|---|
 | `npm start` | Compila el cliente y arranca el servidor en el puerto 3000 |
-| `npm run dev:servidor` y `npm run dev:cliente` | Desarrollo con recarga en caliente (Vite en el puerto 5173) |
+| `npm run dev:servidor` + `npm run dev:cliente` | Desarrollo con recarga en caliente (Vite en el 5173) |
 | `npm test` | Pruebas |
 | `npm run personajes` | Vuelve a esculpir los personajes en `client/public/models/` |
 
-## 🛡️ Seguridad
+La [documentación del código](https://campayoo.github.io/RummiKaos/#codigo) entra en detalle: qué pasa en un turno, los mensajes entre navegador y servidor y cómo se esculpen los personajes.
 
-- **El servidor manda**: reparte, baraja, valida cada jugada y lleva el reloj.
-- **Cada jugador solo recibe sus fichas.** Las de los demás nunca salen del servidor.
-- **Todo lo que llega se valida**: tipo, tamaño, turno y dueño de cada ficha. Los nombres se limpian.
-- **Límite de mensajes por segundo**, y a quien inunda el servidor se le desconecta.
+## Seguridad
+
+- Todo lo que llega al servidor se valida: tipo, tamaño, turno y dueño de cada ficha. Los nombres se limpian.
+- Límite de mensajes por segundo; a quien inunda el servidor se le desconecta.
 - Cabeceras de seguridad (CSP, `nosniff`, sin iframes ajenos) en todas las respuestas.
 
-## 👤 Autor
+## Autor y licencia
 
-Hecho por **[Pablo Campayo Viñes](https://github.com/campayoo)**, 2º de DAM en el IES Abastos (Valencia).
+Hecho por [Pablo Campayo Viñes](https://github.com/campayoo), 2º de DAM en el IES Abastos (Valencia).
 
-## 📄 Licencia
+Código bajo licencia [MIT](LICENSE) © 2026 Pablo Campayo Viñes.
 
-[MIT](LICENSE) © 2026 Pablo Campayo Viñes. Puedes usar y modificar el código siempre que mantengas el aviso de autoría.
-
-*Rummikub es una marca registrada de Kodkod. RummiKaos es un proyecto de clase sin relación con ella.*
+<sub>Rummikub es una marca registrada de Kodkod. RummiKaos es un proyecto de clase sin relación con ella.</sub>

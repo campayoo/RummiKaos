@@ -48,6 +48,9 @@ export class Red {
   emote(nombre) { return this.pedir('emote', nombre); }
   // minijuegos: sin respuesta (pueden ser muchas pulsaciones por segundo)
   fiesta(accion, valor) { this.socket.emit('fiesta', valor != null ? { accion, valor } : { accion }); }
+  // pelearse: sin respuesta (el servidor reenvía a todos)
+  lanzar(d) { this.socket.emit('lanzar', d); }
+  golpe(objetivo, como) { this.socket.emit('golpe', { objetivo, como }); }
   // la mirada va sin respuesta y como mucho 10 veces por segundo
   mirar(yaw, pitch, lean) {
     const t = performance.now();

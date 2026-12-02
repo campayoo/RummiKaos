@@ -1,8 +1,8 @@
 {
   "name": "rummikaos",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
-  "description": "RummiKaos: Rummikub online en 3D, con trampas, duelos y eventos sorpresa. Juega con tus amigos o contra bots.",
+  "description": "RummiKaos: Rummikub online en 3D con trampas, minijuegos cada ronda y peleas en la taberna. Para jugar con amigos o contra bots.",
   "author": "Pablo Campayo Viñes (https://github.com/campayoo)",
   "license": "MIT",
   "homepage": "https://campayoo.github.io/RummiKaos/",

@@ -10,6 +10,9 @@ export const SEGUNDOS_MAX_TURNO = 120; // tope por turno aunque vayas haciendo m
 export const MAX_MANGA = 2;
 export const EMOTES = ['saludar', 'reir', 'aplaudir', 'llorar', 'senalar', 'encoger', 'golpear', 'bailar'];
 const ENFRIAMIENTO_EMOTE_MS = 1500;
+export const MS_ULTIMA = 8000; // «última palabra»: tiempo para acusar al que se queda sin fichas
+const ENFRIAMIENTO_GOLPE_MS = 900;
+export const OBJETOS_LANZABLES = ['pelota', 'dado', 'vaso', 'botella', 'pato', 'poker', 'cojin', 'jarra', 'taza', 'vela', 'flor', 'zapato', 'platano', 'libro'];
 
 export class Partida {
   /**
@@ -61,7 +64,7 @@ export class Partida {
 
   // Lo llama el servidor cada segundo
   tic() {
-    if (this.fase !== 'jugando' || this.fiesta) return;
+    if (this.fase !== 'jugando' || this.parado) return;
     const t = this.ahora();
     if (t >= this.limite || t >= this.inicioTurno + SEGUNDOS_MAX_TURNO * 1000) {
       const j = this.actual;
@@ -107,7 +110,28 @@ export class Partida {
     this.cambio();
   }
 
-  ocupado(id) { return this.fiesta ? this.error(id, 'Espera a que acabe el minijuego.') : false; }
+  ocupado(id) { return this.fiesta ? this.error(id, 'Espera a que acabe el minijuego.') : this.error(id, '¡Espera! Alguien está a punto de ganar.'); }
+  get parado() { return !!(this.fiesta || this.ultima); }
+
+  // Se acaba la «última palabra» sin que nadie le pille: gana
+  ticUltima() {
+    const u = this.ultima;
+    if (!u || this.fase !== 'jugando') return;
+    const t = this.ahora();
+    // los bots se lo piensan: acusan más si le vieron esconder algo
+    for (const b of this.jugadores) {
+      if (!b.bot || b.id === u.id || u.bots[b.id] != null) continue;
+      const sospecha = b.sospechas?.has(u.id);
+      u.bots[b.id] = this.rng() < (sospecha ? 0.85 : 0.3) ? t + 1500 + this.rng() * 4500 : 0;
+    }
+    for (const [id, cuando] of Object.entries(u.bots)) if (cuando && t >= cuando && this.ultima === u) { u.bots[id] = 0; this.acusar(id, u.id); }
+    if (this.ultima === u && t >= u.hasta) {
+      const j = this.jugador(u.id);
+      this.ultima = null;
+      if (j.manga.length) this.avisar({ tipo: 'texto', texto: `¡Nadie ha pillado a ${j.nombre}! Tenía ${j.manga.length} ficha(s) en la manga… y gana igual.` });
+      this.terminar(j);
+    }
+  }
 
   error(id, texto) { this.privado(id, { tipo: 'error', texto }); return false; }
 
@@ -117,7 +141,7 @@ export class Partida {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
     if (j !== this.actual) return this.error(id, 'No es tu turno.');
-    if (this.fiesta) return this.ocupado(id);
+    if (this.parado) return this.ocupado(id);
     const r = comprobarTurno(this.mesa, mesaNueva, j.mano, this.todas, j.abierto);
     if (!r.ok) return this.error(id, r.motivo);
     const usadas = new Set(r.usadas);
@@ -127,11 +151,13 @@ export class Partida {
     this.movidoEsteTurno = true;
     this.avisar({ tipo: 'jugada', jugador: id, fichas: r.usadas.length });
     if (j.mano.length === 0) {
-      if (j.manga.length) {
-        this.avisar({ tipo: 'texto', texto: `${j.nombre} se ha quedado sin fichas… ¡pero tiene fichas en la manga! Le caen 3 de castigo.` });
-        j.mano.push(...j.manga); j.manga = [];
-        for (let i = 0; i < 3; i++) this.robar(j);
-      } else return this.terminar(j);
+      // Atril vacío: «última palabra». Los demás tienen unos segundos para acusarle.
+      // Si escondía fichas y nadie le pilla, gana igual (¡trampa perfecta!).
+      this.ultima = { id, hasta: this.ahora() + MS_ULTIMA, bots: {} };
+      for (const o of this.jugadores) o.acusoEsteTurno = false; // todos pueden acusarle
+      this.avisar({ tipo: 'ultima', jugador: id, ms: MS_ULTIMA, texto: `¡${j.nombre} se ha quedado sin fichas en el atril! ¿Le acusas antes de que gane?` });
+      this.cambio();
+      return true;
     }
     // al confirmar la jugada se acaba tu turno
     this.pasarTurno();
@@ -143,7 +169,7 @@ export class Partida {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
     if (j !== this.actual) return this.error(id, 'No es tu turno.');
-    if (this.fiesta) return this.ocupado(id);
+    if (this.parado) return this.ocupado(id);
     if (!this.movidoEsteTurno) {
       if (!this.robar(j)) this.avisar({ tipo: 'texto', texto: 'El pozo está vacío.' });
       this.avisar({ tipo: 'roba', jugador: id });
@@ -163,7 +189,7 @@ export class Partida {
     // Solo quien te esté mirando en ese momento tiene opciones de verlo
     for (const o of this.jugadores) {
       if (o === j) continue;
-      if (this.estaMirando(o, j) && this.rng() < 0.6) this.privado(o.id, { tipo: 'sospecha', jugador: id, texto: `Has visto a ${j.nombre} esconderse algo en la manga…` });
+      if (this.estaMirando(o, j) && this.rng() < 0.6) { (o.sospechas ??= new Set()).add(id); this.privado(o.id, { tipo: 'sospecha', jugador: id, texto: `Has visto a ${j.nombre} esconderse algo en la manga…` }); }
     }
     this.avisar({ tipo: 'gesto', jugador: id, gesto: 'manga' });
     this.cambio();
@@ -173,6 +199,7 @@ export class Partida {
   sacarDeLaManga(id, fichaId) {
     const j = this.jugador(id);
     if (!j || this.fase !== 'jugando') return false;
+    if (this.ultima && this.ultima.id === id) return this.error(id, 'Ahora no: ¡aguanta el tipo!');
     const i = j.manga.findIndex((f) => f.id === fichaId);
     if (i < 0) return this.error(id, 'Esa ficha no está en tu manga.');
     j.mano.push(j.manga.splice(i, 1)[0]);
@@ -186,12 +213,15 @@ export class Partida {
     if (!j || !o || j === o || this.fase !== 'jugando') return false;
     if (this.fiesta) return this.ocupado(id);
     if (j.acusoEsteTurno) return this.error(id, 'Solo puedes acusar una vez por turno.');
+    if (this.ultima && this.ultima.id === id) return this.error(id, 'Ahora te toca aguantar el tipo.');
     j.acusoEsteTurno = true;
     if (o.manga.length) {
       const n = o.manga.length;
       o.mano.push(...o.manga); o.manga = [];
       this.robar(o); this.robar(o);
       this.avisar({ tipo: 'acusacion', jugador: id, objetivo: objetivoId, acierto: true, texto: `¡${o.nombre} tenía ${n} ficha(s) en la manga! Las devuelve y roba 2.` });
+      // le pillan justo antes de ganar: sigue la partida
+      if (this.ultima && this.ultima.id === objetivoId) { this.ultima = null; this.pasarTurno(); return true; }
     } else {
       this.robar(j); this.robar(j);
       this.avisar({ tipo: 'acusacion', jugador: id, objetivo: objetivoId, acierto: false, texto: `${o.nombre} era inocente. ${j.nombre} roba 2 por bocazas.` });
@@ -236,7 +266,30 @@ export class Partida {
   accionFiesta(id, accion, valor) { return accionFiesta(this, id, accion, valor); }
 
   // Lo llama el servidor cada 100 ms (los minijuegos necesitan precisión)
-  ticRapido() { ticFiesta(this); }
+  ticRapido() { ticFiesta(this); this.ticUltima(); }
+
+  // ---------- Pelearse (no cambia la partida: es para reírse) ----------
+  /** Tirar un objeto de la taberna: el servidor solo lo reenvía a todos para que lo vean volar. */
+  lanzar(id, d) {
+    const j = this.jugador(id);
+    if (!j || this.fase !== 'jugando') return false;
+    const t = this.ahora();
+    if (t - (j.ultimoLanzamiento ?? -Infinity) < ENFRIAMIENTO_GOLPE_MS) return false;
+    j.ultimoLanzamiento = t;
+    this.avisar({ tipo: 'lanzar', jugador: id, objeto: d.objeto, desde: d.desde, vel: d.vel });
+    return true;
+  }
+  /** Un objeto le ha dado a alguien (lo detecta quien lo lanzó) o le has dado un golpe. */
+  golpear(id, objetivoId, como) {
+    const j = this.jugador(id), o = this.jugador(objetivoId);
+    if (!j || !o || j === o || this.fase !== 'jugando') return false;
+    const t = this.ahora();
+    if (como === 'puño') { if (t - (j.ultimoPuno ?? -Infinity) < ENFRIAMIENTO_GOLPE_MS) return false; j.ultimoPuno = t; }
+    else if (t - (j.ultimoLanzamiento ?? -Infinity) > 6000) return false; // solo tras haber lanzado algo
+    o.golpes = (o.golpes || 0) + 1;
+    this.avisar({ tipo: 'golpe', jugador: id, objetivo: objetivoId, como });
+    return true;
+  }
 
   emote(id, nombre) {
     const j = this.jugador(id);
@@ -277,7 +330,8 @@ export class Partida {
       limite: this.limite,
       segundos: this.segundosMovimiento(),
       movido: this.movidoEsteTurno,
-      pausado: !!this.fiesta,
+      pausado: this.parado,
+      ultima: this.ultima ? { jugador: this.ultima.id, ms: Math.max(0, this.ultima.hasta - this.ahora()) } : null,
       fiesta: this.fiesta ? { juego: this.fiesta.juego, fase: this.fiesta.fase } : null,
       ronda: this.ronda,
       turnosParaFiesta: this.turnosParaFiesta(),
@@ -286,7 +340,7 @@ export class Partida {
       mesa: this.mesa.map((jug) => jug.map((fid) => pub(this.todas.get(fid)))),
       jugadores: this.jugadores.map((j) => ({
         id: j.id, nombre: j.nombre, personaje: j.personaje, bot: j.bot, conectado: j.conectado,
-        fichas: j.mano.length, abierto: j.abierto, mirada: j.mirada
+        fichas: j.mano.length + j.manga.length, abierto: j.abierto, mirada: j.mirada
       })),
       mano: yo ? yo.mano.map(pub) : [],
       manga: yo ? yo.manga.map(pub) : [],
