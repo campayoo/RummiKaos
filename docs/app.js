@@ -46,7 +46,14 @@ const REPARTO = [
   ['brocoli', 'Brocolino', 'Va de duro con sus gafas y su cadena, pero llora con la cebolla.'],
   ['rosco', 'Rosco', 'Dónut de fresa al que le falta un mordisco. Culpa a todo el mundo.'],
   ['calcetin', 'Tufo', 'Calcetín desparejado con moscas de mascota. Perdió a su pareja en la lavadora.'],
-  ['guindilla', 'Guindi', 'Pica tanto que suda y echa fuego. Se enfada si pierde. Y si gana.']
+  ['guindilla', 'Guindi', 'Pica tanto que suda y echa fuego. Se enfada si pierde. Y si gana.'],
+  ['gorila', 'El Gorila', 'Portero de la taberna. Si no estás en la lista, no juegas.'],
+  ['cannoli', 'Don Cannoli', 'Te hace una oferta que no puedes rechazar: robar dos fichas.'],
+  ['cobra', 'La Cobra', 'Crupier de casino de toda la vida. Nunca parpadea. Nunca pierde.'],
+  ['dado', 'Seis', 'Dado veterano de mil partidas. Jura que siempre le sale un seis.'],
+  ['crt', 'CRT', 'Salió de una recreativa de 1987 y se acuerda de todas las partidas.'],
+  ['mapache', 'Rata de Bar', 'Si te falta una ficha, mírale las manos. Y la manga. Y la capucha.'],
+  ['catrin', 'El Catrín', 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.']
 ];
 $('#reparto').append(...REPARTO.map(([id, nombre, bio]) => {
   const a = document.createElement('article'); a.className = 'pj aparece';

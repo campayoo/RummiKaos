@@ -99,7 +99,7 @@ function mirar(k) {
   $('pj-nombre').textContent = p.nombre; $('pj-bio').textContent = p.bio;
   const [a, b] = FONDO_PJ[k] || ['#ffe9c2', '#f0a050'];
   $('vitrina').style.setProperty('--fondo-a', a); $('vitrina').style.setProperty('--fondo-b', b);
-  $('btn-elegir-pj').textContent = k === miPersonaje ? '✓ ES EL TUYO' : '¡ME LO QUEDO!';
+  $('btn-elegir-pj').textContent = k === miPersonaje ? '✓ ES EL TUYO' : 'ELEGIR';
   document.querySelectorAll('.mini-pj').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pj === k)));
   vista?.mostrar(k, p.modelo);
 }

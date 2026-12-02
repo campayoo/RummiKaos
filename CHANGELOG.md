@@ -5,6 +5,8 @@ Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://ke
 ## [1.2.0] - 2026-12-02
 
 ### Añadido
+- **7 personajes nuevos**, ya son 19: El Gorila, Don Cannoli, La Cobra, Seis, CRT, Rata de Bar y El Catrín. Nuevo grupo en el catálogo: «Gente de la noche».
+- Retratos de los personajes con fondo oscuro y halo de color.
 - **5 minijuegos nuevos**, ya son 12: Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice y Torre de fichas.
 - **Última palabra**: quien vacía el atril no gana al momento; los demás tienen 8 segundos para acusarle. Si escondía fichas y nadie le pilla, gana igual.
 - **Pelea en la taberna**: mantén pulsado un objeto (pelota, dados, jarras, botellas, el pato, fichas de póker, un plátano, una taza, un zapato, un libro, un cojín) para cogerlo y suéltalo para lanzarlo. Si le da a alguien, se lleva el golpe. Puñetazo con <kbd>F</kbd> o clic derecho.

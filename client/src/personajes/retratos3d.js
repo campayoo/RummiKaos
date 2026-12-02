@@ -1,25 +1,25 @@
 // retratos3d.js — Las fotos de los personajes se hacen en el propio navegador a partir de sus modelos 3D,
-// con luz de estudio y un fondo de color para cada uno. Se guardan en localStorage para no repetirlas.
+// con luz de estudio y un fondo oscuro con un halo de color para cada uno. Se guardan en localStorage para no repetirlas.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { acabado } from './acabado.js';
 
-const VERSION = 'v7';
-const FONDOS = {
-  platano: ['#9fdcff', '#3d8fe0'], cactus: ['#ffd0c2', '#f0705a'], tostada: ['#c6f5dd', '#3fb68a'], aguacate: ['#ffe2b8', '#f09a3a'],
-  pato: ['#c9d6ff', '#5a78f0'], ficha: ['#fff1b0', '#f0b420'], croqueta: ['#e0d0ff', '#8a5ae0'],
-  gelatina: ['#ffd6e8', '#ff6fa8'], brocoli: ['#fff3b0', '#e8b820'], rosco: ['#c8f0ff', '#3fb6e8'], calcetin: ['#d8f5c8', '#6cc04a'], guindilla: ['#ffe9c2', '#ff9a3a']
+const VERSION = 'v8';
+// un color de acento por personaje (el fondo es oscuro, con un halo de ese color detrás)
+const ACENTO = {
+  platano: '#e3a33b', cactus: '#d9483b', tostada: '#3a9a91', aguacate: '#c98a3a', pato: '#3f8fd6', ficha: '#e3a33b', croqueta: '#7d62c4',
+  gelatina: '#c45b7d', brocoli: '#c9a24a', rosco: '#3f8fd6', calcetin: '#55a866', guindilla: '#d9483b',
+  gorila: '#8a8e96', cannoli: '#b0303a', cobra: '#3a9a5a', dado: '#c9c2b4', crt: '#4fd08a', mapache: '#3a6a52', catrin: '#c9a24a'
 };
 
-function fondo([a, b]) {
+function fondo(acento) {
   const c = document.createElement('canvas'); c.width = c.height = 256;
   const g = c.getContext('2d');
-  const gr = g.createRadialGradient(128, 90, 10, 128, 128, 200);
-  gr.addColorStop(0, a); gr.addColorStop(1, b);
-  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  // confeti suave
-  g.globalAlpha = 0.18; g.fillStyle = '#ffffff';
-  for (let i = 0; i < 26; i++) { g.beginPath(); g.arc((i * 97) % 256, (i * 61) % 256, 3 + (i % 4) * 2, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = '#120e0c'; g.fillRect(0, 0, 256, 256);
+  const gr = g.createRadialGradient(150, 80, 10, 128, 110, 190);
+  gr.addColorStop(0, acento); gr.addColorStop(1, 'rgba(18,14,12,0)');
+  g.globalAlpha = 0.55; g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -41,7 +41,7 @@ export async function generarRetratos(catalogo) {
   const pm = new THREE.PMREMGenerator(r);
   scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.55;
-  scene.add(new THREE.HemisphereLight('#fff6e8', '#6a4a3a', 0.9));
+  scene.add(new THREE.HemisphereLight('#ffe9d2', '#2a1a12', 0.8));
   const key = new THREE.DirectionalLight('#fff0dc', 1.9); key.position.set(1.5, 2.5, 3); scene.add(key);
   const borde = new THREE.DirectionalLight('#cfe2ff', 1.4); borde.position.set(-2.5, 1.5, -2.5); scene.add(borde);
   const cam = new THREE.PerspectiveCamera(28, 1, 0.01, 50);
@@ -50,7 +50,7 @@ export async function generarRetratos(catalogo) {
   for (const k of faltan) {
     try {
       const g = await loader.loadAsync(`/models/${catalogo[k].modelo}.glb?v=7`);
-      const obj = g.scene;
+      const obj = acabado(g.scene);
       obj.rotation.y = -0.32; // tres cuartos
       scene.add(obj);
       obj.updateMatrixWorld(true);
@@ -61,7 +61,7 @@ export async function generarRetratos(catalogo) {
       const d = vista / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
       cam.position.set(mira.x + d * 0.12, mira.y + alto * 0.06, mira.z + d);
       cam.lookAt(mira);
-      scene.background = fondo(FONDOS[k] || ['#ffe9c2', '#f0a050']);
+      scene.background = fondo(ACENTO[k] || '#e3a33b');
       r.render(scene, cam);
       salida[k] = canvas.toDataURL('image/jpeg', 0.9);
       scene.remove(obj);
