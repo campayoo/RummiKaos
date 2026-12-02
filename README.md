@@ -7,12 +7,12 @@
 Siéntate a la mesa con tus amigos (o con bots) y juega una partida de Rummikub de verdad.<br>
 Pero aquí puedes esconder fichas en la manga, espiar al de al lado y acusar al tramposo.
 
-[![Pruebas](https://github.com/campayoo/RUMMIKAOS/actions/workflows/pruebas.yml/badge.svg)](https://github.com/campayoo/RUMMIKAOS/actions/workflows/pruebas.yml)
-[![Versión](https://img.shields.io/github/v/release/campayoo/RUMMIKAOS?label=versi%C3%B3n&color=ff5a5f)](https://github.com/campayoo/RUMMIKAOS/releases/latest)
+[![Pruebas](https://github.com/campayoo/RummiKaos/actions/workflows/pruebas.yml/badge.svg)](https://github.com/campayoo/RummiKaos/actions/workflows/pruebas.yml)
+[![Versión](https://img.shields.io/github/v/release/campayoo/RummiKaos?label=versi%C3%B3n&color=ff5a5f)](https://github.com/campayoo/RummiKaos/releases/latest)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-ffc93c)](LICENSE)
 ![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-34d1bf)
 
-[**📖 Guía y documentación**](https://campayoo.github.io/RUMMIKAOS/) · [**⬇️ Descargar**](https://github.com/campayoo/RUMMIKAOS/releases/latest) · [**📝 Cambios**](CHANGELOG.md)
+[**📖 Guía y documentación**](https://campayoo.github.io/RummiKaos/) · [**⬇️ Descargar**](https://github.com/campayoo/RummiKaos/releases/latest) · [**📝 Cambios**](CHANGELOG.md)
 
 <img src="docs/img/partida.jpg" alt="Una partida de RummiKaos en la taberna" width="820">
 
@@ -36,8 +36,8 @@ Pero aquí puedes esconder fichas en la manga, espiar al de al lado y acusar al 
 Necesitas **[Node.js](https://nodejs.org) 20 o superior**.
 
 ```bash
-git clone https://github.com/campayoo/RUMMIKAOS.git
-cd RUMMIKAOS
+git clone https://github.com/campayoo/RummiKaos.git
+cd RummiKaos
 npm install
 npm start
 ```
@@ -84,7 +84,7 @@ Abre **http://localhost:3000**. En Windows también puedes hacer doble clic en `
 - **Rondas**: cuando los 4 habéis jugado, minijuego para todos con el reloj parado. 1º devuelve 2 fichas, 2º devuelve 1, 3º nada y 4º roba 1.
 - **Manga**: hasta 2 fichas escondidas. **Acusar**: si aciertas, el otro devuelve lo escondido y roba 2; si fallas, robas tú 2.
 
-La guía completa, con un probador de jugadas, está en la **[web de documentación](https://campayoo.github.io/RUMMIKAOS/#guia)** y dentro del juego (botón **❓ Cómo se juega**).
+La guía completa, con un probador de jugadas, está en la **[web de documentación](https://campayoo.github.io/RummiKaos/#guia)** y dentro del juego (botón **❓ Cómo se juega**).
 
 ## 🧱 Cómo está hecho
 
@@ -106,7 +106,7 @@ herramientas/escultura/ el escultor que genera los personajes
 docs/                   la web de GitHub Pages
 ```
 
-La **[documentación del código](https://campayoo.github.io/RUMMIKAOS/#codigo)** explica la arquitectura, qué pasa en un turno, los mensajes entre el navegador y el servidor, la seguridad y cómo se esculpen los personajes.
+La **[documentación del código](https://campayoo.github.io/RummiKaos/#codigo)** explica la arquitectura, qué pasa en un turno, los mensajes entre el navegador y el servidor, la seguridad y cómo se esculpen los personajes.
 
 ### Comandos
 

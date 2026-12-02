@@ -5,13 +5,13 @@
   "description": "RummiKaos: Rummikub online en 3D, con trampas, duelos y eventos sorpresa. Juega con tus amigos o contra bots.",
   "author": "Pablo Campayo Viñes (https://github.com/campayoo)",
   "license": "MIT",
-  "homepage": "https://campayoo.github.io/RUMMIKAOS/",
+  "homepage": "https://campayoo.github.io/RummiKaos/",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/campayoo/RUMMIKAOS.git"
+    "url": "git+https://github.com/campayoo/RummiKaos.git"
   },
   "bugs": {
-    "url": "https://github.com/campayoo/RUMMIKAOS/issues"
+    "url": "https://github.com/campayoo/RummiKaos/issues"
   },
   "keywords": [
     "rummikub",

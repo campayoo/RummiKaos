@@ -63,5 +63,5 @@ Primera versión pública.
 
 - Primera versión jugable: servidor online seguro, reglas de Rummikub, bots, taberna 3D, trampas, duelos 1 contra 1 y eventos sorpresa.
 
-[1.0.0]: https://github.com/campayoo/RUMMIKAOS/releases/tag/v1.0.0
-[0.1.0]: https://github.com/campayoo/RUMMIKAOS/commits/main
+[1.0.0]: https://github.com/campayoo/RummiKaos/releases/tag/v1.0.0
+[0.1.0]: https://github.com/campayoo/RummiKaos/commits/main
