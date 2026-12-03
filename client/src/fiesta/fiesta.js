@@ -5,19 +5,25 @@
 import * as THREE from 'three';
 import { Escenario, COLORES_JUGADOR, COLORES_FICHA } from './escenario.js';
 
+// control: cómo se juega (para dibujar el mando en la pantalla de instrucciones)
+//   machacar = Espacio sin parar · una = Espacio una vez · numeros:N = teclas 1..N o tocar · raton = tocar/clic
 export const MINIJUEGOS = {
-  mantequilla: { n: 1, nombre: 'Carrera de mantequilla', reglas: 'Cada uno patina sobre su taco de mantequilla por una sartén de hierro. Pulsa sin parar para llegar el primero a la meta.', controles: 'Espacio o el botón, todo lo rápido que puedas', color: '#e3a33b', ayuda: 'PULSA SIN PARAR' },
-  huevo: { n: 2, nombre: 'Ojo al huevo', reglas: 'El huevo tiembla y en algún momento se raja. Pulsa justo cuando se abra. Si te adelantas, quedas el último.', controles: 'Espacio o el botón, una sola vez', color: '#efe6d6', ayuda: 'NO TE ADELANTES' },
-  tostada: { n: 3, nombre: 'Punto de tostado', reglas: 'Tu tostada se dora y se quema una y otra vez. Hazla saltar cuando la aguja esté en la franja dorada.', controles: 'Espacio o el botón, una sola vez', color: '#c98a3a', ayuda: 'PÁRALA EN EL DORADO' },
-  croqueta: { n: 4, nombre: 'Croqueta caliente', reglas: 'Una croqueta a punto de estallar va de mano en mano. Cuando la tengas, pásala al de tu izquierda. Al que le explote, último.', controles: 'Espacio o el botón para pasarla', color: '#e0533f', ayuda: 'QUÍTATELA DE ENCIMA' },
-  patos: { n: 5, nombre: 'Cuenta patos', reglas: 'Por el estanque pasan patos… y basura. Pulsa una vez por cada pato. Gana quien más se acerque al número real.', controles: 'Espacio o el botón, una vez por pato', color: '#3f8fd6', ayuda: 'SOLO LOS PATOS' },
-  espagueti: { n: 6, nombre: 'Tira y afloja', reglas: 'Dos contra dos tirando de un espagueti sobre una piscina de tomate. El equipo que arrastre al otro, gana.', controles: 'Espacio o el botón, sin parar', color: '#e0533f', ayuda: 'TIRA' },
-  tarta: { n: 7, nombre: 'La tarta sorpresa', reglas: 'Cinco tartas. Dentro hay 5, 3, 2 o 1 fresas… o un chorro de nata a la cara. Elige antes que los demás.', controles: 'Toca una tarta o pulsa 1 a 5', color: '#c64a5a', ayuda: 'ELIGE UNA TARTA' },
-  trileros: { n: 8, nombre: 'Los trileros', reglas: 'La ficha está bajo un cubilete. Se mezclan cada vez más rápido. Elige el bueno: gana el que acierta antes.', controles: 'Toca un cubilete o pulsa 1, 2 o 3', color: '#7a1f1f', ayuda: 'SIGUE LA FICHA' },
-  globo: { n: 9, nombre: 'Globo explosivo', reglas: 'Hincha tu globo todo lo que te atrevas. Cada globo revienta en un punto secreto. El más grande sin reventar, gana.', controles: 'Espacio o el botón para hinchar', color: '#e0533f', ayuda: '¿UNA MÁS?' },
-  cronometro: { n: 10, nombre: 'Cuenta hasta diez', reglas: 'El marcador corre a la vista solo 3 segundos. Después, a ciegas: pulsa cuando creas que llevas exactamente 10.', controles: 'Espacio o el botón, una sola vez', color: '#e3a33b', ayuda: 'CUENTA EN TU CABEZA' },
-  simon: { n: 11, nombre: 'Simón dice', reglas: 'Se encienden cinco paneles en orden. Memorízalos y repítelos. Un fallo y estás fuera; gana quien termine antes.', controles: 'Toca los paneles o pulsa 1 a 4', color: '#3f8fd6', ayuda: 'REPITE LA SECUENCIA' },
-  torre: { n: 12, nombre: 'Torre de fichas', reglas: 'La ficha va y viene encima de tu torre. Suéltala bien centrada: lo que sobresale se cae. Gana la torre más alta.', controles: 'Espacio o el botón para soltar', color: '#55a866', ayuda: 'SUELTA EN EL CENTRO' }
+  mantequilla: { n: 1, nombre: 'Carrera de mantequilla', reglas: 'Cada uno patina sobre su taco de mantequilla por una sartén de hierro. Pulsa sin parar para llegar el primero a la meta.', pasos: ['Machaca Espacio (o el botón) sin parar.', 'Cada pulsación te empuja un poco.', 'El primero en cruzar la meta gana.'], control: 'machacar', controles: 'Espacio o el botón, todo lo rápido que puedas', color: '#e3a33b', ayuda: 'PULSA SIN PARAR' },
+  huevo: { n: 2, nombre: 'Ojo al huevo', reglas: 'El huevo tiembla y en algún momento se raja. Pulsa justo cuando se abra. Si te adelantas, quedas el último.', pasos: ['El huevo tiembla un rato…', '…y de repente se casca: ¡pulsa!', 'Si pulsas antes de tiempo, quedas último.'], control: 'una', controles: 'Espacio o el botón, una sola vez', color: '#efe6d6', ayuda: 'NO TE ADELANTES' },
+  tostada: { n: 3, nombre: 'Punto de tostado', reglas: 'Tu tostada se dora y se quema una y otra vez. Hazla saltar cuando la aguja esté en la franja dorada.', pasos: ['Mira la barra de tostado de abajo.', 'La aguja va y viene de crudo a quemado.', 'Pulsa cuando esté en la franja dorada.'], control: 'una', controles: 'Espacio o el botón, una sola vez', color: '#c98a3a', ayuda: 'PÁRALA EN EL DORADO' },
+  croqueta: { n: 4, nombre: 'Croqueta caliente', reglas: 'Una croqueta a punto de estallar va de mano en mano. Cuando la tengas, pásala al de tu izquierda. Al que le explote, último.', pasos: ['La croqueta va pasando de mano en mano.', 'Cuando la tengas, pásala con Espacio.', 'Al que le explote encima, último.'], control: 'una', controles: 'Espacio o el botón para pasarla', color: '#e0533f', ayuda: 'QUÍTATELA DE ENCIMA' },
+  patos: { n: 5, nombre: 'Cuenta patos', reglas: 'Por el estanque pasan patos… y basura. Pulsa una vez por cada pato. Gana quien más se acerque al número real.', pasos: ['Por el estanque pasan patos y otras cosas.', 'Pulsa una vez por cada pato que veas.', 'Gana quien más se acerque al total.'], control: 'una', controles: 'Espacio o el botón, una vez por pato', color: '#3f8fd6', ayuda: 'SOLO LOS PATOS' },
+  espagueti: { n: 6, nombre: 'Tira y afloja', reglas: 'Dos contra dos tirando de un espagueti sobre una piscina de tomate. El equipo que arrastre al otro, gana.', pasos: ['Vais por parejas: mira tu equipo arriba.', 'Machaca para tirar del espagueti.', 'El equipo que arrastre al otro, gana.'], control: 'machacar', controles: 'Espacio o el botón, sin parar', color: '#e0533f', ayuda: 'TIRA' },
+  tarta: { n: 7, nombre: 'La tarta sorpresa', reglas: 'Cinco tartas. Dentro hay 5, 3, 2 o 1 fresas… o un chorro de nata a la cara. Elige antes que los demás.', pasos: ['Hay cinco tartas con premios distintos.', 'Una lleva nata… a la cara.', 'Elige rápido: cada tarta es para uno.'], control: 'numeros:5', controles: 'Toca una tarta o pulsa 1 a 5', color: '#c64a5a', ayuda: 'ELIGE UNA TARTA' },
+  trileros: { n: 8, nombre: 'Los trileros', reglas: 'La ficha está bajo un cubilete. Se mezclan cada vez más rápido. Elige el bueno: gana el que acierta antes.', pasos: ['Fíjate en qué cubilete está la ficha.', 'Síguelo mientras se mezclan.', 'Elige el bueno: el más rápido gana.'], control: 'numeros:3', controles: 'Toca un cubilete o pulsa 1, 2 o 3', color: '#7a1f1f', ayuda: 'SIGUE LA FICHA' },
+  globo: { n: 9, nombre: 'Globo explosivo', reglas: 'Hincha tu globo todo lo que te atrevas. Cada globo revienta en un punto secreto. El más grande sin reventar, gana.', pasos: ['Cada pulsación hincha tu globo.', 'Revienta en un punto secreto.', 'El globo más grande sin reventar gana.'], control: 'machacar', controles: 'Espacio o el botón para hinchar', color: '#e0533f', ayuda: '¿UNA MÁS?' },
+  cronometro: { n: 10, nombre: 'Cuenta hasta diez', reglas: 'El marcador corre a la vista solo 3 segundos. Después, a ciegas: pulsa cuando creas que llevas exactamente 10.', pasos: ['El reloj se ve los 3 primeros segundos.', 'Luego sigue contando a ciegas.', 'Pulsa cuando creas que van 10,00.'], control: 'una', controles: 'Espacio o el botón, una sola vez', color: '#e3a33b', ayuda: 'CUENTA EN TU CABEZA' },
+  simon: { n: 11, nombre: 'Simón dice', reglas: 'Se encienden cinco paneles en orden. Memorízalos y repítelos. Un fallo y estás fuera; gana quien termine antes.', pasos: ['Se encienden cinco paneles en orden.', 'Repite la secuencia con 1 a 4.', 'Un fallo y fuera; gana el más rápido.'], control: 'numeros:4', controles: 'Toca los paneles o pulsa 1 a 4', color: '#3f8fd6', ayuda: 'REPITE LA SECUENCIA' },
+  torre: { n: 12, nombre: 'Torre de fichas', reglas: 'La ficha va y viene encima de tu torre. Suéltala bien centrada: lo que sobresale se cae. Gana la torre más alta.', pasos: ['La ficha va y viene sobre tu torre.', 'Suéltala con Espacio bien centrada.', 'Lo que sobresale se cae. La más alta gana.'], control: 'una', controles: 'Espacio o el botón para soltar', color: '#55a866', ayuda: 'SUELTA EN EL CENTRO' },
+  diana: { n: 13, nombre: 'Diana', reglas: 'Tu mirilla tiembla sobre la diana. Tienes tres dardos: lanza cuando pase por el centro. Gana quien sume más.', pasos: ['Tu mirilla (de tu color) se mueve sola.', 'Lanza con Espacio cuando pase por el centro.', 'Tres dardos: el centro vale 50.'], control: 'una', controles: 'Espacio o el botón para lanzar', color: '#c8242e', ayuda: 'AL CENTRO' },
+  topos: { n: 14, nombre: 'Caza topos', reglas: 'Asoman topos por cinco agujeros. Dales antes de que se escondan. ¡Pero a los gatos no! Y un golpe al aire resta.', pasos: ['Salen topos por los agujeros 1 a 5.', 'Dales con su número (o tócalos): +1.', 'Gato −2 · golpe al aire −1.'], control: 'numeros:5', controles: 'Pulsa 1 a 5 o toca el agujero', color: '#8a5a2c', ayuda: 'DALE AL TOPO' },
+  semaforo: { n: 15, nombre: 'Luz roja, luz verde', reglas: 'Carrera hasta la meta, pero solo se puede correr con luz verde. Si te pillan pulsando en rojo, vuelves atrás.', pasos: ['Con luz verde, machaca para correr.', 'Con luz roja, ¡quieto!', 'Si pulsas en rojo, retrocedes.'], control: 'machacar', controles: 'Espacio o el botón, solo en verde', color: '#3aa84a', ayuda: 'CORRE' },
+  colores: { n: 16, nombre: 'Colores trampa', reglas: 'Sale el nombre de un color pintado de otro color. Elige el color de la tinta, no lo que pone. Cuanto antes, más puntos.', pasos: ['Sale una palabra: «ROJO», «AZUL»…', 'Elige el color de la TINTA, no la palabra.', 'Seis rondas: rápido y sin fallar.'], control: 'numeros:4', controles: 'Pulsa 1 a 4 o toca el panel', color: '#7a4ad8', ayuda: 'EL COLOR DE LA TINTA' }
 };
 const PREMIO_TEXTO = (n) => (n < 0 ? `devuelve ${-n} ficha${n < -1 ? 's' : ''}` : n > 0 ? `roba ${n} ficha${n > 1 ? 's' : ''}` : 'sin cambios');
 const salida = (k) => 1 + 2.7 * Math.pow(Math.min(1, k) - 1, 3) + 1.7 * Math.pow(Math.min(1, k) - 1, 2); // se pasa un poco y vuelve
@@ -26,7 +32,12 @@ const PERIODO_TOSTADA = 520, DORADO = 0.57, PERIODO_TORRE = 2200, AMPLITUD_TORRE
 const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
 const posTorre = (ms) => Math.sin((ms / PERIODO_TORRE) * Math.PI * 2 - Math.PI / 2) * AMPLITUD_TORRE;
 const COLOR_PAN = [new THREE.Color('#e7cf9a'), new THREE.Color('#b9742e'), new THREE.Color('#1c120c')];
-const PULSAR = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'globo', 'cronometro', 'torre'];
+const PULSAR = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'globo', 'cronometro', 'torre', 'diana', 'semaforo'];
+const ELEGIR = { tarta: 5, trileros: 3, simon: 4, topos: 5, colores: 4 };
+export const COLORES_TRAMPA = [['ROJO', '#e0393a'], ['AZUL', '#3a7ee8'], ['AMARILLO', '#f0c53a'], ['VERDE', '#3fb85a']];
+const PER_DIANA = [1500, 1900];
+const posDiana = (ms, [a, b]) => [Math.sin((ms / PER_DIANA[0]) * Math.PI * 2 + a) * 0.95, Math.sin((ms / PER_DIANA[1]) * Math.PI * 2 + b) * 0.95];
+const luzSemaforo = (luces, ms) => { let v = false; for (const [t, verde] of luces || []) { if (t > ms) break; v = verde; } return v; };
 const W = 960, H = 540;
 const DISPLAY = "'Big Shoulders Display', 'Arial Narrow', sans-serif", TEXTO = "Barlow, system-ui, sans-serif";
 const TINTA = '#f2e6d6', SUAVE = '#a8998a', AMBAR = '#e3a33b', PANEL = 'rgba(14,11,10,.86)', LINEA = 'rgba(242,230,214,.16)';
@@ -67,7 +78,7 @@ export class Fiesta {
       const claves = Object.keys(MINIJUEGOS);
       const tira = Array.from({ length: 16 }, (_, i) => claves[(i * 5 + Math.floor(Math.random() * 4)) % claves.length]);
       tira.push(ev.juego, ...claves.slice(0, 3));
-      this.d = { ...ev, jugadores, fase: 'presentacion', t0: t, tira, mis: 0, pulsos: {}, parado: {}, falso: {}, meta: {}, eleccion: {}, simon: {}, quien: null, vuelo: null, pos: 0, torre: {} };
+      this.d = { ...ev, jugadores, fase: 'presentacion', t0: t, tira, mis: 0, pulsos: {}, parado: {}, falso: {}, meta: {}, eleccion: {}, simon: {}, quien: null, vuelo: null, pos: 0, torre: {}, listos: {}, dardos: {}, puntos: {}, golpes: [], respuestas: {}, pillado: {} };
       this.capa.hidden = false; this.boton.hidden = true;
       this.ajustarHud();
       this.alAbrir?.();
@@ -79,13 +90,33 @@ export class Fiesta {
     const E = this.esc, ts = E.reloj.elapsedTime;
     const m = (id) => E.munecos?.get(id);
     switch (ev.fase) {
+      case 'instrucciones':
+        Object.assign(d, { fase: 'instrucciones', ti: t, msInstr: ev.ms, equipos: ev.equipos || d.equipos });
+        this.boton.hidden = false; this.boton.textContent = '¡LISTO!'; this.boton.classList.add('listo');
+        E.orbita = true;
+        d.jugadores.forEach((j) => m(j.id)?.poner('mirar', ts));
+        break;
+      case 'listo':
+        d.listos[ev.jugador] = t;
+        m(ev.jugador)?.saltar(ts); m(ev.jugador)?.poner('contento', ts);
+        if (ev.jugador === this.yo()) { this.boton.hidden = true; }
+        break;
+      case 'cuenta':
+        Object.assign(d, { fase: 'cuenta', tc: t, msCuenta: ev.ms });
+        this.boton.hidden = true; this.boton.classList.remove('listo');
+        E.orbita = false; E.reponer?.();
+        break;
       case 'juego':
         Object.assign(d, { fase: 'juego', tj: t, ms: ev.ms, cosas: ev.cosas, quien: ev.quien ?? null, equipos: ev.equipos || d.equipos, mis: 0,
-          cambios: ev.cambios, inicio: ev.inicio, msEnsenar: ev.msEnsenar, secuencia: ev.secuencia, msColor: ev.msColor, visible: ev.visible });
+          cambios: ev.cambios, inicio: ev.inicio, msEnsenar: ev.msEnsenar, secuencia: ev.secuencia, msColor: ev.msColor, visible: ev.visible,
+          fases: ev.fases, topos: ev.topos, luces: ev.luces, preguntas: ev.preguntas, msPregunta: ev.msPregunta, msEntre: ev.msEntre, msAntes: ev.msAntes });
+        E.orbita = false;
+        d.jugadores.forEach((j) => { d.dardos[j.id] = { desde: t, n: 0, total: 0 }; d.puntos[j.id] = 0; });
+        if (d.juego === 'semaforo') d.jugadores.forEach((j) => m(j.id)?.poner('patinar', ts));
         d.jugadores.forEach((j) => { d.torre[j.id] = { desde: t, fin: false }; });
         if (d.juego === 'patos') E.ponerCosasLago?.(ev.cosas);
         this.boton.hidden = !PULSAR.includes(d.juego);
-        this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR' }[d.juego] || 'PULSAR';
+        this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR', diana: 'LANZAR', semaforo: 'CORRER' }[d.juego] || 'PULSAR';
         break;
       case 'ya': d.ya = t; E.sacudir(0.15); break;
       case 'marcador': d.pulsos = ev.pulsos || {}; if (ev.pos != null) d.pos = ev.pos; break;
@@ -107,6 +138,30 @@ export class Fiesta {
       case 'simon': d.simon[ev.jugador] = { ok: ev.ok, n: ev.n, t }; if (!ev.ok) m(ev.jugador)?.poner('llorar', ts); else if (ev.n >= 5) m(ev.jugador)?.poner('celebrar', ts); break;
       case 'apilada': d.torre[ev.jugador] = { desde: t, fin: false }; E.apilar(this.indice(ev.jugador), ev.centro, ev.ancho); break;
       case 'caida': d.torre[ev.jugador] = { desde: t, fin: true }; E.caerTorre(this.indice(ev.jugador), ev.x); m(ev.jugador)?.poner('llorar', ts); break;
+      case 'dardo': {
+        const dd = d.dardos[ev.jugador] ??= { n: 0, total: 0 };
+        Object.assign(dd, { desde: t, n: ev.n, total: (dd.total || 0) + ev.pts, ult: { pts: ev.pts, t } });
+        E.clavarDardo?.(this.indice(ev.jugador), ev.x, ev.y, this.color(ev.jugador));
+        m(ev.jugador)?.poner('pulsar', ts); if (ev.pts >= 30) m(ev.jugador)?.saltar(ts);
+        break;
+      }
+      case 'golpe':
+        d.puntos[ev.jugador] = ev.total;
+        d.golpes.push({ id: ev.jugador, hoyo: ev.hoyo, pts: ev.pts, t });
+        E.golpeTopo?.(ev.hoyo, ev.pts, this.color(ev.jugador), ev.topo);
+        m(ev.jugador)?.poner('pulsar', ts);
+        break;
+      case 'pillado':
+        d.pillado[ev.jugador] = t; d.pulsos[ev.jugador] = ev.avance;
+        m(ev.jugador)?.poner('caer', ts); setTimeout(() => { if (this.d === d && d.fase === 'juego') m(ev.jugador)?.poner('patinar', E.reloj.elapsedTime); }, 650);
+        if (ev.jugador === this.yo()) { d.mis = ev.avance; E.sacudir(0.25); }
+        break;
+      case 'respuesta':
+        d.respuestas[ev.jugador] = { ...(d.respuestas[ev.jugador] || {}), [ev.i]: { ok: ev.ok, t } };
+        d.puntos[ev.jugador] = ev.total;
+        if (ev.ok) m(ev.jugador)?.saltar(ts); else m(ev.jugador)?.poner('llorar', ts);
+        setTimeout(() => { if (this.d === d && d.fase === 'juego') m(ev.jugador)?.poner('mirar', E.reloj.elapsedTime); }, 700);
+        break;
       case 'fin':
         Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
         this.boton.hidden = true;
@@ -128,6 +183,10 @@ export class Fiesta {
   // ======================================================= lo que hace el jugador
   pulsar() {
     const d = this.d, yo = this.yo();
+    if (d?.fase === 'instrucciones') {
+      if (!d.listos[yo] && !d.yoListo) { d.yoListo = performance.now(); this.red.fiesta('listo'); this.boton.hidden = true; }
+      return;
+    }
     if (!d || d.fase !== 'juego' || !PULSAR.includes(d.juego)) return;
     const t = performance.now();
     if (t - (this.ultPulso || 0) < 62) return; // el servidor no cuenta más rápido
@@ -136,11 +195,17 @@ export class Fiesta {
     if (d.juego === 'mantequilla' && d.meta[yo]) return;
     if (d.juego === 'globo' && d.falso[yo]) return;
     if (d.juego === 'torre' && (d.torre[yo]?.fin || t - d.torre[yo].desde < 250)) return;
+    if (d.juego === 'diana' && ((d.dardos[yo]?.n || 0) >= 3 || t - (d.dardos[yo]?.desde || 0) < 300 || d.dardoEnviado > t - 300)) return;
+    if (d.juego === 'semaforo' && d.meta[yo]) return;
     this.ultPulso = t;
     if (['huevo', 'tostada', 'cronometro'].includes(d.juego)) d.yaPulse = true;
     if (['mantequilla', 'patos', 'espagueti', 'globo'].includes(d.juego)) d.mis++;
+    if (d.juego === 'semaforo') { if (luzSemaforo(d.luces, t - d.tj)) d.mis = Math.max(d.mis, d.pulsos[yo] || 0) + 1; }
     d.pulsoVis = t;
-    if (d.juego === 'torre') this.red.fiesta('pulsar', Math.round(t - d.torre[yo].desde)); else this.red.fiesta('pulsar');
+    this.esc.pulsoMio?.(this.indice(yo), d.juego);
+    if (d.juego === 'torre') this.red.fiesta('pulsar', Math.round(t - d.torre[yo].desde));
+    else if (d.juego === 'diana') { d.dardoEnviado = t; this.red.fiesta('pulsar', Math.round(t - d.dardos[yo].desde)); }
+    else this.red.fiesta('pulsar');
     this.boton.classList.remove('golpe'); void this.boton.offsetWidth; this.boton.classList.add('golpe');
   }
   elegir(k) {
@@ -152,30 +217,41 @@ export class Fiesta {
       if (performance.now() - d.tj < this.msSimon() || d.simon[yo]?.ok === false || d.simon[yo]?.n >= 5) return;
       this.panelPulsado = { k, t: performance.now() };
     }
-    if (!['tarta', 'trileros', 'simon'].includes(d.juego)) return;
+    if (d.juego === 'colores') {
+      const i = this.preguntaActual(); if (i < 0 || d.respuestas[yo]?.[i] || d.yaResp === i) return;
+      d.yaResp = i; this.panelPulsado = { k, t: performance.now() };
+    }
+    if (d.juego === 'topos') { this.esc.mazo?.(k); }
+    if (!ELEGIR[d.juego]) return;
     this.red.fiesta('elegir', k);
   }
   msMezcla() { const d = this.d; return (d.msEnsenar || 0) + (d.cambios || []).reduce((s, c) => s + c[2], 0); }
   msSimon() { const d = this.d; return (d.secuencia?.length || 5) * (d.msColor || 650) + 700; }
+  /** Pregunta de «colores trampa» que está a la vista (o -1). */
+  preguntaActual() {
+    const d = this.d; if (!d?.preguntas || d.fase !== 'juego') return -1;
+    const ms = performance.now() - d.tj - (d.msAntes || 900), i = Math.floor(ms / (d.msEntre || 2700));
+    return i >= 0 && i < d.preguntas.length && ms - i * (d.msEntre || 2700) < (d.msPregunta || 2400) ? i : -1;
+  }
   /** Teclado: devuelve true si la tecla era para el minijuego. */
   tecla(k, e) {
     const d = this.d;
     if (!d) return false;
     if (k === ' ' || k === 'enter') { e?.preventDefault(); if (!e?.repeat) this.pulsar(); return true; }
     const n = Number(k);
-    if (d.juego === 'tarta' && n >= 1 && n <= 5) this.elegir(n - 1);
-    if (d.juego === 'trileros' && n >= 1 && n <= 3) this.elegir(n - 1);
-    if (d.juego === 'simon' && n >= 1 && n <= 4) this.elegir(n - 1);
+    if (ELEGIR[d.juego] && n >= 1 && n <= ELEGIR[d.juego]) this.elegir(n - 1);
     return true; // durante el minijuego el resto del teclado no toca la partida
   }
   tocar(e) {
     const d = this.d;
+    if (d?.fase === 'instrucciones') return this.pulsar();
     if (!d || d.fase !== 'juego') return;
     const r = this.lienzo3d.getBoundingClientRect();
     const ndc = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     if (d.juego === 'tarta') { const k = this.esc.tartaBajo(ndc); if (k >= 0) this.elegir(k); return; }
     if (d.juego === 'trileros') { const k = this.esc.cubileteBajo(ndc); if (k >= 0) this.elegir(k); return; }
-    if (d.juego === 'simon') { const k = this.esc.panelBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (d.juego === 'simon' || d.juego === 'colores') { const k = this.esc.panelBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (d.juego === 'topos') { const k = this.esc.hoyoBajo(ndc); if (k >= 0) this.elegir(k); return; }
     this.pulsar();
   }
 
@@ -183,6 +259,7 @@ export class Fiesta {
   tic3d(t) {
     const d = this.d, E = this.esc;
     if (!d || !E.munecos || d.podio) return;
+    if (d.fase === 'instrucciones' || d.fase === 'presentacion') return this.demo(t);
     const ahora = performance.now(), k = d.tj ? (ahora - d.tj) / 1000 : 0, yo = this.yo();
     const jugando = d.fase === 'juego';
     switch (d.juego) {
@@ -259,6 +336,48 @@ export class Fiesta {
       case 'torre':
         d.jugadores.forEach((j, i) => { const tr = d.torre[j.id]; if (tr) E.posTorre(i, jugando && !tr.fin ? posTorre(ahora - tr.desde) : 0); });
         break;
+      case 'diana':
+        d.jugadores.forEach((j, i) => {
+          const dd = d.dardos[j.id], fase = d.fases?.[j.id];
+          if (!jugando || !fase || !dd || dd.n >= 3) { E.mirilla(i, null); return; }
+          E.mirilla(i, posDiana(ahora - dd.desde + dd.n * 777, fase), j.id === yo);
+        });
+        break;
+      case 'topos': E.posTopos(d.topos, jugando ? ahora - d.tj : -1); break;
+      case 'semaforo': {
+        const ms = jugando ? ahora - d.tj : 0, verde = jugando && luzSemaforo(d.luces, ms);
+        E.luzSemaforo(verde, jugando);
+        d.jugadores.forEach((j, i) => E.pos_carrera(i, d.meta[j.id] ? 1 : (j.id === yo ? Math.max(d.mis, d.pulsos[j.id] || 0) : d.pulsos[j.id] || 0) / 36));
+        break;
+      }
+      case 'colores': {
+        const i = this.preguntaActual();
+        E.pintarPalabra(i >= 0 ? d.preguntas[i] : null, i);
+        for (let k2 = 0; k2 < 4; k2++) E.encenderPanel(k2, 0.25);
+        if (this.panelPulsado && ahora - this.panelPulsado.t < 260) E.encenderPanel(this.panelPulsado.k, 1.4 - (ahora - this.panelPulsado.t) / 260);
+        break;
+      }
+      default: break;
+    }
+  }
+
+  /** La vista previa de la pantalla de instrucciones: el escenario hace una pequeña demostración en bucle. */
+  demo(t) {
+    const d = this.d, E = this.esc, ms = (t * 1000) % 6000;
+    switch (d.juego) {
+      case 'topos': {
+        const falsos = [{ t: 200, hoyo: 1, dur: 800 }, { t: 900, hoyo: 3, dur: 800, gato: true }, { t: 1700, hoyo: 0, dur: 700 }, { t: 2600, hoyo: 4, dur: 800 }, { t: 3400, hoyo: 2, dur: 900 }, { t: 4300, hoyo: 1, dur: 800, gato: true }];
+        E.posTopos(falsos, ms); break;
+      }
+      case 'semaforo': E.luzSemaforo(ms % 3000 < 1800, true); d.jugadores.forEach((j, i) => E.pos_carrera(i, (ms / 6000) * (0.6 + i * 0.1))); break;
+      case 'diana': d.jugadores.forEach((j, i) => E.mirilla(i, posDiana(t * 1000, [i * 1.3, i * 2.1]), j.id === this.yo())); break;
+      case 'colores': E.pintarPalabra([Math.floor(t / 2) % 4, (Math.floor(t / 2) + 2) % 4], Math.floor(t / 2) % 6); break;
+      case 'globo': d.jugadores.forEach((j, i) => E.tamGlobo(i, (ms / 6000) * (14 + i * 4), t)); break;
+      case 'mantequilla': d.jugadores.forEach((j, i) => E.pos_mantequilla(i, (ms / 6000) * (0.5 + i * 0.12))); break;
+      case 'torre': d.jugadores.forEach((j, i) => E.posTorre(i, posTorre(t * 1000 + i * 400))); break;
+      case 'simon': for (let k = 0; k < 4; k++) E.encenderPanel(k, Math.floor(t * 1.5) % 4 === k ? Math.sin(((t * 1.5) % 1) * Math.PI) : 0); break;
+      case 'tostada': d.jugadores.forEach((j, i) => { const pan = E.cosas['pan' + i]; if (pan) { const n = nivelTostada(t * 1000 + i * 300); pan.material.color.copy(n < DORADO ? COLOR_PAN[0].clone().lerp(COLOR_PAN[1], n / DORADO) : COLOR_PAN[1].clone().lerp(COLOR_PAN[2], (n - DORADO) / (1 - DORADO))); } }); break;
+      case 'huevo': { const h = E.cosas.huevo; if (h) h.rotation.z = Math.sin(t * 28) * 0.05; break; }
       default: break;
     }
   }
@@ -354,6 +473,8 @@ export class Fiesta {
     c.setTransform(s, 0, 0, s, (cv.width - W * s) / 2, (cv.height - H * s) / 2);
     this.esc_ = s;
     if (d.fase === 'presentacion') return this.presentacion(ahora);
+    if (d.fase === 'instrucciones') return this.instrucciones(ahora);
+    if (d.fase === 'cuenta') return this.cuenta(ahora);
     if (d.fase === 'juego') return this.hudJuego(ahora);
     if (d.fase === 'fin') return this.hudFin(ahora);
   }
@@ -362,11 +483,12 @@ export class Fiesta {
     return { x: (p.x * cv.width - (cv.width - W * s) / 2) / s, y: (p.y * cv.height - (cv.height - H * s) / 2) / s };
   }
 
+  // 1) La ruleta de cartas y el título (mientras se monta el escenario detrás)
   presentacion(ahora) {
-    const d = this.d, m = this.juego, k = (ahora - d.t0) / 1000, total = d.ms / 1000;
-    const tBaraja = 2.3, tTitulo = 3.9, tCuenta = total - 2;
+    const d = this.d, m = this.juego, k = (ahora - d.t0) / 1000;
+    const tBaraja = 2.3;
     const c = this.cx;
-    if (k < tBaraja + 0.6) {
+    if (k < tBaraja + 0.5) {
       this.fondo(AMBAR, k);
       const ancho = 170, u = Math.min(1, k / tBaraja), e = 1 - Math.pow(1 - u, 4), off = e * (d.tira.length - 4) * ancho;
       d.tira.forEach((cl, i) => { const x = 480 + i * ancho - off; if (x > -300 && x < 1260) this.carta(cl, x, 280, 0.85 + Math.max(0, 1 - Math.abs(x - 480) / 300) * 0.2, u >= 1 && Math.abs(x - 480) < 4); });
@@ -375,38 +497,125 @@ export class Fiesta {
       this.titular('Minijuego', 480, 110, 44);
       return;
     }
-    if (k < tTitulo) {
-      const q = k - tBaraja - 0.6;
-      this.fondo(m.color, k);
-      c.save(); c.globalAlpha = suave(q / 0.3);
-      this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')}`, 480, 200, 16, AMBAR, 'center', 700);
-      c.translate(480, 270); const z = 1.25 - 0.25 * salida(q / 0.4); c.scale(z, z);
-      this.titular(m.nombre, 0, 0, 78);
-      c.restore();
-      c.fillStyle = AMBAR; c.fillRect(480 - 160 * suave(q / 0.5), 322, 320 * suave(q / 0.5), 2);
+    const q = k - tBaraja - 0.5;
+    this.fondo(m.color, k);
+    c.save(); c.globalAlpha = suave(q / 0.3);
+    this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')}`, 480, 200, 16, AMBAR, 'center', 700);
+    c.translate(480, 270); const z = 1.25 - 0.25 * salida(q / 0.4); c.scale(z, z);
+    this.titular(m.nombre, 0, 0, 78);
+    c.restore();
+    c.fillStyle = AMBAR; c.fillRect(480 - 160 * suave(q / 0.5), 322, 320 * suave(q / 0.5), 2);
+  }
+
+  // 2) Cómo se juega, como en las fiestas de consola: el escenario se ve por una ventana a la izquierda,
+  //    a la derecha los pasos y el mando animado, y abajo los cuatro con su «¡Listo!»
+  instrucciones(ahora) {
+    const d = this.d, m = this.juego, c = this.cx, yo = this.yo();
+    const k = (ahora - d.ti) / 1000, entra = suave(k / 0.5), resta = Math.max(0, (d.msInstr || 16000) / 1000 - k);
+    // todo oscuro menos la ventana del escenario
+    const VX = 34, VY = 92, VW = 500, VH = 300;
+    c.save(); c.globalAlpha = 0.975;
+    c.beginPath(); c.rect(-2000, -2000, 5000, 5000); c.roundRect(VX, VY, VW, VH, 14); c.fillStyle = '#0d0a09'; c.fill('evenodd');
+    c.restore();
+    // banda de título
+    c.save(); c.globalAlpha = entra; c.translate(0, (1 - entra) * -20);
+    c.fillStyle = m.color; c.fillRect(34, 28, 6, 46);
+    this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')} · CÓMO SE JUEGA`, 52, 38, 13, AMBAR, 'left', 700);
+    this.titular(m.nombre, 52, 62, 34, TINTA, 'left');
+    c.restore();
+    // marco de la ventana
+    c.lineWidth = 2; c.strokeStyle = 'rgba(242,230,214,.25)'; c.beginPath(); c.roundRect(VX, VY, VW, VH, 14); c.stroke();
+    this.caja(VX + 12, VY + VH - 34, 150, 24, 12, 'rgba(10,8,7,.75)', null);
+    c.fillStyle = '#e0533f'; c.beginPath(); c.arc(VX + 26, VY + VH - 22, 4.5, 0, Math.PI * 2); c.fill();
+    this.texto('VISTA PREVIA', VX + 36, VY + VH - 22, 12, TINTA, 'left', 700);
+    // pasos
+    const X = 562;
+    c.save(); c.globalAlpha = suave((k - 0.15) / 0.5); c.translate((1 - suave((k - 0.15) / 0.5)) * 30, 0);
+    (m.pasos || [m.reglas]).forEach((paso, i) => {
+      const y = 112 + i * 64;
+      const vivo = Math.floor(k / 1.6) % (m.pasos?.length || 1) === i;
+      c.fillStyle = vivo ? m.color : 'rgba(242,230,214,.12)'; c.beginPath(); c.arc(X + 16, y + 6, 15, 0, Math.PI * 2); c.fill();
+      this.titular(String(i + 1), X + 16, y + 7, 20, vivo ? '#120d0b' : TINTA);
+      this.parrafo(paso, X + 44, y + 6, 330, 17, vivo ? TINTA : 'rgba(242,230,214,.78)');
+    });
+    c.restore();
+    // el mando animado
+    c.save(); c.globalAlpha = suave((k - 0.35) / 0.5);
+    this.caja(X, 314, 364, 78, 12, 'rgba(242,230,214,.05)', LINEA);
+    this.mando(m.control, X + 18, 334, k);
+    c.restore();
+    // premios
+    const premio = d.juego === 'espagueti' ? 'Ganadores devuelven 1 ficha · perdedores roban 1' : '1º devuelve 2 fichas · 2º devuelve 1 · 4º roba 1';
+    this.texto(premio, VX, 412, 14, AMBAR, 'left', 700);
+    if (d.juego === 'espagueti' && d.equipos) {
+      const t = d.equipos.map((eq) => eq.map((id) => this.nombre(id)).join(' y ')).join('  contra  ');
+      this.texto(t, 926, 412, 14, TINTA, 'right', 700);
+    }
+    // los cuatro jugadores con su «¡Listo!»
+    const n = d.jugadores.length, w = 212, x0 = 480 - (n * w + (n - 1) * 12) / 2;
+    d.jugadores.forEach((j, i) => {
+      const x = x0 + i * (w + 12), y = 436, listo = d.listos[j.id] || (j.id === yo && d.yoListo);
+      this.caja(x, y, w, 72, 14, listo ? 'rgba(227,163,59,.14)' : PANEL, listo ? AMBAR : LINEA, listo ? 2 : 1.2);
+      this.avatar(j.id, x + 38, y + 36, 46);
+      this.texto(this.nombre(j.id), x + 70, y + 26, 16, TINTA, 'left', 700);
+      if (listo) {
+        const q = suave((ahora - listo) / 200), z = 1.5 - 0.5 * salida((ahora - listo) / 280);
+        c.save(); c.globalAlpha = q; c.translate(x + 112, y + 50); c.rotate(-0.05); c.scale(z, z);
+        this.caja(-42, -12, 84, 24, 12, AMBAR, null);
+        c.font = `800 15px ${DISPLAY}`; c.fillStyle = '#120d0b'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('¡LISTO!', 0, 1);
+        c.restore();
+      } else {
+        const puntos = '.'.repeat(1 + (Math.floor(k * 2.5) % 3));
+        this.texto(j.id === yo ? 'Pulsa Espacio' : 'Leyendo' + puntos, x + 70, y + 50, 14, j.id === yo ? TINTA : SUAVE, 'left', j.id === yo ? 700 : 500);
+      }
+    });
+    // plazo
+    const total = (d.msInstr || 16000) / 1000;
+    this.caja(VX, 524, 892, 4, 2, 'rgba(242,230,214,.1)', null);
+    this.caja(VX, 524, 892 * Math.max(0, resta / total), 4, 2, resta < 4 ? '#e0533f' : 'rgba(227,163,59,.7)', null);
+  }
+
+  /** Dibuja cómo se maneja el minijuego: la tecla que se pulsa, animada al ritmo que toca. */
+  mando(control = 'una', x, y, k) {
+    const c = this.cx;
+    const tecla = (tx, ty, w, rot, abajo, vivo = true) => {
+      const h = 38, dy = abajo ? 4 : 0;
+      this.caja(tx, ty + 5, w, h, 8, '#07060a', null);
+      this.caja(tx, ty + dy, w, h, 8, abajo ? AMBAR : vivo ? '#2a221d' : '#1a1513', abajo ? AMBAR : 'rgba(242,230,214,.35)', 1.5);
+      this.texto(rot, tx + w / 2, ty + dy + h / 2 + 1, rot.length > 2 ? 13 : 17, abajo ? '#120d0b' : TINTA, 'center', 800);
+    };
+    if (control === 'machacar' || control === 'una') {
+      const ritmo = control === 'machacar' ? (k * 7) % 1 < 0.5 : (k % 1.6) < 0.18;
+      tecla(x, y, 150, 'ESPACIO', ritmo);
+      this.texto('o', x + 168, y + 20, 14, SUAVE, 'center', 600);
+      // el botón redondo de la pantalla
+      c.fillStyle = ritmo ? AMBAR : '#2a221d'; c.beginPath(); c.arc(x + 206, y + 20, 19, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 1.5; c.strokeStyle = ritmo ? AMBAR : 'rgba(242,230,214,.35)'; c.stroke();
+      this.texto(control === 'machacar' ? '¡Sin parar!' : 'Una vez,', x + 236, y + 12, 14, TINTA, 'left', 700);
+      this.texto(control === 'machacar' ? 'rápido' : 'en el momento justo', x + 236, y + 30, 13, SUAVE, 'left', 500);
       return;
     }
-    // reglas encima del escenario 3D (que ya se ve detrás)
-    const entra = suave((k - tTitulo) / 0.45);
-    if (!d.listo) this.fondo(m.color, k);
-    c.save(); c.globalAlpha = entra; c.translate(0, (1 - entra) * 40);
-    this.caja(110, 300, 740, 200, 14);
-    c.fillStyle = m.color; c.fillRect(110, 300, 6, 200);
-    this.texto(`MINIJUEGO ${String(m.n).padStart(2, '0')}`, 140, 330, 13, AMBAR, 'left', 700);
-    this.titular(m.nombre, 140, 362, 36, TINTA, 'left');
-    this.parrafo(m.reglas, 140, 402, 680, 17, TINTA);
-    this.texto(m.controles, 140, 470, 15, SUAVE, 'left', 600);
-    const premio = d.juego === 'espagueti' ? 'Ganadores −1 ficha · perdedores +1' : '1º −2 fichas · 2º −1 · 3º igual · 4º +1';
-    this.texto(premio, 830, 470, 15, AMBAR, 'right', 700);
-    c.restore();
-    if (d.juego === 'espagueti' && d.equipos) {
-      d.equipos.forEach((eq, e) => { const x = e ? 700 : 260; this.caja(x - 150, 24, 300, 56, 28); eq.forEach((id, i) => { this.avatar(id, x - 110 + i * 120, 52, 40); this.texto(this.nombre(id), x - 84 + i * 120, 52, 15, TINTA, 'left', 600); }); });
-      this.titular('vs', 480, 52, 30, AMBAR);
+    if (control.startsWith('numeros')) {
+      const N = Number(control.split(':')[1]) || 4, vivo = Math.floor(k * 1.4) % N;
+      for (let i = 0; i < N; i++) tecla(x + i * 46, y, 40, String(i + 1), i === vivo && (k * 1.4) % 1 < 0.45);
+      this.texto('o tócalo', x + N * 46 + 8, y + 20, 13, SUAVE, 'left', 600);
     }
-    const resta = total - k;
-    if (k >= tCuenta && resta > 0) {
-      const n = Math.max(1, Math.ceil(resta / 0.67)), u = 1 - ((resta % 0.67) / 0.67);
-      c.save(); c.globalAlpha = 1 - u * 0.6; c.translate(480, 170); const z = 1.3 - suave(u * 2) * 0.3; c.scale(z, z); this.titular(String(Math.min(3, n)), 0, 0, 120, TINTA); c.restore();
+  }
+
+  // 3) 3, 2, 1… ¡YA! con el escenario ya en su sitio
+  cuenta(ahora) {
+    const d = this.d, m = this.juego, c = this.cx;
+    const k = (ahora - d.tc) / 1000, total = (d.msCuenta || 3000) / 1000, resta = total - k;
+    c.save(); c.globalAlpha = Math.max(0, 0.55 - k * 0.4); c.fillStyle = '#0d0a09'; c.fillRect(-2000, -2000, 5000, 5000); c.restore();
+    this.texto(m.nombre.toUpperCase(), 480, 60, 15, SUAVE, 'center', 700);
+    this.titular(m.ayuda, 480, 470, 30, TINTA);
+    const n = Math.ceil(resta / (total / 3));
+    if (resta > 0) {
+      const u = 1 - ((resta % (total / 3)) / (total / 3));
+      c.save(); c.globalAlpha = 1 - Math.max(0, u - 0.7) * 3; c.translate(480, 250); const z = 1.5 - salida(u * 2.2) * 0.5; c.scale(z, z);
+      c.fillStyle = 'rgba(13,10,9,.72)'; c.beginPath(); c.arc(0, 4, 92, 0, Math.PI * 2); c.fill();
+      c.lineWidth = 3; c.strokeStyle = n === 1 ? AMBAR : 'rgba(242,230,214,.5)'; c.stroke();
+      this.titular(String(Math.min(3, Math.max(1, n))), 0, 6, 130, n === 1 ? AMBAR : TINTA); c.restore();
     }
   }
 
@@ -415,9 +624,11 @@ export class Fiesta {
       const p = this.esc.enPantalla(j.id); if (!p) continue;
       const v = this.aVirtual(p), extra = info?.(j.id);
       const txt = this.nombre(j.id) + (extra ? '  ·  ' + extra : '');
+      const soyYo = j.id === this.yo();
       this.cx.font = `600 14px ${TEXTO}`;
       const w = this.cx.measureText(txt).width + 26;
-      this.caja(v.x - w / 2, v.y - 34, w, 24, 12);
+      this.caja(v.x - w / 2, v.y - 34, w, 24, 12, soyYo ? 'rgba(40,28,18,.92)' : PANEL, soyYo ? AMBAR : LINEA, soyYo ? 1.8 : 1.2);
+      if (soyYo) { const c = this.cx; c.fillStyle = AMBAR; c.beginPath(); c.moveTo(v.x - 6, v.y - 10); c.lineTo(v.x + 6, v.y - 10); c.lineTo(v.x, v.y - 3); c.fill(); }
       this.cx.fillStyle = this.color(j.id); this.cx.beginPath(); this.cx.arc(v.x - w / 2 + 11, v.y - 22, 4, 0, Math.PI * 2); this.cx.fill();
       this.texto(txt, v.x + 5, v.y - 22, 14, TINTA, 'center', 600);
     }
@@ -431,6 +642,7 @@ export class Fiesta {
     this.caja(330, 18, 300 * queda, 6, 3, queda < 0.25 ? '#e0533f' : AMBAR, null);
     this.texto(m.nombre.toUpperCase(), 480, 40, 13, SUAVE, 'center', 700);
     const pulso = d.pulsoVis && ahora - d.pulsoVis < 110 ? 1.04 : 1;
+    if (k < 0.8) { const c = this.cx; c.save(); c.globalAlpha = 1 - suave(k / 0.8); c.translate(480, 250); const z = 0.8 + salida(k / 0.35) * 0.4; c.scale(z, z); this.titular('¡Ya!', 0, 0, 150, AMBAR); c.restore(); }
     const ayuda = (t, color = TINTA, tam = 30) => { const c = this.cx; c.save(); c.translate(480, 500); c.scale(pulso, pulso); this.titular(t, 0, 0, tam, color); c.restore(); };
     switch (d.juego) {
       case 'mantequilla':
@@ -499,6 +711,39 @@ export class Fiesta {
         this.etiquetas(() => '');
         const tr = d.torre[yo];
         ayuda(tr?.fin ? 'Se te cayó' : m.ayuda, tr?.fin ? '#e0533f' : TINTA, 26);
+        break;
+      }
+      case 'diana': {
+        this.etiquetas((id) => `${d.dardos[id]?.total || 0} pts`);
+        const dd = d.dardos[yo] || {};
+        // los tres dardos, gastados o no
+        for (let i = 0; i < 3; i++) { const c = this.cx, x = 452 + i * 28; c.fillStyle = i < (dd.n || 0) ? 'rgba(242,230,214,.2)' : this.color(yo); c.beginPath(); c.moveTo(x, 418); c.lineTo(x + 7, 448); c.lineTo(x - 7, 448); c.fill(); }
+        if (dd.ult && ahora - dd.ult.t < 900) { const c = this.cx, q = (ahora - dd.ult.t) / 900; c.save(); c.globalAlpha = 1 - q; this.titular(dd.ult.pts ? `+${dd.ult.pts}` : 'Fuera', 480, 200 - q * 40, 64, dd.ult.pts >= 30 ? AMBAR : TINTA); c.restore(); }
+        ayuda((dd.n || 0) >= 3 ? `${dd.total || 0} puntos` : m.ayuda, (dd.n || 0) >= 3 ? AMBAR : TINTA, 26);
+        break;
+      }
+      case 'topos': {
+        this.etiquetas((id) => `${d.puntos[id] || 0}`);
+        d.golpes = d.golpes.filter((g) => ahora - g.t < 800);
+        for (const g of d.golpes) if (g.id === yo) { const p = this.esc.hoyoEnPantalla?.(g.hoyo); if (!p) continue; const v = this.aVirtual(p), q = (ahora - g.t) / 800; const c = this.cx; c.save(); c.globalAlpha = 1 - q; this.titular(g.pts > 0 ? `+${g.pts}` : String(g.pts), v.x, v.y - 30 - q * 40, 40, g.pts > 0 ? AMBAR : '#e0533f'); c.restore(); }
+        ayuda(`${d.puntos[yo] || 0} puntos · 1 a 5`, TINTA, 26);
+        break;
+      }
+      case 'semaforo': {
+        const verde = luzSemaforo(d.luces, ahora - d.tj);
+        this.etiquetas((id) => (d.meta[id] ? 'META' : `${Math.round(((id === yo ? Math.max(d.mis, d.pulsos[id] || 0) : d.pulsos[id] || 0) / 36) * 100)}%`));
+        const c = this.cx; c.save(); c.shadowColor = verde ? '#3fb85a' : '#e0393a'; c.shadowBlur = 30;
+        c.fillStyle = verde ? '#3fb85a' : '#e0393a'; c.beginPath(); c.arc(480, 92, 22, 0, Math.PI * 2); c.fill(); c.restore();
+        const pill = d.pillado[yo] && ahora - d.pillado[yo] < 900;
+        ayuda(d.meta[yo] ? 'En la meta' : pill ? '¡Pillado! Atrás' : verde ? '¡Corre!' : '¡Quieto!', d.meta[yo] ? AMBAR : pill || !verde ? '#e0533f' : '#7cd48a', verde ? 34 : 30);
+        break;
+      }
+      case 'colores': {
+        const i = this.preguntaActual(), r = i >= 0 ? d.respuestas[yo]?.[i] : null;
+        this.etiquetas((id) => `${d.puntos[id] || 0}`);
+        // los cuatro botones de color con su número
+        COLORES_TRAMPA.forEach(([, col], k2) => { const x = 336 + k2 * 76; this.caja(x, 420, 60, 34, 8, col, null); this.titular(String(k2 + 1), x + 30, 437, 22, '#120d0b'); });
+        ayuda(i < 0 ? 'Atento…' : r ? (r.ok ? '¡Bien!' : 'Era otro color') : m.ayuda, r ? (r.ok ? AMBAR : '#e0533f') : TINTA, 24);
         break;
       }
       default: break;

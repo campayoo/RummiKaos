@@ -27,6 +27,8 @@ export class Tablero3D extends Tablero {
     if (!this.abierto) return;
     this.abierto = false;
     this.toque = null;
+    this.fichas.hover = null;
+    this.mundo.renderer.domElement.style.cursor = '';
     this.mundo.manejador = null;
     this.mundo.modoMesa(false);
     this.fichas.salirModoMesa();
@@ -69,7 +71,8 @@ export class Tablero3D extends Tablero {
         if (this.toque !== t || t.activo) return;
         t.grupo = grupo; t.activo = true;
         t.mallas = grupo.map((g) => this.fichas.obtener({ id: g }));
-        t.mallas.forEach((m) => { m.userData.arrastrando = true; });
+        t.mallas.forEach((m) => { m.userData.arrastrando = true; m.userData.arrastre = m.position.clone(); });
+        this.mundo.renderer.domElement.style.cursor = 'grabbing';
         this.sel = null;
         this.pintar();
         navigator.vibrate?.(30);
@@ -79,7 +82,16 @@ export class Tablero3D extends Tablero {
 
   move(e) {
     const t = this.toque;
-    if (!t || !t.id) return;
+    if (!t) {
+      // sin pulsar: la ficha bajo el ratón se levanta un poco y el cursor cambia (se puede coger)
+      if (e.pointerType !== 'mouse') return;
+      const id = this.fichas.fichaBajo(this.rayoDesde(e));
+      const movible = id && this.editable && (this.mano.some((f) => f.id === id) || this.deMano.has(id) || this.jugadas.some((j) => j.some((f) => f.id === id)));
+      this.fichas.hover = movible ? id : null;
+      this.mundo.renderer.domElement.style.cursor = movible ? 'grab' : '';
+      return;
+    }
+    if (!t.id) return;
     if (!t.activo) {
       if (Math.hypot(e.clientX - t.x0, e.clientY - t.y0) < 7) return;
       clearTimeout(t.espera);
@@ -87,6 +99,9 @@ export class Tablero3D extends Tablero {
       t.activo = true;
       t.malla = this.fichas.obtener({ id: t.id });
       t.malla.userData.arrastrando = true;
+      t.malla.userData.arrastre = t.malla.position.clone();
+      this.fichas.hover = null;
+      this.mundo.renderer.domElement.style.cursor = 'grabbing';
       this.sel = null;
     }
     const p = this.fichas.puntoMesa(this.rayoDesde(e));
@@ -94,8 +109,9 @@ export class Tablero3D extends Tablero {
     if (t.grupo) {
       // el grupo entero en fila, siguiendo al dedo
       const paso = this.fichas.huecos.pasoM || 0.1;
-      t.mallas.forEach((m, k) => m.position.set(p.x + (k - (t.mallas.length - 1) / 2) * paso, p.y + 0.06, p.z));
-    } else t.malla.position.set(p.x, p.y + 0.06, p.z);
+      // (la ficha no salta al dedo: se desliza hacia él, ver Fichas3D.update)
+      t.mallas.forEach((m, k) => { (m.userData.arrastre ??= new THREE.Vector3()).set(p.x + (k - (t.mallas.length - 1) / 2) * paso, p.y + 0.06, p.z); });
+    } else t.malla.userData.arrastre.set(p.x, p.y + 0.06, p.z);
     const d = this.fichas.destinoEn(p);
     if (JSON.stringify(d) !== JSON.stringify(t.destino)) { t.destino = d; this.pintarSinMover(d, t.id); }
   }
@@ -107,6 +123,7 @@ export class Tablero3D extends Tablero {
     const t = this.toque;
     this.toque = null;
     if (!t) return;
+    this.mundo.renderer.domElement.style.cursor = '';
     clearTimeout(t.espera);
     if (t.grupo) {
       t.mallas.forEach((m) => { m.userData.arrastrando = false; });

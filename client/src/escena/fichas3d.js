@@ -57,8 +57,12 @@ function ficha(f) {
   // borde de color (seleccionada, jugada mala, ficha nueva…): asoma alrededor de la ficha
   const borde = new THREE.Mesh(geoBorde, matBorde.sel);
   borde.position.z = -G / 2 + 0.001; borde.visible = false;
-  grupo.add(cuerpo, frente, borde);
-  grupo.userData = { ficha: f.id, borde, objetivo: null };
+  // «dentro» lleva la ficha de verdad: así se puede levantar e inclinar (al pasar el ratón o al arrastrarla)
+  // sin tocar la posición que le toca en la mesa
+  const dentro = new THREE.Group();
+  dentro.add(cuerpo, frente, borde);
+  grupo.add(dentro);
+  grupo.userData = { ficha: f.id, borde, objetivo: null, dentro, lift: 0 };
   cuerpo.userData.ficha = f.id; frente.userData.ficha = f.id;
   return grupo;
 }
@@ -78,6 +82,9 @@ export class Fichas3D {
     this.pozo = new THREE.Group();
     this.cache = new Map();
     this.modoMesa = false;
+    this.conVuelos = true;
+    this.fantasmas = []; // fichas boca abajo que vuelan hacia otro jugador cuando roba
+    this.aManga = new Set(); // fichas que acabas de esconder (se van hacia ti, no al pozo)
     this.huecos = { jugadas: [], mano: [] };
     scene.add(this.mesa, this.atril, this.pozo);
     // pozo boca abajo en el centro
@@ -109,26 +116,129 @@ export class Fichas3D {
 
   borde(m, tipo) {
     const b = m.userData.borde;
+    m.userData.bordeTipo = tipo;
+    if (m.userData.flash > 0) return; // mientras brilla por recién llegada, el borde es el del brillo
     b.visible = !!tipo;
     if (tipo) b.material = matBorde[tipo];
   }
 
-  // pone la ficha en su sitio con una pequeña animación (o de golpe si aún no se había colocado)
-  llevar(m, padre, pos, rot, escala) {
-    if (m.parent !== padre) { padre.add(m); m.position.copy(pos); m.rotation.copy(rot); m.scale.setScalar(escala); m.userData.objetivo = null; return; }
-    m.userData.objetivo = { pos: pos.clone(), rot: rot.clone(), escala };
+  /** Punto (en coordenadas de `padre`) encima del pozo, de donde salen las fichas robadas. */
+  sobrePozo(padre, alto = 0.05) {
+    const v = new THREE.Vector3((Math.random() - 0.5) * 0.12, MESA.alto + alto, (Math.random() - 0.5) * 0.12);
+    padre.updateWorldMatrix(true, false);
+    return padre.worldToLocal(v);
   }
 
+  // Pone la ficha en su sitio con una animación suave:
+  //  · si ya estaba en otro sitio (del atril a la mesa, de la mesa a tu mano…) viaja desde donde está;
+  //  · si es nueva (la acabas de robar o te acaban de repartir), sale volando del pozo, se da la vuelta y brilla.
+  llevar(m, padre, pos, rot, escala) {
+    const ud = m.userData;
+    ud.objetivo = { pos: pos.clone(), rot: rot.clone(), escala };
+    if (m.parent === padre) { if (ud.salida) { ud.salida = null; m.visible = true; } return; }
+    ud.salida = null;
+    if (m.parent) { padre.attach(m); return; } // conserva dónde estaba y desde ahí se desliza
+    padre.add(m);
+    if (!this.conVuelos) { m.position.copy(pos); m.rotation.copy(rot); m.scale.setScalar(escala); ud.objetivo = null; return; }
+    const de = this.sobrePozo(padre);
+    m.position.copy(de); m.rotation.set(Math.PI / 2, 0, Math.random() * 3); m.scale.setScalar(1);
+    const retraso = (this.enCola = (this.enCola || 0) + 1) - 1;
+    ud.vuelo = { inicio: performance.now() / 1000 + retraso * 0.07, dur: 0.62, de: de.clone(), rot0: m.rotation.clone() };
+    m.visible = false;
+  }
+
+  /** Activa los vuelos desde el pozo (no al cargar la partida a mitad, para no repartir otra vez). */
+  activarVuelos(si = true) { this.conVuelos = si; }
+
   update(dt) {
+    this.enCola = 0;
+    const ahora = performance.now() / 1000;
+    this.fantasmas = this.fantasmas.filter((f) => {
+      const ft = ahora - f.inicio; if (ft < 0) return true;
+      const u = Math.min(1, ft / f.dur), e = u * u * (3 - 2 * u);
+      f.m.position.lerpVectors(f.de, f.a, e); f.m.position.y += Math.sin(u * Math.PI) * 0.45;
+      f.m.rotation.x = -Math.PI / 2 + e * 1.2; f.m.rotation.z = u * 5;
+      f.m.scale.setScalar(1.3 * (1 - Math.max(0, u - 0.8) * 4.5));
+      if (u >= 1) { this.scene.remove(f.m); return false; }
+      return true;
+    });
     const k = 1 - Math.exp(-dt * 14);
-    for (const padre of [this.mesa, this.atril]) for (const m of padre.children) {
-      const o = m.userData && m.userData.objetivo;
-      if (!o || m.userData.arrastrando) continue;
+    const suave = (u) => u * u * (3 - 2 * u);
+    for (const padre of [this.mesa, this.atril]) for (const m of [...padre.children]) {
+      const ud = m.userData;
+      if (!ud) continue;
+      if (ud.vuelo && ud.objetivo) {
+        const v = ud.vuelo, o = ud.objetivo, vt = ahora - v.inicio; // tiempo real: aunque vaya a pocos fps (o la taberna esté en pausa), acaba a su hora
+        if (vt < 0) continue;
+        m.visible = true;
+        const u = Math.min(1, vt / v.dur), e = suave(u);
+        // parábola: sube por encima del pozo y cae en su sitio dándose la vuelta
+        const alto = 0.22 + v.de.distanceTo(o.pos) * 0.25;
+        m.position.lerpVectors(v.de, o.pos, e); m.position.y += Math.sin(u * Math.PI) * alto;
+        m.rotation.set(v.rot0.x + (o.rot.x - v.rot0.x) * e, v.rot0.y + (o.rot.y - v.rot0.y) * e, v.rot0.z + (o.rot.z - v.rot0.z) * e + Math.sin(u * Math.PI) * 0.6);
+        m.scale.setScalar(1 + (o.escala - 1) * e + Math.sin(u * Math.PI) * 0.25);
+        if (u >= 1) { ud.vuelo = null; ud.objetivo = null; m.position.copy(o.pos); m.rotation.copy(o.rot); m.scale.setScalar(o.escala); ud.flash = 1.1; this.chispa?.(m); }
+        continue;
+      }
+      if (ud.salida) {
+        const v = ud.salida;
+        const u = Math.min(1, (ahora - v.inicio) / v.dur), e = suave(u);
+        m.position.lerpVectors(v.de, v.a, e); m.position.y += Math.sin(u * Math.PI) * 0.18;
+        m.rotation.x += (Math.PI / 2 - m.rotation.x) * k;
+        m.scale.setScalar(Math.max(0.01, v.escala * (1 - e * 0.6)));
+        if (u >= 1) { padre.remove(m); ud.salida = null; m.visible = true; m.scale.setScalar(v.escala); }
+        continue;
+      }
+      if (ud.flash > 0) {
+        ud.flash -= dt;
+        const b = ud.borde;
+        if (ud.flash > 0) { b.visible = Math.sin(ud.flash * 18) > -0.3; b.material = matBorde.nueva; }
+        else { ud.flash = 0; this.borde(m, ud.bordeTipo); }
+      }
+      // levantar al pasar por encima e inclinar al arrastrar (sobre «dentro», sin mover la ficha)
+      const quiere = ud.arrastrando ? 0.012 : this.hover === ud.ficha ? 0.022 : 0;
+      ud.lift += (quiere - ud.lift) * Math.min(1, dt * 16);
+      if (ud.dentro) {
+        ud.dentro.position.z = ud.lift;
+        const esc = 1 + (ud.arrastrando ? 0.08 : this.hover === ud.ficha ? 0.04 : 0);
+        ud.dentro.scale.setScalar(ud.dentro.scale.x + (esc - ud.dentro.scale.x) * Math.min(1, dt * 14));
+      }
+      if (ud.arrastrando && ud.arrastre) {
+        const antes = m.position.clone();
+        m.position.lerp(ud.arrastre, 1 - Math.exp(-dt * 26));
+        const v = m.position.clone().sub(antes).divideScalar(Math.max(dt, 1 / 120));
+        const lim = (x) => Math.max(-0.35, Math.min(0.35, x));
+        ud.dentro.rotation.x += (lim(v.z * 0.9) - ud.dentro.rotation.x) * Math.min(1, dt * 12);
+        ud.dentro.rotation.y += (lim(-v.x * 0.9) - ud.dentro.rotation.y) * Math.min(1, dt * 12);
+        continue;
+      }
+      if (ud.dentro && (ud.dentro.rotation.x || ud.dentro.rotation.y)) { ud.dentro.rotation.x *= 1 - Math.min(1, dt * 12); ud.dentro.rotation.y *= 1 - Math.min(1, dt * 12); }
+      const o = ud.objetivo;
+      if (!o || ud.arrastrando) continue;
       m.position.lerp(o.pos, k);
       m.rotation.x += (o.rot.x - m.rotation.x) * k; m.rotation.y += (o.rot.y - m.rotation.y) * k; m.rotation.z += (o.rot.z - m.rotation.z) * k;
       m.scale.setScalar(m.scale.x + (o.escala - m.scale.x) * k);
-      if (m.position.distanceToSquared(o.pos) < 1e-8) m.userData.objetivo = null;
+      if (m.position.distanceToSquared(o.pos) < 1e-8) ud.objetivo = null;
     }
+  }
+
+  /** Otro jugador roba: una ficha boca abajo sale del pozo y vuela hasta sus manos. */
+  fantasma(destino) {
+    const m = new THREE.Mesh(geo, matLado);
+    m.castShadow = true;
+    const de = new THREE.Vector3((Math.random() - 0.5) * 0.12, MESA.alto + 0.05, (Math.random() - 0.5) * 0.12);
+    m.position.copy(de); m.rotation.set(-Math.PI / 2, 0, Math.random() * 3);
+    this.scene.add(m);
+    this.fantasmas.push({ m, de, a: destino.clone(), inicio: performance.now() / 1000 + this.fantasmas.length * 0.08, dur: 0.7 });
+  }
+
+  /** La ficha sale del atril: vuelve al pozo (premio del minijuego) o desaparece hacia ti (a la manga). */
+  quitar(m, padre, aManga = false) {
+    if (m.userData.salida) return;
+    const de = m.position.clone();
+    const a = aManga ? de.clone().add(new THREE.Vector3(0, -0.12, 0.35)) : this.sobrePozo(padre, 0.03);
+    m.userData.vuelo = null; m.userData.objetivo = null;
+    m.userData.salida = { inicio: performance.now() / 1000, dur: aManga ? 0.35 : 0.55, de, a, escala: m.scale.x };
   }
 
   // Coloca el atril delante del asiento propio
@@ -143,7 +253,7 @@ export class Fichas3D {
     if (this.modoMesa) return; // en modo mesa la mano está tumbada en el tapete
     this.base.visible = true;
     const dentro = new Set(mano.map((f) => f.id));
-    [...this.atril.children].forEach((c) => { if (c !== this.base && !dentro.has(c.userData.ficha)) this.atril.remove(c); });
+    [...this.atril.children].forEach((c) => { if (c !== this.base && !dentro.has(c.userData.ficha)) this.quitar(c, this.atril, this.aManga?.delete(c.userData.ficha)); });
     const porFila = mano.length > 32 ? Math.ceil(mano.length / 3) : (mano.length > 16 ? Math.ceil(mano.length / 2) : 16);
     const E = 1.12;
     mano.forEach((f, i) => {
@@ -160,7 +270,7 @@ export class Fichas3D {
   pintarMesa(jugadas, pozo) {
     if (this.modoMesa) return;
     const dentro = new Set(jugadas.flat().map((f) => f.id));
-    [...this.mesa.children].forEach((c) => { if (!dentro.has(c.userData.ficha)) this.mesa.remove(c); });
+    [...this.mesa.children].forEach((c) => { if (!dentro.has(c.userData.ficha)) this.quitar(c, this.mesa); }); // si vuelve a tu mano, pintarMano la recoge
     // en la mesa se ven más grandes para poder leerlas desde la silla
     const E = jugadas.flat().length > 60 ? 1.15 : 1.4;
     const anchoMax = 1.75;
@@ -185,7 +295,7 @@ export class Fichas3D {
   /** Pinta la propuesta que estás preparando: jugadas en el centro y tu mano tumbada en tu lado del tapete. */
   pintarTablero(jugadas, mano, { sel = null, malas = new Set(), nuevas = new Set(), destino = null, grupos = [], levantadas = new Set() } = {}) {
     const dentro = new Set([...jugadas.flat(), ...mano].map((f) => f.id));
-    for (const padre of [this.mesa, this.atril]) [...padre.children].forEach((c) => { if (c !== this.base && !dentro.has(c.userData.ficha)) padre.remove(c); });
+    for (const padre of [this.mesa, this.atril]) [...padre.children].forEach((c) => { if (c !== this.base && !dentro.has(c.userData.ficha)) this.quitar(c, padre, this.aManga?.delete(c.userData.ficha)); });
     const tumbada = new THREE.Euler(-Math.PI / 2, 0, 0);
     const pasoJ = (W + 0.006) * EJ, filaJ = (H + 0.035) * EJ;
     // jugadas: filas desde el fondo hacia ti, centradas, sin salirse del tapete
@@ -273,7 +383,7 @@ export class Fichas3D {
   /** Ficha bajo el rayo (solo las de la mesa y la mano tumbada). */
   fichaBajo(rayo, ignorar = null) {
     const hits = rayo.intersectObjects(this.mesa.children, true);
-    for (const h of hits) { const id = h.object.userData.ficha; if (id && id !== ignorar) return id; }
+    for (const h of hits) { const id = h.object.userData.ficha; if (id && id !== ignorar && !h.object.parent?.parent?.userData.salida) return id; }
     return null;
   }
 

@@ -76,7 +76,12 @@ export class Partida {
 
   robar(j) {
     const f = this.pozo.pop();
-    if (f) j.mano.push(f);
+    if (f) {
+      j.mano.push(f);
+      // todos ven volar una ficha boca abajo hacia su sitio; él además ve cuál le ha tocado
+      this.avisar({ tipo: 'robo', jugador: j.id });
+      this.privado(j.id, { tipo: 'mi-robo', ficha: f });
+    }
     return f;
   }
 

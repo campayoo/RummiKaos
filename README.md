@@ -60,7 +60,9 @@ Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **min
 
 ## Los minijuegos
 
-Doce, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
+Dieciséis, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
+
+Antes de cada uno sale su pantalla de instrucciones, como en las fiestas de consola: una vista previa del escenario en marcha, los pasos, el mando animado (qué tecla y a qué ritmo) y los cuatro jugadores. Cada uno pulsa «¡Listo!» (los bots también) y, en cuanto están todos, cuenta atrás.
 
 | | Minijuego | Qué hay que hacer |
 |---:|---|---|
@@ -76,6 +78,10 @@ Doce, todos para cuatro a la vez y con los personajes de la partida. No se repit
 | 10 | Cuenta hasta diez | El reloj se esconde a los 3 segundos; párale a ciegas en los 10. |
 | 11 | Simón dice | Repetir una secuencia de cinco colores sin fallar. |
 | 12 | Torre de fichas | Soltar la ficha que va y viene; lo que sobresale se cae. |
+| 13 | Diana | Tres dardos con una mirilla que tiembla; el centro vale 50. |
+| 14 | Caza topos | Darle a los topos que asoman por cinco agujeros, pero no a los gatos. |
+| 15 | Luz roja, luz verde | Correr machacando solo en verde; si te pillan en rojo, atrás. |
+| 16 | Colores trampa | Elegir el color de la tinta, no el que dice la palabra. |
 
 ## Empezar
 
@@ -136,7 +142,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 41 pruebas de reglas, partidas completas entre bots, los 12 minijuegos y validación |
+| Pruebas | `node --test`: 43 pruebas de reglas, partidas completas entre bots, los 16 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:
@@ -144,7 +150,7 @@ Algunas decisiones que importan:
 - **El servidor es la única fuente de verdad.** Baraja, reparte, valida cada jugada, lleva el reloj y decide los minijuegos. El navegador solo pide y dibuja.
 - **Cada jugador recibe solo lo suyo.** La vista que manda el servidor se hace por jugador: tus fichas, tu manga y el número de fichas de los demás, nunca cuáles.
 - **Los bots juegan con la misma API que un humano.** No pueden hacer nada que tú no puedas.
-- **Los minijuegos de reflejos no dependen de la red.** En la Torre de fichas el navegador dice cuánto llevaba moviéndose la ficha al pulsar, y el servidor solo lo acepta dentro de un margen de 300 ms. Así no penaliza el ping, y adelantarse no sirve.
+- **Los minijuegos de reflejos no dependen de la red.** En la Torre de fichas y en la Diana el navegador dice cuánto llevaba moviéndose la ficha al pulsar, y el servidor solo lo acepta dentro de un margen de 300 ms. Así no penaliza el ping, y adelantarse no sirve.
 - **Lanzar es local; acertar se confirma.** Cada navegador simula el vuelo del objeto. Solo el que lo lanzó dice a quién le ha dado, y el servidor limita la frecuencia.
 
 ```
@@ -159,7 +165,7 @@ client/
     personajes/         catálogo, animaciones y acabado
 server/
   partida.js            una partida de principio a fin
-  fiesta.js             los 12 minijuegos
+  fiesta.js             los 16 minijuegos
   reglas.js · bots.js · caos.js · salas.js · validar.js
   test/                 pruebas con node --test
 herramientas/escultura/ el escultor de personajes

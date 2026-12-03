@@ -1,10 +1,13 @@
 // fiesta.js — La fiesta de cada ronda: cuando los 4 han jugado su turno, sale un minijuego para todos.
 // El servidor lo decide todo (cuándo empieza, quién pulsa, quién gana); el cliente solo lo dibuja en 3D.
 //
-// Una fiesta tiene tres fases:
-//   presentacion  se barajan las cartas, sale el minijuego y sus reglas (el reloj del turno está parado)
-//   juego         los 4 juegan
-//   fin           podio y premios; luego sigue el Rummikub con un turno nuevo y entero
+// Una fiesta tiene estas fases (el reloj del turno está parado todo el rato):
+//   presentacion   la ruleta de cartas elige el minijuego y sale su título
+//   instrucciones  la pantalla de cómo se juega, como en las fiestas de consola: cada uno pulsa «¡Listo!»
+//                  (los bots también); en cuanto están todos, o se acaba el plazo, sigue
+//   cuenta         3, 2, 1… con el escenario ya delante
+//   juego          los 4 juegan
+//   fin            podio y premios; luego sigue el Rummikub con un turno nuevo y entero
 //
 // Los minijuegos (todos para 4, inspirados en las fiestas de consola):
 //   mantequilla  Carrera de mantequilla: machaca para llegar antes a la meta.
@@ -19,12 +22,16 @@
 //   cronometro   Cuenta hasta 10: el reloj se esconde a los 3 s; pulsa cuando creas que van 10 s.
 //   simon        Simón dice: memoriza la secuencia de colores y repítela sin fallar.
 //   torre        Torre de fichas: la ficha va y viene; suéltala encima de la torre. Lo que sobresale, se cae.
+//   diana        Diana: la mirilla tiembla por la diana; tres dardos, suma la mejor puntuación.
+//   topos        Caza topos: salen topos por 5 agujeros; dales con 1-5. ¡A los gatos no!
+//   semaforo     Luz roja, luz verde: corre machacando en verde; si te pillan en rojo, vuelves atrás.
+//   colores      Colores trampa: sale una palabra de color pintada de otro; elige el color de la tinta.
 //
 // Premios según el puesto: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º nada, 4º roba 1.
 // (En el 2 contra 2: los ganadores devuelven 1 cada uno y los perdedores roban 1.)
 
-export const MINIJUEGOS = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre'];
-export const MS_PRESENTACION = 7500;
+export const MINIJUEGOS = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre', 'diana', 'topos', 'semaforo', 'colores'];
+export const MS_PRESENTACION = 4200, MS_INSTRUCCIONES = 16000, MS_CUENTA = 3000;
 export const MS_RESULTADOS = 7000;
 export const PREMIO_POR_PUESTO = [-2, -1, 0, 1]; // negativo: fichas que devuelves al pozo; positivo: las que robas
 
@@ -53,6 +60,19 @@ export const PERIODO_TORRE = 2200, MAX_PISOS = 8; const MS_TORRE = 16000, AMPLIT
 /** Dónde está (de -1,1 por la amplitud) la ficha que va y viene, ms después de soltar la anterior. */
 export const posTorre = (ms) => Math.sin((ms / PERIODO_TORRE) * Math.PI * 2 - Math.PI / 2) * AMPLITUD_TORRE;
 
+// diana: la mirilla dibuja una curva de Lissajous distinta para cada jugador; 3 dardos
+export const PER_DIANA = [1500, 1900], DARDOS = 3; const MS_DIANA = 15000;
+export const posDiana = (ms, [a, b]) => [Math.sin((ms / PER_DIANA[0]) * Math.PI * 2 + a) * 0.95, Math.sin((ms / PER_DIANA[1]) * Math.PI * 2 + b) * 0.95];
+export const puntosDardo = (x, y) => { const r = Math.hypot(x, y); return r < 0.1 ? 50 : r < 0.3 ? 30 : r < 0.55 ? 20 : r < 0.8 ? 10 : 0; };
+// topos: 5 agujeros; asoman topos (+1) y gatos (−2); un golpe al aire, −1
+export const HOYOS = 5; const MS_TOPOS = 15000, HOLGURA_TOPO = 250;
+// semáforo: meta en 36 pulsaciones; si pulsas en rojo retrocedes 8 (con 220 ms de gracia al cambiar)
+export const META_SEMAFORO = 36, CASTIGO_SEMAFORO = 8; const MS_SEMAFORO = 20000, GRACIA_ROJO = 220;
+// colores: 6 preguntas, cada una 2,4 s, separadas 2,7 s
+export const PREGUNTAS_COLORES = 6, MS_PREGUNTA = 2400, MS_ENTRE_PREGUNTAS = 2700, MS_ANTES_COLORES = 900;
+/** Luz del semáforo (true = verde) a los `ms` del inicio, según los cambios [[ms, verde], …]. */
+export const luzSemaforo = (luces, ms) => { let v = false; for (const [t, verde] of luces) { if (t > ms) break; v = verde; } return v; };
+
 export const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
 
 /** Empieza la fiesta de fin de ronda. */
@@ -60,7 +80,7 @@ export function empezarFiesta(p, juego = null) {
   const t = p.ahora();
   const ids = p.jugadores.map((j) => j.id);
   juego ??= elegirJuego(p);
-  p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + MS_PRESENTACION, ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0 };
+  p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + MS_PRESENTACION, ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0, listos: {} };
   if (juego === 'espagueti') { const m = ids.slice().sort(() => p.rng() - 0.5); p.fiesta.equipos = [m.slice(0, 2), m.slice(2)]; }
   p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: MS_PRESENTACION, equipos: p.fiesta.equipos || null, texto: `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
   p.cambio();
@@ -74,6 +94,18 @@ function elegirJuego(p) {
   const j = libres[Math.floor(p.rng() * libres.length)];
   p.jugadosFiesta.push(j);
   return j;
+}
+
+function empezarInstrucciones(p) {
+  const f = p.fiesta, t = p.ahora();
+  f.fase = 'instrucciones'; f.finFase = t + MS_INSTRUCCIONES; f.tInstr = t; f.listos = {};
+  p.avisar({ tipo: 'fiesta', fase: 'instrucciones', juego: f.juego, ms: MS_INSTRUCCIONES, equipos: f.equipos || null });
+}
+function empezarCuenta(p) {
+  const f = p.fiesta, t = p.ahora();
+  if (f.fase !== 'instrucciones') return;
+  f.fase = 'cuenta'; f.finFase = t + MS_CUENTA;
+  p.avisar({ tipo: 'fiesta', fase: 'cuenta', ms: MS_CUENTA });
 }
 
 function empezarJuego(p) {
@@ -136,6 +168,37 @@ function empezarJuego(p) {
       f.torre = Object.fromEntries(f.ids.map((id) => [id, { pisos: [{ x: 0, ancho: 1 }], desde: t, caida: false }]));
       f.finFase = t + MS_TORRE;
       break;
+    case 'diana':
+      f.diana = Object.fromEntries(f.ids.map((id) => [id, { fase: [+(p.rng() * 6.28).toFixed(3), +(p.rng() * 6.28).toFixed(3)], desde: t, tiros: [] }]));
+      f.finFase = t + MS_DIANA;
+      extra.fases = Object.fromEntries(f.ids.map((id) => [id, f.diana[id].fase]));
+      break;
+    case 'topos': {
+      // la misma tanda para todos: { t (ms desde el inicio), hoyo, dur, gato }
+      const topos = []; let tt = 900;
+      while (tt < MS_TOPOS - 1200) {
+        const libre = [0, 1, 2, 3, 4].filter((h) => !topos.some((x) => x.hoyo === h && x.t + x.dur > tt - 150));
+        if (libre.length) topos.push({ t: tt, hoyo: libre[Math.floor(p.rng() * libre.length)], dur: 650 + Math.floor(p.rng() * 450), gato: p.rng() < 0.22 });
+        tt += 260 + Math.floor(p.rng() * 420);
+      }
+      f.topos = topos; f.puntos = Object.fromEntries(f.ids.map((id) => [id, 0])); f.dado = Object.fromEntries(f.ids.map((id) => [id, {}]));
+      f.finFase = t + MS_TOPOS; extra.topos = topos;
+      break;
+    }
+    case 'semaforo': {
+      const luces = []; let tt = 0, verde = false;
+      while (tt < MS_SEMAFORO) { luces.push([tt, verde]); tt += verde ? 1300 + Math.floor(p.rng() * 2200) : 900 + Math.floor(p.rng() * 1400); verde = !verde; }
+      f.luces = luces; f.avance = Object.fromEntries(f.ids.map((id) => [id, 0])); f.llegada = {}; f.pillado = {};
+      f.finFase = t + MS_SEMAFORO; extra.luces = luces;
+      break;
+    }
+    case 'colores': {
+      const preg = []; for (let i = 0; i < PREGUNTAS_COLORES; i++) { const w = Math.floor(p.rng() * 4); let c = Math.floor(p.rng() * 4); if (c === w && p.rng() < 0.8) c = (c + 1 + Math.floor(p.rng() * 3)) % 4; preg.push([w, c]); }
+      f.preguntas = preg; f.respuestas = Object.fromEntries(f.ids.map((id) => [id, {}])); f.puntos = Object.fromEntries(f.ids.map((id) => [id, 0]));
+      f.finFase = t + MS_ANTES_COLORES + PREGUNTAS_COLORES * MS_ENTRE_PREGUNTAS; extra.preguntas = preg;
+      Object.assign(extra, { msPregunta: MS_PREGUNTA, msEntre: MS_ENTRE_PREGUNTAS, msAntes: MS_ANTES_COLORES });
+      break;
+    }
   }
   p.avisar({ tipo: 'fiesta', fase: 'juego', juego: f.juego, ms: f.finFase - t, equipos: f.equipos || null, ...extra });
 }
@@ -143,7 +206,15 @@ function empezarJuego(p) {
 /** Lo que hace un jugador en el minijuego. Devuelve true si cuenta. */
 export function accionFiesta(p, id, accion, valor) {
   const f = p.fiesta;
-  if (!f || f.fase !== 'juego' || !f.ids.includes(id)) return false;
+  if (!f || !f.ids.includes(id)) return false;
+  if (accion === 'listo') {
+    if (f.fase !== 'instrucciones' || f.listos[id]) return false;
+    f.listos[id] = true;
+    p.avisar({ tipo: 'fiesta', fase: 'listo', jugador: id });
+    if (f.ids.every((x) => f.listos[x])) empezarCuenta(p);
+    return true;
+  }
+  if (f.fase !== 'juego') return false;
   const t = p.ahora();
   const pulso = () => {
     if (t - (f.ultimoPulso[id] || -Infinity) < MS_ENTRE_PULSOS) return false;
@@ -200,6 +271,27 @@ export function accionFiesta(p, id, accion, valor) {
         if (f.ids.every((x2) => f.torre[x2].caida || f.torre[x2].pisos.length > MAX_PISOS)) terminarJuego(p);
         return true;
       }
+      case 'diana': {
+        const dn = f.diana[id];
+        if (dn.tiros.length >= DARDOS || t - dn.desde < 300) return false;
+        // como en la torre: el cliente dice cuántos ms llevaba la mirilla moviéndose (se acepta si cuadra)
+        const est = t - dn.desde, ms = Number.isFinite(valor) ? Math.min(est, Math.max(est - 300, valor)) : est;
+        const [x, y] = posDiana(ms + dn.tiros.length * 777, dn.fase), pts = puntosDardo(x, y);
+        dn.tiros.push(pts); dn.desde = t;
+        p.avisar({ tipo: 'fiesta', fase: 'dardo', jugador: id, x: +x.toFixed(3), y: +y.toFixed(3), pts, n: dn.tiros.length });
+        if (f.ids.every((x2) => f.diana[x2].tiros.length >= DARDOS)) terminarJuego(p);
+        return true;
+      }
+      case 'semaforo': {
+        if (f.llegada[id] != null || !pulso()) return false;
+        const ms = t - f.t0;
+        // en rojo (pasada la gracia del cambio) te pillan y retrocedes
+        const rojo = !luzSemaforo(f.luces, ms) && !luzSemaforo(f.luces, ms - GRACIA_ROJO);
+        if (rojo) { f.avance[id] = Math.max(0, f.avance[id] - CASTIGO_SEMAFORO); f.pillado[id] = (f.pillado[id] || 0) + 1; p.avisar({ tipo: 'fiesta', fase: 'pillado', jugador: id, avance: f.avance[id] }); return true; }
+        f.avance[id] += 1;
+        if (f.avance[id] >= META_SEMAFORO) { f.llegada[id] = t; p.avisar({ tipo: 'fiesta', fase: 'meta', jugador: id }); if (f.ids.every((x) => f.llegada[x] != null)) terminarJuego(p); }
+        return true;
+      }
       case 'croqueta': {
         if (f.quien !== id || t - f.desde < MS_AGARRE) return false;
         f.tenido[id] += t - f.desde;
@@ -227,6 +319,29 @@ export function accionFiesta(p, id, accion, valor) {
     if (ok && f.progreso[id] === LARGO_SIMON) f.completo[id] = t - f.tResponder;
     p.avisar({ tipo: 'fiesta', fase: 'simon', jugador: id, ok, n: f.progreso[id] });
     if (f.ids.every((x) => f.fallo[x] || f.completo[x] != null)) terminarJuego(p);
+    return true;
+  }
+  if (accion === 'elegir' && f.juego === 'topos') {
+    const k = Number(valor);
+    if (!Number.isInteger(k) || k < 0 || k >= HOYOS || !pulso()) return false;
+    const ms = t - f.t0;
+    const topo = f.topos.findIndex((x) => x.hoyo === k && ms >= x.t - 80 && ms <= x.t + x.dur + HOLGURA_TOPO && !f.dado[id][f.topos.indexOf(x)]);
+    let pts = -1;
+    if (topo >= 0) { f.dado[id][topo] = true; pts = f.topos[topo].gato ? -2 : 1; }
+    f.puntos[id] += pts;
+    p.avisar({ tipo: 'fiesta', fase: 'golpe', jugador: id, hoyo: k, pts, total: f.puntos[id], topo });
+    return true;
+  }
+  if (accion === 'elegir' && f.juego === 'colores') {
+    const k = Number(valor), ms = t - f.t0 - MS_ANTES_COLORES;
+    const i = Math.floor(ms / MS_ENTRE_PREGUNTAS), dentro = ms - i * MS_ENTRE_PREGUNTAS;
+    if (!Number.isInteger(k) || k < 0 || k > 3 || i < 0 || i >= PREGUNTAS_COLORES || dentro > MS_PREGUNTA + 150 || f.respuestas[id][i] != null) return false;
+    const ok = f.preguntas[i][1] === k;
+    f.respuestas[id][i] = { k, ms: dentro };
+    const pts = ok ? Math.max(20, Math.round(100 - (dentro / MS_PREGUNTA) * 80)) : 0;
+    f.puntos[id] += pts;
+    p.avisar({ tipo: 'fiesta', fase: 'respuesta', jugador: id, i, ok, pts, total: f.puntos[id] });
+    if (i === PREGUNTAS_COLORES - 1 && f.ids.every((x) => f.respuestas[x][i] != null)) terminarJuego(p);
     return true;
   }
   if (accion === 'elegir' && f.juego === 'tarta') {
@@ -320,6 +435,24 @@ function terminarJuego(p) {
       orden.forEach((id) => { detalle[id] = f.completo[id] != null ? `¡perfecto en ${(f.completo[id] / 1000).toFixed(1)} s!` : `${f.progreso[id]} de ${LARGO_SIMON}`; });
       extra.secuencia = f.secuencia;
       break;
+    case 'diana': {
+      const total = (id) => f.diana[id].tiros.reduce((a, b) => a + b, 0);
+      orden = porValor((id) => -total(id));
+      orden.forEach((id) => { detalle[id] = `${total(id)} puntos (${f.diana[id].tiros.join(' + ') || 'sin tirar'})`; });
+      break;
+    }
+    case 'topos':
+      orden = porValor((id) => -f.puntos[id]);
+      orden.forEach((id) => { detalle[id] = `${f.puntos[id]} punto${Math.abs(f.puntos[id]) === 1 ? '' : 's'}`; });
+      break;
+    case 'semaforo':
+      orden = porValor((id) => (f.llegada[id] != null ? f.llegada[id] - 1e13 : -f.avance[id]));
+      orden.forEach((id) => { detalle[id] = (f.llegada[id] != null ? `meta en ${((f.llegada[id] - f.t0) / 1000).toFixed(1)} s` : `${Math.round((f.avance[id] / META_SEMAFORO) * 100)} % del camino`) + (f.pillado[id] ? ` · pillado ${f.pillado[id]}×` : ''); });
+      break;
+    case 'colores':
+      orden = porValor((id) => -f.puntos[id]);
+      orden.forEach((id) => { const bien = Object.entries(f.respuestas[id]).filter(([i2, r]) => f.preguntas[i2][1] === r.k).length; detalle[id] = `${f.puntos[id]} puntos · ${bien}/${PREGUNTAS_COLORES} bien`; });
+      break;
     case 'torre': {
       const pisos = (id) => f.torre[id].pisos.length - 1;
       const ancho = (id) => f.torre[id].pisos.slice(1).reduce((s, x) => s + x.ancho, 0);
@@ -359,12 +492,14 @@ export function ticFiesta(p) {
   const f = p.fiesta;
   if (!f) return;
   const t = p.ahora();
-  if (f.fase === 'presentacion') { if (t >= f.finFase) empezarJuego(p); return; }
+  if (f.fase === 'presentacion') { if (t >= f.finFase) empezarInstrucciones(p); return; }
+  if (f.fase === 'instrucciones') { if (t >= f.finFase) empezarCuenta(p); return; }
+  if (f.fase === 'cuenta') { if (t >= f.finFase) empezarJuego(p); return; }
   if (f.fase === 'fin') { if (t >= f.finFase) p.acabarFiesta(); return; }
   if (f.juego === 'huevo' && !f.yaAvisado && t >= f.tYa) { f.yaAvisado = true; p.avisar({ tipo: 'fiesta', fase: 'ya' }); }
-  if ((f.juego === 'mantequilla' || f.juego === 'espagueti' || f.juego === 'globo') && t - f.marcador >= 200) {
+  if ((f.juego === 'mantequilla' || f.juego === 'espagueti' || f.juego === 'globo' || f.juego === 'semaforo') && t - f.marcador >= 200) {
     f.marcador = t;
-    p.avisar({ tipo: 'fiesta', fase: 'marcador', pulsos: { ...f.pulsos }, pos: f.pos ?? null });
+    p.avisar({ tipo: 'fiesta', fase: 'marcador', pulsos: f.juego === 'semaforo' ? { ...f.avance } : { ...f.pulsos }, pos: f.pos ?? null });
   }
   if (t >= f.finFase) terminarJuego(p);
 }
@@ -372,10 +507,13 @@ export function ticFiesta(p) {
 /** Lo que hace un bot durante el minijuego (cada 100 ms). */
 export function botFiesta(p, bot) {
   const f = p.fiesta;
-  if (!f || f.fase !== 'juego') return;
+  if (!f) return;
   const t = p.ahora(), rng = p.rng, id = bot.id;
   f.bot ??= {};
-  const b = (f.bot[id] ??= { reaccion: 260 + Math.floor(rng() * 420), objetivo: DORADO + (rng() - 0.5) * 0.3, fuerza: 0.55 + rng() * 0.3, cuenta: null, espera: 300 + rng() * 900 });
+  const b = (f.bot[id] ??= { reaccion: 260 + Math.floor(rng() * 420), objetivo: DORADO + (rng() - 0.5) * 0.3, fuerza: 0.55 + rng() * 0.3, cuenta: null, espera: 300 + rng() * 900, listo: 1400 + Math.floor(rng() * 2600) });
+  // en la pantalla de instrucciones, el bot «lee» un poco y pulsa «¡Listo!»
+  if (f.fase === 'instrucciones') { if (t - f.tInstr >= b.listo) accionFiesta(p, id, 'listo'); return; }
+  if (f.fase !== 'juego') return;
   switch (f.juego) {
     case 'mantequilla': case 'espagueti': if (rng() < b.fuerza) accionFiesta(p, id, 'pulsar'); break;
     case 'huevo':
@@ -420,6 +558,34 @@ export function botFiesta(p, bot) {
       // suelta cuando la ficha pasa cerca del centro de la torre (con algo de puntería)
       b.tol ??= 0.08 + rng() * 0.22;
       if (ms > 400 && Math.abs(posTorre(ms) - arriba.x) < b.tol && rng() < 0.5) accionFiesta(p, id, 'pulsar');
+      break;
+    }
+    case 'diana': {
+      const dn = f.diana[id];
+      if (dn.tiros.length >= DARDOS) break;
+      b.tol ??= 0.12 + rng() * 0.35;
+      const [x, y] = posDiana(t - dn.desde + dn.tiros.length * 777, dn.fase);
+      if (t - dn.desde > 700 && (Math.hypot(x, y) < b.tol || t - dn.desde > 4200) && rng() < 0.5) accionFiesta(p, id, 'pulsar', t - dn.desde);
+      break;
+    }
+    case 'topos': {
+      const ms = t - f.t0;
+      const visible = f.topos.findIndex((x) => ms >= x.t + b.reaccion && ms <= x.t + x.dur && !f.dado[id][f.topos.indexOf(x)]);
+      if (visible >= 0 && rng() < 0.35) { const x = f.topos[visible]; if (!x.gato || rng() < 0.15) accionFiesta(p, id, 'elegir', x.hoyo); }
+      break;
+    }
+    case 'semaforo': {
+      const ms = t - f.t0, verde = luzSemaforo(f.luces, ms), hace = luzSemaforo(f.luces, ms - b.reaccion * 0.6);
+      // reacciona un pelín tarde a los cambios (a veces le pillan) y no siempre pulsa
+      if ((verde ? hace : hace && rng() < 0.3) && rng() < b.fuerza) accionFiesta(p, id, 'pulsar');
+      break;
+    }
+    case 'colores': {
+      const ms = t - f.t0 - MS_ANTES_COLORES, i = Math.floor(ms / MS_ENTRE_PREGUNTAS), dentro = ms - i * MS_ENTRE_PREGUNTAS;
+      if (i >= 0 && i < PREGUNTAS_COLORES && f.respuestas[id][i] == null && dentro > 650 + b.reaccion && dentro < MS_PREGUNTA) {
+        const bien = f.preguntas[i][1]; // se lía con la palabra a veces
+        accionFiesta(p, id, 'elegir', rng() < 0.78 ? bien : f.preguntas[i][0]);
+      }
       break;
     }
     case 'tarta':

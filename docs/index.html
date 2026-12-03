@@ -45,7 +45,7 @@
       <ul class="datos">
         <li><b>4</b> jugadores por mesa</li>
         <li><b>50</b> personajes</li>
-        <li><b>12</b> minijuegos</li>
+        <li><b>16</b> minijuegos</li>
         <li><b>45 s</b> por turno</li>
         <li><b>0</b> trampas de verdad posibles</li>
       </ul>
@@ -133,10 +133,10 @@ npm start</code></pre>
     <div class="dos">
       <article class="tarjeta">
         <h4>Un minijuego cada ronda</h4>
-        <p>Cuando los 4 habéis jugado vuestro turno se acaba la ronda. Se barajan las cartas, sale un minijuego con sus reglas, cuenta atrás… y jugáis los 4 a la vez, en 3D y con vuestros personajes. Mientras dura, el reloj del turno está parado.</p>
+        <p>Cuando los 4 habéis jugado vuestro turno se acaba la ronda. Se barajan las cartas, sale el minijuego y su pantalla de instrucciones (vista previa, pasos y el mando animado), cada uno pulsa «¡Listo!», cuenta atrás… y jugáis los 4 a la vez, en 3D y con vuestros personajes. Mientras dura, el reloj del turno está parado.</p>
         <ul>
           <li><b>Premios</b>: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los ganadores devuelven 1 y los perdedores roban 1. Un minijuego nunca te deja sin fichas.</li>
-          <li><b>Minijuegos</b> (12): Carrera de mantequilla, Ojo al huevo, Punto de tostado, Croqueta caliente, Cuenta patos, Tira y afloja, La tarta sorpresa, Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice y Torre de fichas. No se repite ninguno hasta que salen todos.</li>
+          <li><b>Minijuegos</b> (16): Carrera de mantequilla, Ojo al huevo, Punto de tostado, Croqueta caliente, Cuenta patos, Tira y afloja, La tarta sorpresa, Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice, Torre de fichas, Diana, Caza topos, Luz roja luz verde y Colores trampa. No se repite ninguno hasta que salen todos.</li>
         </ul>
       </article>
       <article class="tarjeta">
@@ -185,8 +185,9 @@ npm start</code></pre>
       <figure><img src="img/menu.jpg" alt="Menú principal con el selector de personaje" loading="lazy" width="1440" height="900"><figcaption>Menú: elige personaje y crea una sala.</figcaption></figure>
       <figure><img src="img/sala.jpg" alt="Sala de espera con el código de 4 letras y los sitios libres" loading="lazy" width="1440" height="900"><figcaption>Sala: comparte el código o el enlace.</figcaption></figure>
       <figure><img src="img/mesa.jpg" alt="La mesa vista desde arriba con las fichas tumbadas para arrastrarlas" loading="lazy" width="1440" height="900"><figcaption>La mesa desde arriba: arrastra tus fichas.</figcaption></figure>
-      <figure><img src="img/reglas.jpg" alt="Presentación de un minijuego con sus reglas encima del plató" loading="lazy" width="1440" height="900"><figcaption>Fin de ronda: sale un minijuego con sus reglas.</figcaption></figure>
+      <figure><img src="img/instrucciones.jpg" alt="Pantalla de instrucciones de Caza topos: vista previa, pasos, mando animado y los cuatro jugadores con su ¡Listo!" loading="lazy" width="1280" height="720"><figcaption>Antes de cada minijuego: cómo se juega y «¡Listo!».</figcaption></figure>
       <figure><img src="img/minijuego2.jpg" alt="Globo explosivo: cuatro personajes hinchando globos en un plató oscuro" loading="lazy" width="1440" height="900"><figcaption>Globo explosivo: ¿una más?</figcaption></figure>
+      <figure><img src="img/diana.jpg" alt="Diana: cuatro mirillas de colores sobre una diana gigante y dardos clavados" loading="lazy" width="1280" height="720"><figcaption>Diana, uno de los cuatro nuevos.</figcaption></figure>
       <figure><img src="img/guia.jpg" alt="La guía del juego abierta dentro de la partida" loading="lazy" width="1440" height="900"><figcaption>La guía, siempre a mano en la pausa.</figcaption></figure>
       <figure><img src="img/catalogo.jpg" alt="Catálogo de personajes con el escaparate 3D y los acabados desbloqueables" loading="lazy" width="1440" height="900"><figcaption>El catálogo: busca, filtra y mejora tu personaje.</figcaption></figure>
     </div>
@@ -282,7 +283,7 @@ npm start</code></pre>
             <tr><td><code>robar</code></td><td>Robar una ficha y pasar</td></tr>
             <tr><td><code>esconder</code> / <code>sacar</code></td><td>Meter o sacar una ficha de la manga</td></tr>
             <tr><td><code>acusar</code> / <code>espiar</code></td><td>Las trampas</td></tr>
-            <tr><td><code>fiesta</code></td><td>Jugar el minijuego: <code>pulsar</code> (con los ms en la torre) o <code>elegir</code> (tarta, cubilete o panel)</td></tr>
+            <tr><td><code>fiesta</code></td><td>Jugar el minijuego: <code>listo</code> (pantalla de instrucciones), <code>pulsar</code> (con los ms en la torre y la diana) o <code>elegir</code> (tarta, cubilete, panel, topo o color)</td></tr>
             <tr><td><code>lanzar</code> / <code>golpe</code></td><td>Tirar un objeto de la taberna y avisar de a quién le ha dado, o dar un puñetazo</td></tr>
             <tr><td><code>emote</code> / <code>mirar</code></td><td>Gestos y hacia dónde miras (10 veces por segundo)</td></tr>
           </tbody>

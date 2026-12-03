@@ -119,6 +119,7 @@ io.on('connection', (socket) => {
     if (!enPartida() || !d || typeof d !== 'object') return;
     if (d.accion === 'pulsar') sala.partida.accionFiesta(yo.id, 'pulsar', numero(d.valor) ? d.valor : undefined);
     else if (d.accion === 'elegir' && Number.isInteger(d.valor)) sala.partida.accionFiesta(yo.id, 'elegir', d.valor);
+    else if (d.accion === 'listo') sala.partida.accionFiesta(yo.id, 'listo');
   }, 0.5);
   // Pelearse: tirar cosas de la taberna y darse golpes (solo es para reírse)
   const vec = (v, m) => Array.isArray(v) && v.length === 3 && v.every((x) => numero(x) && Math.abs(x) <= m);

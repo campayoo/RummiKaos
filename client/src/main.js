@@ -364,6 +364,8 @@ red.on('evento', (ev) => {
   switch (ev.tipo) {
     case 'jugada': mundo.animo(ev.jugador, 'juega', 1.6); narrar(`${nombreDe(ev.jugador)} coloca ${ev.fichas} ficha(s).`); break;
     case 'roba': mundo.animo(ev.jugador, 'roba', 1.5); narrar(`${nombreDe(ev.jugador)} roba del pozo.`); break;
+    case 'robo': mundo.robo(ev.jugador); break;
+    case 'mi-robo': fichaRobada(ev.ficha); break;
     case 'tiempo': narrar(ev.texto); break;
     case 'gesto': mundo.animo(ev.jugador, ev.gesto === 'manga' ? (Math.random() < 0.5 ? 'esconde' : 'guarda') : 'roba', ev.gesto === 'manga' ? 2.6 : 1); break;
     case 'sospecha': narrar(ev.texto); destello('Lo has visto', '#b9a6ff'); break;
@@ -442,6 +444,7 @@ $('btn-esconder').onclick = () => {
   if (!id) return avisar(tableroAbierto() ? 'Toca primero en tu atril la ficha que quieres esconder (que no esté en la mesa).' : 'Toca primero en tu atril la ficha que quieres esconder.');
   seleccion.delete(id);
   if (tableroAbierto()) { tablero.sel = null; tablero.quitarDeAtril?.(id); }
+  mundo.fichas.aManga.add(id); // en 3D se va hacia ti, no al pozo
   red.esconder(id).then((r) => { if (r.ok) destello('Escondida', '#b9a6ff'); }).catch(fallo);
 };
 // Solo un panel flotante abierto a la vez
@@ -528,6 +531,18 @@ red.on('disconnect', () => { narrar('Conexión perdida… reconectando.'); avisa
 
 // ---------------- Fichas vistas (espiar / chivato) ----------------
 let tVistas;
+// Al robar: una carta con la ficha que te ha tocado (si robas varias, se van sumando)
+let robadas = [], tRobadas = 0;
+function fichaRobada(f) {
+  const caja = $('robo');
+  robadas = performance.now() - tRobadas < 1400 ? [...robadas, f] : [f];
+  tRobadas = performance.now();
+  $('robo-titulo').textContent = robadas.length > 1 ? `Has robado ${robadas.length}` : 'Has robado';
+  $('robo-fichas').replaceChildren(...robadas.map((x, i) => { const b = htmlFicha(x); b.style.animationDelay = `${i * 70}ms`; return b; }));
+  caja.classList.remove('sale'); void caja.offsetWidth; caja.classList.add('sale');
+  clearTimeout(caja._t); caja._t = setTimeout(() => caja.classList.remove('sale'), 2200);
+}
+
 function mostrarFichas(titulo, fichas, ms) {
   cerrarPaneles('vistas');
   $('vistas-titulo').textContent = titulo;

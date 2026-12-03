@@ -306,6 +306,18 @@ export class Mundo {
     }
   }
 
+  /** Dónde tiene las manos un jugador (para mandarle la ficha que roba). */
+  manosDe(id) {
+    const p = this.personajes.get(id); if (!p) return null;
+    const v = p.grupo.position.clone(); v.y = 0;
+    return v.multiplyScalar(0.82).setY(MESA.alto + 0.25);
+  }
+  /** Alguien roba: la ficha vuela del pozo hacia él (si eres tú, ya vuela a tu atril). */
+  robo(id) {
+    if (id === this.miId || this.modo !== 'partida') return;
+    const a = this.manosDe(id); if (a) this.fichas.fantasma(a);
+  }
+
   animo(id, estado, s) { const p = this.personajes.get(id); if (p) p.anim.ponerEstado(estado, s); }
   emote(id, nombre) { const p = this.personajes.get(id); if (p) p.anim.emote(nombre); }
   miradas(lista) {

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { Partida } from '../partida.js';
 import { turnoBot, buscarJugadas } from '../bots.js';
 import { lanzarEvento } from '../caos.js';
-import { empezarFiesta, botFiesta, nivelTostada, DORADO, META_MANTEQUILLA, MS_PRESENTACION, MS_RESULTADOS } from '../fiesta.js';
+import { empezarFiesta, botFiesta, nivelTostada, DORADO, META_MANTEQUILLA, MS_PRESENTACION, MS_CUENTA, MS_RESULTADOS, MINIJUEGOS } from '../fiesta.js';
 import { SEGUNDOS_MOVIMIENTO } from '../partida.js';
 import { mesaValida, limpiarNombre, crearLimitador } from '../validar.js';
 
@@ -129,6 +129,8 @@ test('validación de entradas', () => {
 const total = (p) => p.mesa.flat().length + p.pozo.length + p.jugadores.reduce((s, j) => s + j.mano.length + j.manga.length, 0);
 
 // lleva la partida hasta el minijuego de fin de ronda (todos roban y pasan)
+/** Pasa la ruleta, las instrucciones (todos «¡Listo!») y la cuenta atrás. */
+function hastaJugar(p, avanzar) { avanzar(MS_PRESENTACION + 1); p.ticRapido(); p.jugadores.forEach((j) => p.accionFiesta(j.id, 'listo')); avanzar(MS_CUENTA + 1); p.ticRapido(); }
 function hastaFiesta(p) { let n = 0; while (!p.fiesta && n++ < 10) p.robarOPasar(p.actual.id); }
 const finFiesta = (eventos) => eventos.filter((e) => e.tipo === 'fiesta' && e.fase === 'fin').at(-1);
 
@@ -158,7 +160,7 @@ test('al acabar la ronda sale un minijuego para los 4 y el reloj no corre', () =
 });
 
 test('minijuego completo con bots: premios, nadie se queda sin fichas y vuelve el Rummikub', () => {
-  for (const juego of ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta']) {
+  for (const juego of MINIJUEGOS) {
     const { p, eventos, avanzar } = nueva(11);
     p.jugadores.forEach((j) => { j.bot = true; });
     hastaFiesta(p);
@@ -179,7 +181,7 @@ test('premios: 1º devuelve 2, 2º devuelve 1, 3º nada y 4º roba 1', () => {
   const { p, eventos, avanzar } = nueva(5);
   hastaFiesta(p);
   p.fiesta.juego = 'mantequilla';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   const antes = Object.fromEntries(p.jugadores.map((j) => [j.id, j.mano.length]));
   const orden = ['c', 'a', 'd', 'b'];
   for (const id of orden.slice(0, 3)) for (let i = 0; i < META_MANTEQUILLA; i++) { avanzar(70); p.accionFiesta(id, 'pulsar'); }
@@ -195,7 +197,7 @@ test('mantequilla: los autoclickers no cuentan', () => {
   const { p, avanzar } = nueva(6);
   hastaFiesta(p);
   p.fiesta.juego = 'mantequilla';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   for (let i = 0; i < 50; i++) p.accionFiesta('a', 'pulsar'); // 50 a la vez: solo cuenta 1
   assert.equal(p.fiesta.pulsos.a, 1);
 });
@@ -204,7 +206,7 @@ test('huevo: si te adelantas quedas el último', () => {
   const { p, eventos, avanzar } = nueva(7);
   hastaFiesta(p);
   p.fiesta.juego = 'huevo';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   p.accionFiesta('a', 'pulsar'); // antes del ¡YA!
   avanzar(p.fiesta.tYa - p.ahora() + 1); p.ticRapido();
   avanzar(200); p.accionFiesta('b', 'pulsar');
@@ -218,7 +220,7 @@ test('tostada: gana quien más se acerca al dorado', () => {
   const { p, eventos, avanzar } = nueva(8);
   hastaFiesta(p);
   p.fiesta.juego = 'tostada';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   const t0 = p.fiesta.t0;
   while (Math.abs(nivelTostada(p.ahora() - t0) - DORADO) > 0.03) avanzar(10);
   assert.ok(p.accionFiesta('d', 'pulsar'));
@@ -232,7 +234,7 @@ test('croqueta: solo la pasa quien la tiene, va al de la izquierda y explota en 
   const { p, eventos, avanzar } = nueva(9);
   hastaFiesta(p);
   p.fiesta.juego = 'croqueta';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   const f = p.fiesta, primero = f.quien, sig = f.ids[(f.ids.indexOf(primero) + 1) % 4];
   const otro = f.ids.find((x) => x !== primero);
   assert.equal(p.accionFiesta(otro, 'pulsar') && otro !== primero, false, 'no puedes pasar lo que no tienes');
@@ -249,7 +251,7 @@ test('espagueti: 2 contra 2, gana el equipo que más tira', () => {
   const { p, eventos, avanzar } = nueva(10);
   hastaFiesta(p);
   p.fiesta.juego = 'espagueti';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   const [eq1] = p.fiesta.equipos;
   for (let i = 0; i < 60 && p.fiesta.fase === 'juego'; i++) { avanzar(70); eq1.forEach((id) => p.accionFiesta(id, 'pulsar')); }
   const fin = finFiesta(eventos);
@@ -261,7 +263,7 @@ test('tarta: no se pueden coger dos la misma y el que no elige se queda una', ()
   const { p, eventos, avanzar } = nueva(12);
   hastaFiesta(p);
   p.fiesta.juego = 'tarta';
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   assert.ok(p.accionFiesta('a', 'elegir', 2));
   assert.equal(p.accionFiesta('b', 'elegir', 2), false);
   assert.equal(p.accionFiesta('b', 'elegir', 9), false);
@@ -351,7 +353,7 @@ import { posTorre, OBJETIVO_CRONO, LARGO_SIMON } from '../fiesta.js';
 function enJuego(juego, seed = 21) {
   const x = nueva(seed); const { p, avanzar } = x;
   hastaFiesta(p); p.fiesta.juego = juego;
-  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  hastaJugar(p, avanzar);
   return x;
 }
 
@@ -437,4 +439,33 @@ test('torre: soltar centrado apila; muy desviado se cae', () => {
   const ta = p.fiesta.torre.a;
   avanzar(300); p.accionFiesta('a', 'pulsar', 99999);
   assert.ok(ta.pisos.length === 3 || ta.caida);
+});
+
+test('instrucciones: sigue en cuanto están todos listos, o cuando se acaba el plazo', () => {
+  const { p, eventos, avanzar } = nueva(8);
+  hastaFiesta(p);
+  avanzar(MS_PRESENTACION + 1); p.ticRapido();
+  assert.equal(p.fiesta.fase, 'instrucciones');
+  assert.equal(p.accionFiesta('a', 'pulsar'), false, 'aún no se juega');
+  ['a', 'b', 'c'].forEach((id) => p.accionFiesta(id, 'listo'));
+  assert.equal(p.fiesta.fase, 'instrucciones', 'falta uno');
+  assert.equal(p.accionFiesta('a', 'listo'), false, 'no cuenta dos veces');
+  p.accionFiesta('d', 'listo');
+  assert.equal(p.fiesta.fase, 'cuenta');
+  assert.equal(eventos.filter((e) => e.fase === 'listo').length, 4);
+  avanzar(MS_CUENTA + 1); p.ticRapido();
+  assert.equal(p.fiesta.fase, 'juego');
+  // y si nadie pulsa, el plazo también pasa
+  const q = nueva(9); hastaFiesta(q.p); q.avanzar(MS_PRESENTACION + 1); q.p.ticRapido();
+  q.avanzar(16001); q.p.ticRapido(); assert.equal(q.p.fiesta.fase, 'cuenta');
+});
+
+test('robar avisa a todos y a quien roba le dice qué ficha es', () => {
+  const { p, eventos, privados } = nueva(12);
+  const quien = p.actual.id;
+  p.robarOPasar(quien);
+  assert.ok(eventos.some((e) => e.tipo === 'robo' && e.jugador === quien));
+  const mio = privados.find(([id, e]) => id === quien && e.tipo === 'mi-robo');
+  assert.ok(mio && p.jugador(quien).mano.some((f) => f.id === mio[1].ficha.id), 'la ficha que le dicen es la que tiene');
+  assert.ok(!privados.some(([id, e]) => id !== quien && e.tipo === 'mi-robo'), 'los demás no la ven');
 });

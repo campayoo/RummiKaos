@@ -2,6 +2,37 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.6.0] - 2026-12-03
+
+### Añadido
+- **Pantalla de instrucciones antes de cada minijuego**, como en las fiestas de consola:
+  - vista previa del escenario en marcha;
+  - los pasos, uno a uno;
+  - el mando animado: qué tecla y a qué ritmo;
+  - los cuatro jugadores. Cada uno pulsa «¡Listo!» (los bots también) y, en cuanto están todos o se acaba el plazo, cuenta atrás 3, 2, 1… ¡Ya!
+- **4 minijuegos nuevos (ya son 16)**:
+  - Diana: tres dardos con una mirilla que tiembla.
+  - Caza topos: cinco agujeros; ¡a los gatos no!
+  - Luz roja, luz verde: correr solo en verde.
+  - Colores trampa: el color de la tinta, no la palabra.
+- **Animación al robar**:
+  - la ficha sale del pozo, vuela a tu atril, se da la vuelta y brilla;
+  - abajo sale una carta «Has robado» con la ficha;
+  - cuando roba otro, ves volar una ficha boca abajo hacia él;
+  - al empezar la partida, el reparto también vuela.
+
+### Cambiado
+- **Tablero más suave**:
+  - las fichas se deslizan de un sitio a otro en vez de saltar;
+  - al arrastrar, la ficha sigue al ratón con suavidad y se inclina;
+  - al pasar el ratón por encima, se levanta y el cursor cambia (coger / arrastrando).
+- Las fichas que devuelves al pozo vuelan hacia él, y las que escondes se van hacia ti.
+- **Minijuegos**:
+  - «¡Ya!» al empezar;
+  - destellos a tus pies con cada pulsación;
+  - tu nombre resaltado con una flecha;
+  - la cámara vuelve suave desde la vista previa.
+
 ## [1.5.0] - 2026-12-03
 
 ### Añadido

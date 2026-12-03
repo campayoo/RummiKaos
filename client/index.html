@@ -114,6 +114,7 @@
     <button id="btn-pausa" class="b b-claro boton-pausa" aria-label="Menú de pausa">☰</button>
     <div id="narrador"><b>NARRADOR</b> <span id="texto-narrador"></span></div>
     <div id="destello"></div>
+    <div id="robo" class="robo" aria-live="polite"><span id="robo-titulo">Has robado</span><div id="robo-fichas" class="robo-fichas"></div></div>
 
     <div id="acciones">
       <button id="btn-tablero" class="b b-amarillo"><span id="txt-tablero">Mover fichas</span> <kbd>V</kbd></button>
@@ -224,7 +225,7 @@
         <p><b>Eventos sorpresa</b>: terremoto, apagón, el gato, ronda relámpago y baile. Pasan cuando menos te lo esperas.</p>
       </div>
       <div class="pest" id="pest-minijuegos" hidden>
-        <p>Al final de cada ronda se baraja un minijuego en 3D y jugáis los 4 a la vez. <b>1º</b> devuelve 2 fichas al pozo, <b>2º</b> devuelve 1, <b>3º</b> se queda igual y <b>4º</b> roba 1 (nunca te quedas sin fichas por un minijuego).</p>
+        <p>Al final de cada ronda se baraja un minijuego en 3D y jugáis los 4 a la vez. Antes, su pantalla de instrucciones: cuando lo tengas claro pulsa <b>¡Listo!</b> (o Espacio). <b>1º</b> devuelve 2 fichas al pozo, <b>2º</b> devuelve 1, <b>3º</b> se queda igual y <b>4º</b> roba 1 (nunca te quedas sin fichas por un minijuego).</p>
         <ol class="lista-minijuegos">
           <li><b>Carrera de mantequilla</b>: pulsa sin parar para llegar a la meta.</li>
           <li><b>Ojo al huevo</b>: pulsa cuando se raje. Si te adelantas, último.</li>
@@ -238,6 +239,10 @@
           <li><b>Cuenta hasta diez</b>: para el reloj a ciegas en los 10 segundos.</li>
           <li><b>Simón dice</b>: repite la secuencia de colores sin fallar.</li>
           <li><b>Torre de fichas</b>: apila la ficha que va y viene; lo que sobresale se cae.</li>
+          <li><b>Diana</b>: tres dardos; lanza cuando tu mirilla pase por el centro.</li>
+          <li><b>Caza topos</b>: dale a los topos con 1 a 5. ¡A los gatos no!</li>
+          <li><b>Luz roja, luz verde</b>: corre solo en verde; en rojo, quieto.</li>
+          <li><b>Colores trampa</b>: elige el color de la tinta, no lo que pone.</li>
         </ol>
       </div>
       <div class="pest" id="pest-controles" hidden>

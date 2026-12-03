@@ -163,8 +163,9 @@ export class Escenario {
   async montar(juego, jugadores, personajeModelo, equipos = null) {
     this.juego = juego; this.jug = jugadores; this.equipos = equipos;
     this.scene = new THREE.Scene();
-    this.cosas = {}; this.temblor = 0;
-    this.plato(juego === 'croqueta' || juego === 'globo' ? '#e0533f' : juego === 'patos' || juego === 'simon' ? '#3f8fd6' : '#e3a33b');
+    this.cosas = {}; this.temblor = 0; this.vuelos = []; this.orbita = false;
+    for (const k of ['paneles', 'tartas', 'cubiletes', 'globos', 'torres', 'pulsadores', 'mirillas', 'hoyos', 'semaforo']) this[k] = null;
+    this.plato(juego === 'croqueta' || juego === 'globo' || juego === 'diana' ? '#e0533f' : juego === 'patos' || juego === 'simon' ? '#3f8fd6' : juego === 'semaforo' ? '#3aa84a' : juego === 'colores' ? '#7a4ad8' : '#e3a33b');
     this.munecos = new Map();
     await Promise.all(jugadores.map(async (j, i) => {
       let obj;
@@ -179,7 +180,16 @@ export class Escenario {
   }
 
   get lista() { return this.jug.map((j) => this.munecos.get(j.id)); }
-  mirar(pos, obj) { this.cam.position.copy(pos); this.cam.lookAt(obj); this.camBase = { pos: pos.clone(), obj: obj.clone() }; }
+  mirar(pos, obj) { this.cam.position.copy(pos); this.cam.lookAt(obj); this.camBase = { pos: pos.clone(), obj: obj.clone() }; this.camActual = null; }
+  /** Tras la vista previa, la cámara vuelve sola a su sitio (ver tic). */
+  reponer() {}
+  /** Cada vez que pulsas: un pequeño destello a tus pies (se nota que cuenta). */
+  pulsoMio(i, juego) {
+    const m = this.lista[i]; if (!m || !this.chispas) return;
+    this.cuentaPulsos = (this.cuentaPulsos || 0) + 1;
+    if (['mantequilla', 'espagueti', 'semaforo', 'globo'].includes(juego) && this.cuentaPulsos % 2) return;
+    this.chispas.explosion(m.raiz.position.clone().add(new THREE.Vector3(0, 0.25, 0)), 4, 1.6);
+  }
   enFila(z = 2.4, sep = 2.2, y = 0) { this.lista.forEach((m, i) => { m.raiz.position.set((i - (this.lista.length - 1) / 2) * sep, y, z); m.raiz.rotation.y = Math.PI; m.poner('mirar', 0); }); }
 
   // ======================================================= ESCENARIOS
@@ -495,6 +505,186 @@ export class Escenario {
     t.caidas.push({ m, v: new THREE.Vector3(Math.sign(x || 1) * 1.5, 1, 0), g: (Math.random() - 0.5) * 8 });
   }
 
+  // ---------- Diana: un tablero grande y una mirilla por jugador ----------
+  montar_diana() {
+    const s = this.scene, R = 2, C = new THREE.Vector3(0, 2.8, -2.4);
+    this.diana = { R, C };
+    const aros = [[1, '#1a1416'], [0.8, '#b8242c'], [0.55, '#efe4cc'], [0.3, '#2f7a3a'], [0.1, '#d83a34']];
+    aros.forEach(([r, col], k) => { const d = malla(new THREE.CylinderGeometry(R * r, R * r, 0.12, 64), std(col, 0.7)); d.rotation.x = Math.PI / 2; d.position.copy(C).add(new THREE.Vector3(0, 0, k * 0.012)); s.add(d); });
+    for (let k = 0; k < 20; k++) { const a = (k / 20) * Math.PI * 2; const l = new THREE.Mesh(new THREE.BoxGeometry(0.012, R, 0.01), std('#c9a24a', 0.3, 0.8)); l.position.copy(C).add(new THREE.Vector3(Math.sin(a) * R / 2, Math.cos(a) * R / 2, 0.08)); l.rotation.z = -a; s.add(l); }
+    const marco = new THREE.Mesh(new THREE.TorusGeometry(R + 0.06, 0.09, 12, 80), std('#2a1e16', 0.5, 0.2)); marco.position.copy(C).add(new THREE.Vector3(0, 0, 0.02)); s.add(marco);
+    const poste = caja(0.3, 2.8, 0.3, std('#1a1416', 0.5, 0.4)); poste.position.set(0, 1.4, -2.65); s.add(poste);
+    const raya = new THREE.Mesh(new THREE.BoxGeometry(9, 0.02, 0.08), luzMat('#e3a33b', 2)); raya.position.set(0, 0.02, 1.4); s.add(raya);
+    this.enFila(2.3, 2.2);
+    this.mirillas = this.lista.map((m) => {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: m.color, toneMapped: false, transparent: true, opacity: 0.95, depthTest: false });
+      g.add(new THREE.Mesh(new THREE.RingGeometry(0.13, 0.17, 32), mat));
+      for (const r of [0, Math.PI / 2]) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.025), mat); l.rotation.z = r; g.add(l); }
+      g.renderOrder = 10; g.children.forEach((c) => { c.renderOrder = 10; });
+      g.visible = false; s.add(g); return g;
+    });
+    this.mirar(new THREE.Vector3(0, 3.6, 10), new THREE.Vector3(0, 2.3, -1.2));
+  }
+  mirilla(i, xy, mia = false) {
+    const g = this.mirillas?.[i]; if (!g) return;
+    if (!xy) { g.visible = false; return; }
+    const { R, C } = this.diana;
+    g.visible = true; g.position.set(C.x + xy[0] * R, C.y + xy[1] * R, C.z + 0.1 + i * 0.002);
+    g.scale.setScalar(mia ? 1.35 : 0.9);
+  }
+  clavarDardo(i, x, y, color) {
+    const { R, C } = this.diana || {}; if (!R) return;
+    const m = this.lista[i];
+    const dardo = new THREE.Group();
+    const cuerpo = cilindro(0.025, 0.025, 0.45, std('#c9ccd2', 0.3, 0.8), 8); cuerpo.rotation.x = Math.PI / 2; cuerpo.position.z = 0.22; dardo.add(cuerpo);
+    const punta = malla(new THREE.ConeGeometry(0.03, 0.12, 8), std('#888', 0.3, 0.9)); punta.rotation.x = -Math.PI / 2; punta.position.z = -0.03; dardo.add(punta);
+    const pluma = caja(0.16, 0.16, 0.02, std(color, 0.5), 0.01); pluma.position.z = 0.44; pluma.rotation.z = Math.PI / 4; dardo.add(pluma);
+    const a = new THREE.Vector3(C.x + x * R, C.y + y * R, C.z + 0.1);
+    const de = m ? m.raiz.position.clone().add(new THREE.Vector3(0, 1.4, 0)) : a.clone().add(new THREE.Vector3(0, 0, 4));
+    dardo.position.copy(de); this.scene.add(dardo);
+    this.vuelos.push({ obj: dardo, de, a, t: 0, dur: 0.28, fin: () => { this.chispas.explosion(a, 12, 1.5); if (Math.hypot(x, y) < 0.1) this.sacudir(0.12); } });
+  }
+
+  // ---------- Caza topos: cinco agujeros y un mazo ----------
+  montar_topos() {
+    const s = this.scene;
+    const mesa = caja(11, 0.8, 2.6, std('#2e4a26', 0.9), 0.1); mesa.position.set(0, 0.4, 0.6); s.add(mesa);
+    const canto = caja(11.1, 0.5, 0.1, std('#3a2416', 0.6), 0.03); canto.position.set(0, 0.55, 1.92); s.add(canto);
+    this.hoyos = [];
+    for (let k = 0; k < 5; k++) {
+      const x = (k - 2) * 2;
+      const g = new THREE.Group(); g.position.set(x, 0.8, 0.5);
+      const agujero = cilindro(0.55, 0.55, 0.05, std('#0a0706', 0.95)); agujero.position.y = 0.01; g.add(agujero);
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.07, 10, 40), std('#4a3220', 0.8)); aro.rotation.x = Math.PI / 2; aro.position.y = 0.03; g.add(aro);
+      // topo (marrón, hocico rosa) y gato (negro, orejas) escondidos dentro
+      const topo = new THREE.Group();
+      const ct = malla(new THREE.CapsuleGeometry(0.36, 0.5, 8, 18), std('#7a5234', 0.8)); ct.position.y = 0.4; topo.add(ct);
+      const hocico = bola(0.11, std('#e89aa0', 0.5)); hocico.position.set(0, 0.62, 0.34); topo.add(hocico);
+      for (const sx of [-1, 1]) { const o = bola(0.06, std('#111', 0.1)); o.position.set(sx * 0.13, 0.8, 0.3); topo.add(o); }
+      const gato = new THREE.Group();
+      const cg = malla(new THREE.CapsuleGeometry(0.36, 0.5, 8, 18), std('#1c1a20', 0.6)); cg.position.y = 0.4; gato.add(cg);
+      for (const sx of [-1, 1]) { const o = malla(new THREE.ConeGeometry(0.12, 0.25, 12), std('#1c1a20', 0.6)); o.position.set(sx * 0.2, 0.98, 0); gato.add(o); const ojo = bola(0.065, new THREE.MeshStandardMaterial({ color: '#000', emissive: '#e8c23a', emissiveIntensity: 2 })); ojo.position.set(sx * 0.13, 0.75, 0.31); gato.add(ojo); }
+      for (const c of [topo, gato]) { c.position.y = -1.2; c.visible = false; g.add(c); }
+      const num = this.cartel(String(k + 1)); num.rotation.x = -Math.PI / 2; num.position.set(0, 0.02, 0.98); num.scale.setScalar(0.62); g.add(num);
+      g.traverse((o) => { o.userData.hoyo = k; });
+      s.add(g); this.hoyos.push({ g, topo, gato, y: -1.2, quien: null, golpe: 0 });
+    }
+    // el mazo
+    const mazo = new THREE.Group();
+    const mango = cilindro(0.05, 0.05, 1.1, std('#6a4426', 0.6), 10); mango.position.y = 0.55; mazo.add(mango);
+    const cabeza = cilindro(0.2, 0.2, 0.55, std('#c8242e', 0.5), 20); cabeza.rotation.z = Math.PI / 2; cabeza.position.y = 1.15; mazo.add(cabeza);
+    mazo.visible = false; s.add(mazo); this.cosas.mazo = mazo;
+    const grada = caja(11, 0.8, 1.4, std('#1d1a20', 0.5), 0.05); grada.position.set(0, 0.4, -1.6); s.add(grada);
+    this.lista.forEach((m, i) => { m.raiz.position.set((i - 1.5) * 2.4, 0.8, -1.6); m.raiz.rotation.y = 0; m.poner('mirar', 0); });
+    this.topoDado = {};
+    this.mirar(new THREE.Vector3(0, 5.6, 9.4), new THREE.Vector3(0, 0.9, 0));
+  }
+  /** Qué asoma por cada agujero a los `ms` del inicio (los mismos topos para todos). */
+  posTopos(topos, ms) {
+    if (!this.hoyos) return;
+    const vivos = new Array(5).fill(null);
+    if (ms >= 0) (topos || []).forEach((x, i) => { if (ms >= x.t && ms <= x.t + x.dur + 160 && (!vivos[x.hoyo] || x.t > vivos[x.hoyo].x.t)) vivos[x.hoyo] = { x, i }; });
+    this.hoyos.forEach((h, k) => {
+      const v = vivos[k];
+      let alto = -1.2;
+      if (v) {
+        const dt = ms - v.x.t, fin = v.x.t + v.x.dur - ms;
+        alto = -1.2 + 1.2 * Math.min(1, dt / 120) * Math.min(1, Math.max(0, fin + 160) / 160);
+        if (this.topoDado[v.i]) alto = Math.min(alto, h.y - 0.08); // golpeado: se esconde
+        h.topo.visible = !v.x.gato; h.gato.visible = v.x.gato;
+      }
+      h.y += (alto - h.y) * 0.5;
+      for (const c of [h.topo, h.gato]) { c.position.y = h.y; c.scale.set(1 + h.golpe * 0.4, 1 - h.golpe * 0.45, 1 + h.golpe * 0.4); }
+      if (h.y < -1.1) { h.topo.visible = false; h.gato.visible = false; }
+    });
+  }
+  golpeTopo(k, pts, color, topo) {
+    const h = this.hoyos?.[k]; if (!h) return;
+    if (topo >= 0) { this.topoDado[topo] = true; h.golpe = 1; }
+    this.chispas.explosion(h.g.position.clone().add(new THREE.Vector3(0, 0.5, 0)), pts > 0 ? 24 : 10, pts > 0 ? 3 : 1.5);
+    if (pts < -1) this.sacudir(0.2);
+  }
+  mazo(k) { const h = this.hoyos?.[k]; if (!h) return; this.golpeMazo = { k, t: 0 }; }
+  animarTopos(dt) {
+    for (const h of this.hoyos || []) h.golpe = Math.max(0, h.golpe - dt * 4);
+    const m = this.cosas?.mazo, g = this.golpeMazo; if (!m) return;
+    if (!g) { m.visible = false; return; }
+    g.t += dt; const u = Math.min(1, g.t / 0.22);
+    const h = this.hoyos[g.k];
+    m.visible = true; m.position.set(h.g.position.x + 0.9, 0.9, h.g.position.z + 0.3);
+    m.rotation.z = 1.1 - Math.sin(u * Math.PI) * 1.6;
+    if (g.t > 0.3) this.golpeMazo = null;
+  }
+  hoyoBajo(ndc) { return this.elegidoBajo(ndc, this.hoyos?.map((h) => h.g), 'hoyo'); }
+  hoyoEnPantalla(k) { const h = this.hoyos?.[k]; if (!h) return null; const v = h.g.position.clone().add(new THREE.Vector3(0, 1, 0)).project(this.cam); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; }
+
+  // ---------- Luz roja, luz verde: una pista y un semáforo enorme ----------
+  montar_semaforo() {
+    const s = this.scene;
+    const pista = caja(14, 0.12, 5.2, std('#24222a', 0.85), 0.04); pista.position.set(0, 0.06, 0); s.add(pista);
+    for (let i = 0; i <= 4; i++) { const l = new THREE.Mesh(new THREE.BoxGeometry(13.6, 0.01, 0.05), std('#e8e2d6', 0.6)); l.position.set(0, 0.13, -2.4 + i * 1.2); s.add(l); }
+    const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d');
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? '#e8e2d6' : '#111'; g.fillRect(x * 16, y * 16, 16, 16); }
+    const meta = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 5), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c) })); meta.rotation.x = -Math.PI / 2; meta.position.set(6.2, 0.135, 0); s.add(meta);
+    const salida = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.01, 4.8), luzMat('#f2e6d6', 1)); salida.position.set(-6, 0.135, 0); s.add(salida);
+    // el semáforo
+    const sem = new THREE.Group(); sem.position.set(7.3, 0, -2.2);
+    const poste = cilindro(0.12, 0.14, 4.4, std('#1a1a1e', 0.4, 0.6), 12); poste.position.y = 2.2; sem.add(poste);
+    const cajaL = caja(1.1, 2.1, 0.8, std('#141416', 0.5, 0.4), 0.12); cajaL.position.y = 4.6; sem.add(cajaL);
+    const rojo = bola(0.36, new THREE.MeshStandardMaterial({ color: '#200', emissive: '#ff2a2a', emissiveIntensity: 0.1 })); rojo.position.set(0, 5.1, 0.35); sem.add(rojo);
+    const verde = bola(0.36, new THREE.MeshStandardMaterial({ color: '#020', emissive: '#2aff6a', emissiveIntensity: 0.1 })); verde.position.set(0, 4.1, 0.35); sem.add(verde);
+    const luz = new THREE.PointLight('#ff3a3a', 0, 16); luz.position.set(0, 4.6, 1.4); sem.add(luz);
+    sem.rotation.y = -0.5; s.add(sem);
+    this.semaforo = { rojo, verde, luz };
+    this.lista.forEach((m, i) => { m.raiz.position.set(-6, 0.12, -1.8 + i * 1.2); m.raiz.rotation.y = Math.PI / 2; m.poner('mirar', 0); });
+    this.mirar(new THREE.Vector3(0.2, 8.4, 12.6), new THREE.Vector3(1, 1.3, -0.4));
+  }
+  luzSemaforo(verde, activo) {
+    const sm = this.semaforo; if (!sm) return;
+    sm.verde.material.emissiveIntensity = activo && verde ? 4 : 0.08;
+    sm.rojo.material.emissiveIntensity = activo && !verde ? 4 : 0.08;
+    sm.luz.color.set(verde ? '#3aff7a' : '#ff3a3a'); sm.luz.intensity = activo ? 30 : 0;
+  }
+  pos_carrera(i, avance) {
+    const m = this.lista[i]; if (!m) return;
+    const x = -6 + 12 * Math.min(1, avance);
+    m.raiz.position.x += (x - m.raiz.position.x) * 0.18;
+  }
+
+  // ---------- Colores trampa: una pantalla con la palabra y cuatro paneles de color ----------
+  montar_colores() {
+    const s = this.scene;
+    this.lienzoPalabra = document.createElement('canvas'); this.lienzoPalabra.width = 768; this.lienzoPalabra.height = 256;
+    this.texPalabra = new THREE.CanvasTexture(this.lienzoPalabra); this.texPalabra.colorSpace = THREE.SRGBColorSpace;
+    const pantalla = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 2.4), new THREE.MeshBasicMaterial({ map: this.texPalabra, toneMapped: false }));
+    pantalla.position.set(0, 4.6, -2.6); s.add(pantalla);
+    const marco = caja(7.5, 2.7, 0.2, std('#141216', 0.4, 0.6), 0.06); marco.position.set(0, 4.6, -2.72); s.add(marco);
+    const cols = [['ROJO', '#e0393a'], ['AZUL', '#3a7ee8'], ['AMARILLO', '#f0c53a'], ['VERDE', '#3fb85a']];
+    this.paneles = cols.map(([, c], k) => {
+      const g = new THREE.Group(); g.position.set((k - 1.5) * 2.1, 2.1, -1.5);
+      g.add(caja(1.8, 1.4, 0.2, std('#141216', 0.4, 0.6), 0.08));
+      const luz = caja(1.5, 1.1, 0.1, std(c, 0.3, 0, { emissive: new THREE.Color(c), emissiveIntensity: 0.05 }), 0.06); luz.position.z = 0.12; g.add(luz);
+      const n = this.cartel(String(k + 1), '#f2e6d6', null); n.scale.setScalar(0.45); n.position.set(0, -0.98, 0.1); g.add(n);
+      g.traverse((o) => { o.userData.panel = k; });
+      s.add(g); return { g, luz };
+    });
+    this.enFila(1.8, 2.4);
+    this.ultPalabra = null; this.pintarPalabra(null, -1);
+    this.mirar(new THREE.Vector3(0, 4.2, 11), new THREE.Vector3(0, 2.8, -0.6));
+  }
+  pintarPalabra(pq, i) {
+    const clave = pq ? pq.join() + i : 'nada';
+    if (!this.lienzoPalabra || this.ultPalabra === clave) return;
+    this.ultPalabra = clave;
+    const g = this.lienzoPalabra.getContext('2d'), cols = [['ROJO', '#e0393a'], ['AZUL', '#3a7ee8'], ['AMARILLO', '#f0c53a'], ['VERDE', '#3fb85a']];
+    g.fillStyle = '#efe6d6'; g.fillRect(0, 0, 768, 256);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (!pq) { g.fillStyle = '#b8aa98'; g.font = `800 120px ${FUENTE}`; g.fillText('· · ·', 384, 132); }
+    else { g.fillStyle = cols[pq[1]][1]; g.font = `900 170px ${FUENTE}`; g.fillText(cols[pq[0]][0], 384, 136); g.font = `700 30px ${FUENTE}`; g.fillStyle = '#7a6a5a'; g.fillText(`${i + 1} / 6`, 700, 34); }
+    this.texPalabra.needsUpdate = true;
+  }
+
   /** Lo que hay bajo el puntero de una lista de grupos marcados (userData[clave] = índice). */
   elegidoBajo(ndc, grupos, clave) {
     if (!grupos) return -1;
@@ -558,10 +748,18 @@ export class Escenario {
     this.chispas?.update(dt);
     for (const tr of this.torres || []) for (const c of tr.caidas) { c.v.y -= 9.8 * dt; c.m.position.addScaledVector(c.v, dt); c.m.rotation.z += c.g * dt; if (c.m.position.y < 0.12) { c.m.position.y = 0.12; c.v.set(0, 0, 0); c.g = 0; } }
     if (this.camBase) {
-      this.cam.position.copy(this.camBase.pos).add(new THREE.Vector3(Math.sin(t * 0.25) * 0.3, Math.sin(t * 0.35) * 0.08, 0));
+      // en la vista previa la cámara gira despacio alrededor del escenario; al empezar, vuelve suave a su sitio
+      const { pos, obj } = this.camBase;
+      const rel = pos.clone().sub(obj);
+      if (this.orbita) rel.applyAxisAngle(new THREE.Vector3(0, 1, 0), Math.sin(t * 0.3) * 0.6).multiplyScalar(1.06);
+      const deseo = obj.clone().add(rel).add(new THREE.Vector3(Math.sin(t * 0.25) * 0.3, Math.sin(t * 0.35) * 0.08, 0));
+      if (!this.camActual) this.camActual = deseo.clone(); else this.camActual.lerp(deseo, 1 - Math.exp(-dt * 2.2));
+      this.cam.position.copy(this.camActual);
       if (this.temblor > 0) { this.temblor -= dt; this.cam.position.add(new THREE.Vector3((Math.random() - 0.5) * this.temblor, (Math.random() - 0.5) * this.temblor, 0)); }
-      this.cam.lookAt(this.camBase.obj);
+      this.cam.lookAt(obj);
     }
+    for (const v of this.vuelos || []) { v.t += dt; const u = Math.min(1, v.t / v.dur); v.obj.position.lerpVectors(v.de, v.a, u); v.obj.position.y += Math.sin(u * Math.PI) * 0.6; if (u >= 1 && !v.hecho) { v.hecho = true; v.fin?.(); } }
+    this.animarTopos?.(dt);
     this.r.render(this.scene, this.cam);
   }
 
