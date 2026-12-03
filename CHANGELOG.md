@@ -2,6 +2,14 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.6.1] - 2026-12-03
+
+### Arreglado
+- Caza topos: cuando un bot le daba a un topo, el topo desaparecía para todos y casi no se veían. Ahora cada uno caza los suyos: solo se esconde el que le das tú, y los golpes de los demás se ven como un aplastón.
+
+### Cambiado
+- README y web del juego en plan escaparate: portada limpia, GIF de una ronda entera y «lo que lo hace distinto» con cuatro capturas.
+
 ## [1.6.0] - 2026-12-03
 
 ### Añadido

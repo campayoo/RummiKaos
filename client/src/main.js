@@ -581,6 +581,7 @@ const fiesta = new Fiesta({
   alAbrir: () => { cerrarPaneles(); if (tableroAbierto()) cerrarTablero(); mundo.pausar?.(true); },
   alCerrar: () => { mundo.pausar?.(false); }
 });
+if (location.search.includes('debug')) window.__fiesta = fiesta;
 function eventoFiesta(ev) {
   fiesta.evento(ev);
   if (ev.fase === 'presentacion') narrar(ev.texto);

@@ -591,7 +591,7 @@ export class Escenario {
       if (v) {
         const dt = ms - v.x.t, fin = v.x.t + v.x.dur - ms;
         alto = -1.2 + 1.2 * Math.min(1, dt / 120) * Math.min(1, Math.max(0, fin + 160) / 160);
-        if (this.topoDado[v.i]) alto = Math.min(alto, h.y - 0.08); // golpeado: se esconde
+        if (this.topoDado[v.i]) alto = Math.max(-1.2, Math.min(alto, h.y - 0.12)); // se lo has dado tú: se esconde
         h.topo.visible = !v.x.gato; h.gato.visible = v.x.gato;
       }
       h.y += (alto - h.y) * 0.5;
@@ -599,11 +599,12 @@ export class Escenario {
       if (h.y < -1.1) { h.topo.visible = false; h.gato.visible = false; }
     });
   }
-  golpeTopo(k, pts, color, topo) {
+  // cada uno caza sus propios topos: solo se esconde el que le das tú; los golpes de los demás se ven como un aplastón
+  golpeTopo(k, pts, color, topo, mio = false) {
     const h = this.hoyos?.[k]; if (!h) return;
-    if (topo >= 0) { this.topoDado[topo] = true; h.golpe = 1; }
-    this.chispas.explosion(h.g.position.clone().add(new THREE.Vector3(0, 0.5, 0)), pts > 0 ? 24 : 10, pts > 0 ? 3 : 1.5);
-    if (pts < -1) this.sacudir(0.2);
+    if (topo >= 0) { if (mio) this.topoDado[topo] = true; h.golpe = mio ? 1 : Math.max(h.golpe, 0.45); }
+    if (mio || pts > 0) this.chispas.explosion(h.g.position.clone().add(new THREE.Vector3(0, 0.5, 0)), mio ? (pts > 0 ? 24 : 10) : 6, mio ? (pts > 0 ? 3 : 1.5) : 1.2);
+    if (mio && pts < -1) this.sacudir(0.2);
   }
   mazo(k) { const h = this.hoyos?.[k]; if (!h) return; this.golpeMazo = { k, t: 0 }; }
   animarTopos(dt) {

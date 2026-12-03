@@ -148,7 +148,7 @@ export class Fiesta {
       case 'golpe':
         d.puntos[ev.jugador] = ev.total;
         d.golpes.push({ id: ev.jugador, hoyo: ev.hoyo, pts: ev.pts, t });
-        E.golpeTopo?.(ev.hoyo, ev.pts, this.color(ev.jugador), ev.topo);
+        E.golpeTopo?.(ev.hoyo, ev.pts, this.color(ev.jugador), ev.topo, ev.jugador === this.yo());
         m(ev.jugador)?.poner('pulsar', ts);
         break;
       case 'pillado':

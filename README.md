@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/img/partida.jpg" alt="Una partida de RummiKaos: la mesa de la taberna de noche, el atril con las fichas y los rivales enfrente" width="860">
+<img src="docs/img/portada.jpg" alt="La taberna de RummiKaos en primera persona: la mesa verde, el atril con las fichas y un rival al otro lado" width="900">
 
 # RummiKaos
 
@@ -11,35 +11,44 @@ Esconde fichas, espía al de al lado, acusa al tramposo y, cada ronda, juégatel
 [![Versión](https://img.shields.io/github/v/release/campayoo/RummiKaos?label=versi%C3%B3n&color=e3a33b)](https://github.com/campayoo/RummiKaos/releases/latest)
 [![Licencia MIT](https://img.shields.io/badge/licencia-MIT-3a9a91)](LICENSE)
 ![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-555)
+![Three.js](https://img.shields.io/badge/Three.js-r170-1b1712)
+![Socket.IO](https://img.shields.io/badge/Socket.IO-4-1b1712)
 
-[Guía y documentación](https://campayoo.github.io/RummiKaos/) · [Descargar](https://github.com/campayoo/RummiKaos/releases/latest) · [Cambios](CHANGELOG.md)
+**[Guía y documentación](https://campayoo.github.io/RummiKaos/)** · [Descargar](https://github.com/campayoo/RummiKaos/releases/latest) · [Empezar](#empezar) · [Cómo está hecho](#cómo-está-hecho) · [Cambios](CHANGELOG.md)
 
 </div>
 
 ---
 
+<div align="center">
+<img src="docs/img/partida.gif" alt="Una ronda de RummiKaos: se reparten las fichas volando, se juega, sale la ruleta de minijuegos, la pantalla de instrucciones con «¡Listo!», la cuenta atrás, Caza topos y el podio" width="720">
+<br><sub>Una ronda entera: reparto, turno, ruleta, instrucciones, Caza topos y podio.</sub>
+</div>
+
 ## Qué es
 
-RummiKaos es un Rummikub de verdad (106 fichas, grupos, escaleras, comodines y primera bajada de 30) jugado en primera persona, sentado a una mesa de una taberna de noche con otros tres jugadores o bots.
+Un Rummikub de verdad (106 fichas, grupos, escaleras, comodines y primera bajada de 30) jugado en primera persona, sentado a la mesa de una taberna de noche con otros tres jugadores o bots.
 
-La diferencia está en lo que no dicen las reglas. Puedes esconder fichas en la manga, inclinarte para ver las del vecino o acusar a quien creas que hace trampa. Cada personaje gira la cabeza hacia donde mira su jugador, así que los demás ven a quién vigilas… y quién te vigila a ti.
+La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la manga**, **inclinarte para ver las del vecino** o **acusar** a quien creas que hace trampa. Cada personaje gira la cabeza hacia donde mira su jugador, así que los demás ven a quién vigilas… y quién te vigila a ti.
 
-Hay 50 personajes para elegir, esculpidos por código con su propio esqueleto: desde un portero gorila o una cobra crupier hasta un dado veterano o una calavera con sombrero, un búho camarero, un tiburón prestamista o una bombilla con ideas peligrosas.
-
-<img src="docs/img/reparto.jpg" alt="Los 50 personajes de RummiKaos" width="860">
-
-Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **minijuego en 3D** para todos. Quedar primero te quita fichas; quedar último te mete una.
+## Lo que lo hace distinto
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/img/reglas.jpg" alt="Presentación de un minijuego: el nombre, las reglas y el premio encima del plató"></td>
-    <td width="50%"><img src="docs/img/minijuego2.jpg" alt="Globo explosivo: cuatro personajes hinchando globos en un plató oscuro"></td>
+    <td width="50%" valign="top"><img src="docs/img/partida.jpg" alt="La mesa de la taberna con el atril y los rivales"><br><b>Trampas a la vista.</b> Esconder, espiar y acusar son parte del juego, y se notan: la cabeza de tu personaje te delata.</td>
+    <td width="50%" valign="top"><img src="docs/img/instrucciones.jpg" alt="Pantalla de instrucciones de Caza topos con la vista previa y los cuatro jugadores"><br><b>16 minijuegos entre rondas.</b> Antes de cada uno, su pantalla de instrucciones con vista previa, mando animado y «¡Listo!» de cada jugador.</td>
   </tr>
   <tr>
-    <td><img src="docs/img/mesa.jpg" alt="La mesa vista desde arriba con el atril ordenado y una escalera agrupada"></td>
-    <td><img src="docs/img/menu.jpg" alt="Menú principal con el selector de personaje"></td>
+    <td valign="top"><img src="docs/img/catalogo.jpg" alt="Catálogo de personajes con el escaparate 3D y los acabados"><br><b>50 personajes que se mejoran.</b> Esculpidos por código con su esqueleto. Jugando ganas puntos de taberna para acabados de noche, cromo, oro o neón.</td>
+    <td valign="top"><img src="docs/img/diana.jpg" alt="Diana: cuatro mirillas de colores sobre una diana gigante"><br><b>Multijugador justo.</b> El servidor manda: valida cada jugada, cada uno recibe solo lo suyo y los minijuegos de reflejos no dependen del ping.</td>
   </tr>
 </table>
+
+<details>
+<summary><b>Los 50 personajes</b></summary>
+<br>
+<img src="docs/img/reparto.jpg" alt="Los 50 personajes de RummiKaos" width="860">
+</details>
 
 ## Cómo se juega
 
