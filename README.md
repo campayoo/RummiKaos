@@ -24,9 +24,9 @@ RummiKaos es un Rummikub de verdad (106 fichas, grupos, escaleras, comodines y p
 
 La diferencia está en lo que no dicen las reglas. Puedes esconder fichas en la manga, inclinarte para ver las del vecino o acusar a quien creas que hace trampa. Cada personaje gira la cabeza hacia donde mira su jugador, así que los demás ven a quién vigilas… y quién te vigila a ti.
 
-Hay 29 personajes para elegir, esculpidos por código con su propio esqueleto: desde un portero gorila o una cobra crupier hasta un dado veterano o una calavera con sombrero, un búho camarero o una bombilla con ideas peligrosas.
+Hay 50 personajes para elegir, esculpidos por código con su propio esqueleto: desde un portero gorila o una cobra crupier hasta un dado veterano o una calavera con sombrero, un búho camarero, un tiburón prestamista o una bombilla con ideas peligrosas.
 
-<img src="docs/img/reparto.jpg" alt="Los 29 personajes de RummiKaos" width="860">
+<img src="docs/img/reparto.jpg" alt="Los 50 personajes de RummiKaos" width="860">
 
 Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **minijuego en 3D** para todos. Quedar primero te quita fichas; quedar último te mete una.
 
@@ -150,7 +150,7 @@ Algunas decisiones que importan:
 ```
 client/
   index.html            todas las pantallas
-  public/models/        los 29 personajes (.glb)
+  public/models/        los 50 personajes (.glb)
   src/
     main.js             pantallas, HUD, teclado y eventos
     mundo.js            escena, cámara, calidad gráfica, clics

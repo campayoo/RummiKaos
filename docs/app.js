@@ -63,7 +63,28 @@ const REPARTO = [
   ['buho', 'El Búho', 'Camarero del turno de noche. Lo ve todo y no cuenta nada… por un precio.'],
   ['gata', 'La Gata', 'Siete vidas, siete partidas a la vez. Da mala suerte… a los demás.'],
   ['lata', 'Abollada', 'Ha sobrevivido a tres fiestas y a un pisotón. A ti también te va a ganar.'],
-  ['bombilla', 'Chispa', 'Siempre tiene una idea. Casi nunca es buena. A veces gana.']
+  ['bombilla', 'Chispa', 'Siempre tiene una idea. Casi nunca es buena. A veces gana.'],
+  ['zanahoria', 'Raíz', 'Tuvo un grupo de rock. Ahora toca la mesa con los dedos mientras piensa.'],
+  ['tomate', 'Kétchup', 'Exboxeador. Si pierde una mano, pide la revancha a los puños.'],
+  ['cebolla', 'Lágrima', 'Llora si pierde, llora si gana y hace llorar a quien se le sienta al lado.'],
+  ['fresa', 'Fresi', 'Con los cascos puestos no oye las acusaciones. Qué casualidad.'],
+  ['hamburguesa', 'Doble', 'Todo lo pide doble: fichas, minijuegos y revancha.'],
+  ['huevo', 'Yema', 'Sale de la sartén cada mañana. Se rompe con facilidad, pero no pierde.'],
+  ['sushi', 'Maki', 'Concentración absoluta. Lleva los palillos por si hay que pinchar a alguien.'],
+  ['queso', 'Gruyère', 'Muy refinado. Tiene más agujeros en la estrategia que en el cuerpo.'],
+  ['helado', 'Cucurucho', 'Se derrite cuando se pone nervioso. O sea, cuando va ganando.'],
+  ['piruleta', 'Remolino', 'Mírale la espiral. Más. Más. Ya te ha cambiado las fichas.'],
+  ['galleta', 'Chips', 'Deja migas por toda la mesa. Así sabe por dónde ha pasado cada ficha.'],
+  ['palomitas', 'Pop', 'Viene a mirar el drama. Si hay acusación, aplaude.'],
+  ['tiburon', 'El Tiburón', 'Te presta una ficha. Te pide tres. Siempre sonríe.'],
+  ['lobo', 'DJ Aullido', 'Pincha música entre turno y turno. Cuando gana, aúlla.'],
+  ['zorro', 'Raposo', 'Trilero de feria. ¿Dónde está la ficha? No donde tú crees.'],
+  ['oso', 'Don Oso', 'El dueño de la taberna. Si rompes algo, lo pagas. Si haces trampa, también.'],
+  ['despertador', 'Tictac', 'Te cuenta los segundos del turno en voz alta. Tic. Tac. Tic.'],
+  ['domino', 'Doble Seis', 'Primo lejano del Rummikub. No para de decir que su juego es mejor.'],
+  ['vela', 'Mechita', 'La única que trae luz cuando alguien apaga la lámpara.'],
+  ['bola8', 'Ocho', 'Siempre se queda para el final. Y entonces gana.'],
+  ['maceta', 'Potus', 'Lleva años en la esquina de la taberna. Lo ha oído todo. Todo.']
 ];
 $('#reparto').append(...REPARTO.map(([id, nombre, bio]) => {
   const a = document.createElement('article'); a.className = 'pj aparece';

@@ -2,6 +2,19 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.5.0] - 2026-12-03
+
+### Añadido
+- **21 personajes nuevos, ya son 50**:
+  - De la huerta: Raíz, Kétchup, Lágrima y Fresi.
+  - De la cocina: Doble, Yema, Maki y Gruyère.
+  - Dulces: Cucurucho, Remolino, Chips y Pop.
+  - Gente de la noche: El Tiburón, DJ Aullido, Raposo y Don Oso.
+  - Cosas raras: Tictac, Doble Seis, Mechita, Ocho y Potus.
+
+### Cambiado
+- Retratos, reparto y capturas rehechos con los 50 personajes.
+
 ## [1.4.0] - 2026-12-03
 
 ### Añadido
