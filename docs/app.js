@@ -53,7 +53,17 @@ const REPARTO = [
   ['dado', 'Seis', 'Dado veterano de mil partidas. Jura que siempre le sale un seis.'],
   ['crt', 'CRT', 'Salió de una recreativa de 1987 y se acuerda de todas las partidas.'],
   ['mapache', 'Rata de Bar', 'Si te falta una ficha, mírale las manos. Y la manga. Y la capucha.'],
-  ['catrin', 'El Catrín', 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.']
+  ['catrin', 'El Catrín', 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.'],
+  ['limon', 'Agrio', 'Nunca sonríe. Ni cuando gana. Sobre todo cuando gana.'],
+  ['berenjena', 'Doña Berenjena', 'Juega desde 1962. Os ha ganado a vuestras abuelas.'],
+  ['boleto', 'Boleto', 'Vive en la humedad del sótano. Conoce todos los escondites.'],
+  ['pizza', 'Porción', 'El último trozo. Todos lo quieren y nadie se atreve.'],
+  ['churro', 'Churro', 'Sale de la feria a las seis de la mañana y viene directo a jugar.'],
+  ['magdalena', 'Magda', 'Apunta todas las jugadas en una libreta. Por si acaso.'],
+  ['buho', 'El Búho', 'Camarero del turno de noche. Lo ve todo y no cuenta nada… por un precio.'],
+  ['gata', 'La Gata', 'Siete vidas, siete partidas a la vez. Da mala suerte… a los demás.'],
+  ['lata', 'Abollada', 'Ha sobrevivido a tres fiestas y a un pisotón. A ti también te va a ganar.'],
+  ['bombilla', 'Chispa', 'Siempre tiene una idea. Casi nunca es buena. A veces gana.']
 ];
 $('#reparto').append(...REPARTO.map(([id, nombre, bio]) => {
   const a = document.createElement('article'); a.className = 'pj aparece';

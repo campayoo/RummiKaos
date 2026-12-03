@@ -122,14 +122,23 @@ export class Mundo {
 
   // ---------- Controles: arrastrar para mirar (ratón y dedo), clic/toque para tocar ----------
   controles() {
-    let abajo = null, movido = 0, tCoger = null, cogiendo = false;
+    let abajo = null, movido = 0, tCoger = null, cogiendo = false, tDer = 0;
+    // cuanto más rato mantienes el clic derecho, más fuerte lo lanzas (de 0,7 a 1,35)
+    const fuerzaDer = () => 0.7 + Math.min(1, (performance.now() - tDer) / 900) * 0.65;
     const c = this.canvas;
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture(e.pointerId);
+      // clic derecho: mantenlo sobre la pelota (o cualquier objeto) para cogerla y suéltalo para lanzarla.
+      // Sobre alguien, sin objeto debajo: ¡guantazo! Funciona también mirando la mesa.
+      if (e.button === 2) {
+        clearTimeout(tCoger);
+        const obj = this.modo === 'partida' && !this.pelea.cogido && this.pelea.lanzableBajo(this.rayoEn(e.clientX, e.clientY));
+        if (obj && this.pelea.coger(obj)) { cogiendo = 'der'; tDer = performance.now(); abajo = { x: e.clientX, y: e.clientY }; movido = 0; this.alCoger?.(true, 'der'); return; }
+        const id = this.personajeEn(e.clientX, e.clientY); if (id) this.pelea.pegar(id);
+        return;
+      }
       if (this.manejador) { abajo = null; return this.manejador.down(e); } // jugando en la mesa: se mueven fichas
-      // clic derecho sobre alguien: ¡guantazo!
-      if (e.button === 2) { const id = this.personajeEn(e.clientX, e.clientY); if (id) this.pelea.pegar(id); return; }
       abajo = { x: e.clientX, y: e.clientY }; movido = 0; cogiendo = false;
       // mantener pulsado un objeto: lo coges (y al soltar, lo lanzas)
       clearTimeout(tCoger);
@@ -137,7 +146,8 @@ export class Mundo {
       if (id) tCoger = setTimeout(() => { if (abajo && movido < 14 && this.pelea.coger(id)) { cogiendo = true; this.alCoger?.(true); } }, 260);
     });
     c.addEventListener('pointermove', (e) => {
-      if (this.manejador) return this.manejador.move(e);
+      if (cogiendo === 'der') this.pelea.carga = Math.min(1, (performance.now() - tDer) / 900);
+      if (this.manejador && cogiendo !== 'der') return this.manejador.move(e);
       if (!abajo) return;
       const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y;
       movido += Math.abs(dx) + Math.abs(dy);
@@ -148,12 +158,13 @@ export class Mundo {
     });
     c.addEventListener('pointerup', (e) => {
       clearTimeout(tCoger);
+      if (cogiendo === 'der') { if (e.button !== 2 && e.pointerType === 'mouse') return; cogiendo = false; this.pelea.soltar(fuerzaDer()); this.pelea.carga = 0; this.alCoger?.(false); abajo = null; return; }
       if (this.manejador) return this.manejador.up(e);
       if (cogiendo) { cogiendo = false; this.pelea.soltar(); this.alCoger?.(false); abajo = null; return; }
       if (abajo && movido < 8 && e.button === 0) this.clic(e.clientX, e.clientY);
       abajo = null;
     });
-    c.addEventListener('pointercancel', () => { clearTimeout(tCoger); if (cogiendo) { cogiendo = false; this.pelea.soltar(0.3); this.alCoger?.(false); } abajo = null; if (this.manejador) this.manejador.cancel(); });
+    c.addEventListener('pointercancel', () => { clearTimeout(tCoger); this.pelea.carga = 0; if (cogiendo) { cogiendo = false; this.pelea.soltar(0.3); this.alCoger?.(false); } abajo = null; if (this.manejador) this.manejador.cancel(); });
   }
 
   rayoEn(x, y) {

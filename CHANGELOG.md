@@ -2,6 +2,16 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.4.0] - 2026-12-03
+
+### Añadido
+- **10 personajes nuevos**, esculpidos por código: Agrio (limón), Doña Berenjena, Boleto (seta), Porción (pizza), Churro, Magda (magdalena), El Búho (camarero), La Gata (jugadora de póker), Abollada (lata) y Chispa (bombilla). Ya son 29.
+
+### Cambiado
+- **Coger y lanzar con el clic derecho**: mantenlo sobre la pelota o cualquier objeto para cogerlo, apunta moviendo el ratón y suéltalo para lanzarlo. Cuanto más lo mantienes, más fuerte sale. Funciona también mirando la mesa. Clic derecho sobre alguien sigue siendo un puñetazo.
+- El polvo de la lámpara es más fino y redondo.
+- Retratos y reparto rehechos con los 29 personajes.
+
 ## [1.3.0] - 2026-12-03
 
 ### Añadido

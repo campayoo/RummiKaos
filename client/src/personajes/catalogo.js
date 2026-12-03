@@ -13,13 +13,23 @@ export const CATALOGO = {
   rosco: { nombre: 'Rosco', bio: 'Dónut de fresa al que le falta un mordisco. Culpa a todo el mundo.', modelo: 'rosco', grupo: 'dulces' },
   calcetin: { nombre: 'Tufo', bio: 'Calcetín desparejado con moscas de mascota. Perdió a su pareja en la lavadora.', modelo: 'calcetin', grupo: 'raros' },
   guindilla: { nombre: 'Guindi', bio: 'Pica tanto que suda y echa fuego. Se enfada si pierde. Y si gana.', modelo: 'guindilla', grupo: 'huerta' },
-  gorila: { nombre: 'El Gorila', bio: 'Portero de la taberna. Si no estás en la lista, no juegas.', modelo: 'gorila', grupo: 'noche', nuevo: true },
-  cannoli: { nombre: 'Don Cannoli', bio: 'Te hace una oferta que no puedes rechazar: robar dos fichas.', modelo: 'cannoli', grupo: 'cocina', nuevo: true },
-  cobra: { nombre: 'La Cobra', bio: 'Crupier de casino de toda la vida. Nunca parpadea. Nunca pierde.', modelo: 'cobra', grupo: 'noche', nuevo: true },
-  dado: { nombre: 'Seis', bio: 'Dado veterano de mil partidas. Jura que siempre le sale un seis.', modelo: 'dado', grupo: 'raros', nuevo: true },
-  crt: { nombre: 'CRT', bio: 'Salió de una recreativa de 1987 y se acuerda de todas las partidas.', modelo: 'crt', grupo: 'raros', nuevo: true },
-  mapache: { nombre: 'Rata de Bar', bio: 'Si te falta una ficha, mírale las manos. Y la manga. Y la capucha.', modelo: 'mapache', grupo: 'noche', nuevo: true },
-  catrin: { nombre: 'El Catrín', bio: 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.', modelo: 'catrin', grupo: 'noche', nuevo: true }
+  gorila: { nombre: 'El Gorila', bio: 'Portero de la taberna. Si no estás en la lista, no juegas.', modelo: 'gorila', grupo: 'noche' },
+  cannoli: { nombre: 'Don Cannoli', bio: 'Te hace una oferta que no puedes rechazar: robar dos fichas.', modelo: 'cannoli', grupo: 'cocina' },
+  cobra: { nombre: 'La Cobra', bio: 'Crupier de casino de toda la vida. Nunca parpadea. Nunca pierde.', modelo: 'cobra', grupo: 'noche' },
+  dado: { nombre: 'Seis', bio: 'Dado veterano de mil partidas. Jura que siempre le sale un seis.', modelo: 'dado', grupo: 'raros' },
+  crt: { nombre: 'CRT', bio: 'Salió de una recreativa de 1987 y se acuerda de todas las partidas.', modelo: 'crt', grupo: 'raros' },
+  mapache: { nombre: 'Rata de Bar', bio: 'Si te falta una ficha, mírale las manos. Y la manga. Y la capucha.', modelo: 'mapache', grupo: 'noche' },
+  catrin: { nombre: 'El Catrín', bio: 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.', modelo: 'catrin', grupo: 'noche' },
+  limon: { nombre: 'Agrio', bio: 'Nunca sonríe. Ni cuando gana. Sobre todo cuando gana.', modelo: 'limon', grupo: 'huerta', nuevo: true },
+  berenjena: { nombre: 'Doña Berenjena', bio: 'Juega desde 1962. Os ha ganado a vuestras abuelas.', modelo: 'berenjena', grupo: 'huerta', nuevo: true },
+  boleto: { nombre: 'Boleto', bio: 'Vive en la humedad del sótano. Conoce todos los escondites.', modelo: 'boleto', grupo: 'huerta', nuevo: true },
+  pizza: { nombre: 'Porción', bio: 'El último trozo. Todos lo quieren y nadie se atreve.', modelo: 'pizza', grupo: 'cocina', nuevo: true },
+  churro: { nombre: 'Churro', bio: 'Sale de la feria a las seis de la mañana y viene directo a jugar.', modelo: 'churro', grupo: 'dulces', nuevo: true },
+  magdalena: { nombre: 'Magda', bio: 'Apunta todas las jugadas en una libreta. Por si acaso.', modelo: 'magdalena', grupo: 'dulces', nuevo: true },
+  buho: { nombre: 'El Búho', bio: 'Camarero del turno de noche. Lo ve todo y no cuenta nada… por un precio.', modelo: 'buho', grupo: 'noche', nuevo: true },
+  gata: { nombre: 'La Gata', bio: 'Siete vidas, siete partidas a la vez. Da mala suerte… a los demás.', modelo: 'gata', grupo: 'noche', nuevo: true },
+  lata: { nombre: 'Abollada', bio: 'Ha sobrevivido a tres fiestas y a un pisotón. A ti también te va a ganar.', modelo: 'lata', grupo: 'raros', nuevo: true },
+  bombilla: { nombre: 'Chispa', bio: 'Siempre tiene una idea. Casi nunca es buena. A veces gana.', modelo: 'bombilla', grupo: 'raros', nuevo: true }
 };
 
 export const CLAVES = Object.keys(CATALOGO);

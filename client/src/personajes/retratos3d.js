@@ -5,12 +5,13 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acabado } from './acabado.js';
 
-const VERSION = 'v8';
+const VERSION = 'v9';
 // un color de acento por personaje (el fondo es oscuro, con un halo de ese color detrás)
 const ACENTO = {
   platano: '#e3a33b', cactus: '#d9483b', tostada: '#3a9a91', aguacate: '#c98a3a', pato: '#3f8fd6', ficha: '#e3a33b', croqueta: '#7d62c4',
   gelatina: '#c45b7d', brocoli: '#c9a24a', rosco: '#3f8fd6', calcetin: '#55a866', guindilla: '#d9483b',
-  gorila: '#8a8e96', cannoli: '#b0303a', cobra: '#3a9a5a', dado: '#c9c2b4', crt: '#4fd08a', mapache: '#3a6a52', catrin: '#c9a24a'
+  gorila: '#8a8e96', cannoli: '#b0303a', cobra: '#3a9a5a', dado: '#c9c2b4', crt: '#4fd08a', mapache: '#3a6a52', catrin: '#c9a24a',
+  limon: '#c9b830', berenjena: '#9a5ab8', boleto: '#4a8a6a', pizza: '#d8442e', churro: '#5aa0b8', magdalena: '#5aa0d8', buho: '#c9862a', gata: '#3a9a5a', lata: '#c8242e', bombilla: '#e8b04a'
 };
 
 function fondo(acento) {

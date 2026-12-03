@@ -495,7 +495,7 @@ mundo.alClicar = (tipo, dato) => {
 // pelearse: lanzar cosas y guantazos
 mundo.pelea.alLanzar = (d) => red.lanzar(d);
 mundo.pelea.alDar = (id, como) => red.golpe(id, como);
-mundo.alCoger = (si) => { if (si) avisar('¡Lo tienes! Apunta y suelta para lanzarlo.', 'ok', 1800); };
+mundo.alCoger = (si, como) => { if (si) avisar(como === 'der' ? '¡Lo tienes! Apunta y suelta el clic derecho; cuanto más lo mantengas, más fuerte.' : '¡Lo tienes! Apunta y suelta para lanzarlo.', 'ok', 2000); };
 mundo.alRecibir = (id) => { if (id === red.id) { mundo.temblor(0.45); document.body.classList.remove('golpeado'); void document.body.offsetWidth; document.body.classList.add('golpeado'); } };
 
 // teclado (ordenador)

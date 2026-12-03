@@ -546,7 +546,7 @@ export function crearTaberna(calidad) {
   }
   const polvoG = new THREE.BufferGeometry();
   polvoG.setAttribute('position', new THREE.BufferAttribute(polvoPos, 3));
-  const polvo = new THREE.Points(polvoG, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.012, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  const polvo = new THREE.Points(polvoG, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.009, map: lienzo(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }), transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }));
   if (NP) scene.add(polvo);
 
   // ---------------- Pelota con física ----------------

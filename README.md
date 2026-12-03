@@ -24,9 +24,9 @@ RummiKaos es un Rummikub de verdad (106 fichas, grupos, escaleras, comodines y p
 
 La diferencia está en lo que no dicen las reglas. Puedes esconder fichas en la manga, inclinarte para ver las del vecino o acusar a quien creas que hace trampa. Cada personaje gira la cabeza hacia donde mira su jugador, así que los demás ven a quién vigilas… y quién te vigila a ti.
 
-Hay 19 personajes para elegir, esculpidos por código con su propio esqueleto: desde un portero gorila o una cobra crupier hasta un dado veterano o una calavera con sombrero.
+Hay 29 personajes para elegir, esculpidos por código con su propio esqueleto: desde un portero gorila o una cobra crupier hasta un dado veterano o una calavera con sombrero, un búho camarero o una bombilla con ideas peligrosas.
 
-<img src="docs/img/reparto.jpg" alt="Los 19 personajes de RummiKaos" width="860">
+<img src="docs/img/reparto.jpg" alt="Los 29 personajes de RummiKaos" width="860">
 
 Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **minijuego en 3D** para todos. Quedar primero te quita fichas; quedar último te mete una.
 
@@ -54,7 +54,7 @@ Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **min
 | **Última palabra** | Quien vacía el atril no gana al momento: los demás tienen 8 segundos para acusarle. Si escondía fichas y le pillan, sigue la partida. Si nadie le pilla, gana aunque las tuviera en la manga. |
 | **Rondas** | Cuando los cuatro han jugado, minijuego. El reloj del turno se para y después el turno empieza entero. |
 | **Premios** | 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los que ganan devuelven 1 y los que pierden roban 1. Un minijuego nunca te deja sin fichas. |
-| **Pelea** | Mantén pulsado un objeto de la taberna para cogerlo y suéltalo para lanzarlo. <kbd>F</kbd> o clic derecho sobre alguien para darle un puñetazo. No cambia la partida; sirve para picarse. |
+| **Pelea** | Mantén el clic derecho sobre la pelota o cualquier objeto para cogerlo, apunta y suelta para lanzarlo (cuanto más lo mantienes, más fuerte). <kbd>F</kbd> o clic derecho sobre alguien para darle un puñetazo. No cambia la partida; sirve para picarse. |
 | **Acabados** | Jugar suma puntos de taberna (2 por partida, 5 si ganas, 1 por minijuego ganado y 1 por pillar a un tramposo). Con ellos se desbloquean acabados para cualquier personaje: noche (4), cromo (10), oro (20) y neón (35). Se eligen en el catálogo y los demás te ven con él. |
 | **Eventos** | De vez en cuando: terremoto (todos pasan una ficha a la izquierda), apagón, el gato, ronda relámpago y baile. |
 
@@ -105,8 +105,8 @@ Abre `http://localhost:3000`. En Windows también vale doble clic en `arrancar_j
 | Acusar | <kbd>A</kbd> | Acusar |
 | Espiar | <kbd>Q</kbd> / <kbd>E</kbd> | ← → |
 | Mover un grupo entero del atril | Mantener pulsada una ficha con borde turquesa | Igual |
-| Coger y lanzar un objeto | Mantener pulsado y soltar | Igual |
-| Puñetazo | <kbd>F</kbd> o clic derecho | — |
+| Coger y lanzar un objeto | Mantener el clic derecho y soltar | Igual |
+| Puñetazo | <kbd>F</kbd> o clic derecho sobre alguien | — |
 | Minijuego | <kbd>Espacio</kbd>, <kbd>1</kbd>–<kbd>5</kbd> | Botón o tocar |
 | Gestos | <kbd>1</kbd>–<kbd>8</kbd> | Gestos |
 | Pausa, guía y ajustes | <kbd>Esc</kbd> | ☰ |
@@ -150,7 +150,7 @@ Algunas decisiones que importan:
 ```
 client/
   index.html            todas las pantallas
-  public/models/        los 19 personajes (.glb)
+  public/models/        los 29 personajes (.glb)
   src/
     main.js             pantallas, HUD, teclado y eventos
     mundo.js            escena, cámara, calidad gráfica, clics

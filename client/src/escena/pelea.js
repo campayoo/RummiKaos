@@ -1,7 +1,8 @@
 // pelea.js — Tirarse cosas y darse golpes en la taberna (no cambia la partida: es para picarse).
 //
-//  · Mantén pulsado un objeto (pelota, dados, jarras, botellas, el pato, las fichas de póker…) para cogerlo,
-//    apunta arrastrando y suelta para lanzarlo. Si le da a alguien, se lleva el golpe.
+//  · Mantén el clic derecho sobre un objeto (pelota, dados, jarras, botellas, el pato, las fichas de póker…) para cogerlo,
+//    apunta moviendo el ratón y suéltalo para lanzarlo: cuanto más rato lo mantengas, más fuerte sale.
+//    (Con el dedo o el clic izquierdo también vale: mantén pulsado y suelta.) Si le da a alguien, se lleva el golpe.
 //  · Clic derecho sobre un personaje (o la tecla F mirándole) para darle un puñetazo.
 //
 // Quien lanza manda al servidor el lanzamiento; el servidor lo reenvía a todos y cada uno lo simula igual.
@@ -100,6 +101,7 @@ export class Pelea {
     this.puno = crearPuno(); mundo.scene.add(this.puno); this.golpes = [];
     this.efectos = [];
     this.cogido = null;
+    this.carga = 0; // 0..1 mientras mantienes el clic derecho con algo en la mano
     this.alLanzar = () => {}; // (datos) → al servidor
     this.alDar = () => {}; // (objetivoId, como) → al servidor
   }
@@ -180,7 +182,9 @@ export class Pelea {
     if (this.cogido) {
       const o = this.cogido, dir = new THREE.Vector3(), der = new THREE.Vector3();
       cam.getWorldDirection(dir); der.crossVectors(dir, cam.up).normalize();
-      o.obj.position.copy(cam.position).addScaledVector(dir, 0.55).addScaledVector(der, 0.2).add(new THREE.Vector3(0, -0.14 + Math.sin(t * 6) * 0.01, 0));
+      // con el clic derecho mantenido se va cargando: el brazo se echa hacia atrás y tiembla un poco
+      const k = this.carga || 0, temblor = k > 0.95 ? Math.sin(t * 60) * 0.004 : 0;
+      o.obj.position.copy(cam.position).addScaledVector(dir, 0.55 - k * 0.2).addScaledVector(der, 0.2 + k * 0.08 + temblor).add(new THREE.Vector3(0, -0.14 + k * 0.06 + Math.sin(t * 6) * 0.01, 0));
       o.obj.rotation.y += dt * 1.5;
     }
     // cuerpos de los demás (cabeza y tronco) para los choques
