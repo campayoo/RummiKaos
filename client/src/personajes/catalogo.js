@@ -32,3 +32,13 @@ export const GRUPOS = [
   { id: 'raros', nombre: 'Cosas raras', texto: 'Nadie sabe cómo han llegado a la taberna' }
 ];
 export const POR_DEFECTO = 'platano';
+
+// Acabados: se desbloquean con los puntos de taberna (jugar, ganar, acertar acusaciones…) y valen para cualquier personaje
+export const ACABADOS = [
+  { id: 'original', nombre: 'Original', puntos: 0, texto: 'Como salió del taller.' },
+  { id: 'noche', nombre: 'Noche', puntos: 4, texto: 'Colores apagados y un filo de luz fría.' },
+  { id: 'cromo', nombre: 'Cromo', puntos: 10, texto: 'Metal pulido de arriba abajo.' },
+  { id: 'oro', nombre: 'Oro', puntos: 20, texto: 'Para los que ya no necesitan presentarse.' },
+  { id: 'neon', nombre: 'Neón', puntos: 35, texto: 'Negro mate con el contorno encendido.' }
+];
+export const ACABADO_IDS = ACABADOS.map((a) => a.id);

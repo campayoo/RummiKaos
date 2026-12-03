@@ -4,6 +4,25 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+// Etalonaje final: viñeta, un poco de contraste, sombras hacia el azul y luces hacia el ámbar, y grano fino
+const ETALONAJE = {
+  uniforms: { tDiffuse: { value: null }, uTiempo: { value: 0 }, uVineta: { value: 0.32 } },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uTiempo; uniform float uVineta; varying vec2 vUv;
+    float azar(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTiempo) * 43758.5453); }
+    void main() {
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299, 0.587, 0.114));
+      c = mix(c, c * vec3(0.92, 0.97, 1.08), (1.0 - smoothstep(0.0, 0.45, l)) * 0.35);
+      c = mix(c, c * vec3(1.06, 1.0, 0.9), smoothstep(0.45, 1.0, l) * 0.3);
+      c = (c - 0.5) * 1.06 + 0.5;
+      vec2 d = vUv - 0.5; c *= 1.0 - uVineta * smoothstep(0.25, 0.85, dot(d, d) * 2.2);
+      c += (azar(vUv * 913.0) - 0.5) * 0.018;
+      gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0);
+    }`
+};
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { arcilla } from './personajes/materiales.js';
 import { crearTaberna, asiento, MESA } from './escena/taberna.js';
@@ -22,8 +41,8 @@ export function calidadInicial() {
 }
 const CALIDADES = {
   baja: { pixel: 0.75, sombra: 512, sombras: false, bloom: false, aa: false },
-  media: { pixel: 1, sombra: 1024, sombras: true, bloom: false, aa: true },
-  alta: { pixel: 1.5, sombra: 2048, sombras: true, bloom: true, aa: true }
+  media: { pixel: 1, sombra: 1024, sombras: true, bloom: true, brillo: 0.14, aa: true },
+  alta: { pixel: 1.5, sombra: 2048, sombras: true, bloom: true, brillo: 0.22, aa: true }
 };
 
 export class Mundo {
@@ -55,9 +74,11 @@ export class Mundo {
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.22, 0.5, 0.92);
-    this.bloom.enabled = this.calidad.bloom;
+    this.bloom.enabled = this.calidad.bloom; this.bloom.strength = this.calidad.brillo || 0.22;
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.etalonaje = new ShaderPass(ETALONAJE);
+    this.composer.addPass(this.etalonaje);
 
     this.manejador = null; // quien recibe el ratón cuando se juega en la mesa (Tablero3D)
     this.personajes = new Map(); // jugadorId -> { grupo, anim, cabeza, k }
@@ -93,7 +114,7 @@ export class Mundo {
     this.nivel = nivel; this.calidad = CALIDADES[nivel];
     localStorage.setItem('rummikaos-calidad-v2', nivel);
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.calidad.pixel));
-    this.bloom.enabled = this.calidad.bloom;
+    this.bloom.enabled = this.calidad.bloom; this.bloom.strength = this.calidad.brillo || 0.22;
     this.renderer.shadowMap.enabled = this.calidad.sombras; this.renderer.shadowMap.needsUpdate = true;
     this.scene.traverse((m) => { if (m.material) m.material.needsUpdate = true; });
     this.redimensionar();
@@ -205,9 +226,9 @@ export class Mundo {
   }
 
   // ---------- Personajes ----------
-  sentar(id, clave, k, n, { esYo = false } = {}) {
+  sentar(id, clave, k, n, { esYo = false, acabado = 'original' } = {}) {
     const def = CATALOGO[clave] || CATALOGO.platano;
-    const p = crearPersonaje(def, { resolucion: this.nivel === 'baja' ? 0.014 : this.nivel === 'media' ? 0.011 : 0.0095 });
+    const p = crearPersonaje(def, { acabado, resolucion: this.nivel === 'baja' ? 0.014 : this.nivel === 'media' ? 0.011 : 0.0095 });
     // hasta que la plastilina sale del horno, el personaje no se ve (ni sus ojos flotando)
     p.grupo.visible = false;
     p.listo.then(() => { p.grupo.visible = !esYo; this.alCargar(); }).catch((e) => console.error('Horno:', e));
@@ -246,18 +267,19 @@ export class Mundo {
     const pedidos = (new URLSearchParams(location.search).get('personajes') || '').split(',').filter((c) => CATALOGO[c]).slice(0, 4);
     const elegidos = [...pedidos];
     while (elegidos.length < 4) { const c = todos[Math.floor(Math.random() * todos.length)]; if (!elegidos.includes(c)) elegidos.push(c); }
-    elegidos.forEach((c, k) => this.sentar('demo' + k, c, k, 4));
+    const acabados = (new URLSearchParams(location.search).get('acabados') || '').split(',');
+    elegidos.forEach((c, k) => this.sentar('demo' + k, c, k, 4, { acabado: acabados[k] || 'original' }));
   }
 
   // Sala/partida: sienta a los jugadores en el mismo orden que el servidor
   colocarJugadores(jugadores, miId) {
-    const firma = jugadores.map((j) => j.id + j.personaje).join('|') + miId;
+    const firma = jugadores.map((j) => j.id + j.personaje + (j.acabado || '')).join('|') + miId;
     if (firma === this.firma) return;
     this.firma = firma;
     this.miId = miId;
     this.n = jugadores.length;
     this.limpiarPersonajes();
-    jugadores.forEach((j, k) => this.sentar(j.id, j.personaje, k, jugadores.length, { esYo: j.id === miId }));
+    jugadores.forEach((j, k) => this.sentar(j.id, j.personaje, k, jugadores.length, { esYo: j.id === miId, acabado: j.acabado }));
     const yo = jugadores.findIndex((j) => j.id === miId);
     this.miAsiento = asiento(Math.max(0, yo), jugadores.length);
     this.fichas.colocarAtril(this.miAsiento);
@@ -351,7 +373,7 @@ export class Mundo {
     this.pelea.update(dt, t);
     this.taberna.update(dt, t, cabezas, (i) => { const c = cabezas[i]; if (c) { this.animo(c.id, 'pillado', 1.8); this.alGolpear(c.id); } });
     if (this.renderer.shadowMap.enabled && (this.cuadro = (this.cuadro || 0) + 1) % 3 === 0) this.renderer.shadowMap.needsUpdate = true;
-    if (this.bloom.enabled) this.composer.render(); else this.renderer.render(this.scene, this.camera); // sin brillo: sin pasadas extra
+    if (this.bloom.enabled) { this.etalonaje.uniforms.uTiempo.value = (performance.now() % 10000) / 1000; this.composer.render(); } else this.renderer.render(this.scene, this.camera); // sin brillo: sin pasadas extra
   }
 
   // Baja la calidad sola si el dispositivo no llega a 30 fps

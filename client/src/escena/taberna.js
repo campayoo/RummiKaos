@@ -527,6 +527,28 @@ export function crearTaberna(calidad) {
   lampara.add(cable, pantalla, bombilla, foco, foco.target);
   scene.add(lampara); marcar(pantalla, 'lampara');
 
+  // Cono de luz de la lámpara (aditivo, se apaga hacia abajo y en los bordes) y polvo flotando dentro
+  const conoMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uLuz: { value: 1 } },
+    vertexShader: 'varying float vY; varying vec3 vN; varying vec3 vV; void main() { vY = uv.y; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }',
+    fragmentShader: 'uniform float uLuz; varying float vY; varying vec3 vN; varying vec3 vV; void main() { float borde = pow(abs(dot(vN, vV)), 1.6); gl_FragColor = vec4(vec3(1.0, 0.78, 0.5) * borde * pow(vY, 1.8) * 0.085 * uLuz, 1.0); }'
+  });
+  const conoAlto = ALTO - 1.6 - MESA.alto;
+  const cono = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 1.25, conoAlto, 40, 1, true), conoMat);
+  cono.position.y = -1.6 - conoAlto / 2; cono.renderOrder = 5;
+  lampara.add(cono);
+  const NP = (calidad?.pixel ?? 1) < 1 ? 0 : 140; // en calidad baja, sin polvo
+  const polvoPos = new Float32Array(NP * 3), polvoFase = new Float32Array(NP);
+  for (let i = 0; i < NP; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 0.9, y = MESA.alto + 0.2 + Math.random() * conoAlto * 0.9;
+    polvoPos.set([Math.cos(a) * r, y, Math.sin(a) * r], i * 3); polvoFase[i] = Math.random() * 100;
+  }
+  const polvoG = new THREE.BufferGeometry();
+  polvoG.setAttribute('position', new THREE.BufferAttribute(polvoPos, 3));
+  const polvo = new THREE.Points(polvoG, new THREE.PointsMaterial({ color: '#ffd9a0', size: 0.012, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+  if (NP) scene.add(polvo);
+
   // ---------------- Pelota con física ----------------
   const pelota = new THREE.Mesh(new THREE.SphereGeometry(0.1, 32, 20), new THREE.MeshStandardMaterial({ roughness: 0.75, map: lienzo(256, 128, (g) => { g.fillStyle = '#f07a24'; g.fillRect(0, 0, 256, 128); g.strokeStyle = '#2a1a10'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 64); g.lineTo(256, 64); g.moveTo(64, 0); g.lineTo(64, 128); g.moveTo(192, 0); g.lineTo(192, 128); g.stroke(); g.beginPath(); g.arc(128, 64, 52, 0, Math.PI * 2); g.stroke(); for (let i = 0; i < 400; i++) { g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(Math.random() * 256, Math.random() * 128, 2, 2); } }) }));
   pelota.castShadow = true;
@@ -582,6 +604,15 @@ export function crearTaberna(calidad) {
       });
       empuje *= 0.995;
       lampara.rotation.z = Math.sin(t * 2.3) * empuje + Math.sin(t * 0.6) * 0.012;
+      conoMat.uniforms.uLuz.value = Math.max(0.1, luz);
+      for (let i = 0; i < NP; i++) {
+        const f = polvoFase[i];
+        polvoPos[i * 3] += Math.sin(t * 0.3 + f) * dt * 0.02;
+        polvoPos[i * 3 + 2] += Math.cos(t * 0.27 + f * 1.3) * dt * 0.02;
+        polvoPos[i * 3 + 1] += (Math.sin(t * 0.2 + f) * 0.012 - 0.004) * dt;
+        if (polvoPos[i * 3 + 1] < MESA.alto + 0.15) polvoPos[i * 3 + 1] = MESA.alto + 0.15 + conoAlto * 0.9;
+      }
+      if (NP) polvoG.attributes.position.needsUpdate = true;
       // fiesta
       fiesta = Math.max(0, fiesta - dt);
       const enFiesta = fiesta > 0;

@@ -55,16 +55,36 @@
 
   <!-- ============ ELEGIR PERSONAJE ============ -->
   <section id="p-personajes" class="pantalla">
-    <div class="cabecera"><button class="b b-claro volver" data-ir="p-menu">← Volver</button><h2>ELIGE TU PERSONAJE</h2><span class="sub" id="cuenta-pj"></span></div>
-    <div class="escaparate">
-      <div class="vitrina" id="vitrina"><div class="cargando-pj">Cargando…</div><span class="pista-vitrina">Arrastra para girarlo</span></div>
-      <div class="ficha-pj">
-        <h3 id="pj-nombre"></h3>
-        <p id="pj-bio"></p>
-        <div class="fila"><button id="btn-saludar" class="b b-claro">Saludar</button><button id="btn-elegir-pj" class="b b-coral">ELEGIR</button></div>
+    <div class="cabecera">
+      <button class="b b-claro volver" data-ir="p-menu">← Volver</button>
+      <h2>Personajes</h2><span class="sub" id="cuenta-pj"></span>
+      <div class="nivel" id="nivel-taberna" title="Puntos de taberna: se ganan jugando y desbloquean acabados">
+        <span class="nivel-num" id="nivel-puntos">0</span>
+        <div><b>Puntos de taberna</b><div class="nivel-barra"><span id="nivel-barra"></span></div><small id="nivel-sig"></small></div>
       </div>
     </div>
-    <div class="estanteria" id="rejilla-personajes"></div>
+    <div class="escaparate">
+      <div class="vitrina" id="vitrina"><div class="cargando-pj">Cargando…</div><span class="pista-vitrina">Arrastra para girarlo</span>
+        <div class="gestos-pj" role="group" aria-label="Gestos">
+          <button class="b b-claro" data-gesto="saludar">Saludar</button><button class="b b-claro" data-gesto="bailar">Bailar</button><button class="b b-claro" data-gesto="celebrar">Celebrar</button>
+        </div>
+      </div>
+      <div class="ficha-pj">
+        <p class="grupo-pj" id="pj-grupo"></p>
+        <h3 id="pj-nombre"></h3>
+        <p id="pj-bio"></p>
+        <div class="acabados" id="acabados-pj" role="radiogroup" aria-label="Acabado"></div>
+        <p class="acabado-texto" id="acabado-texto"></p>
+        <button id="btn-elegir-pj" class="b b-coral b-grande">ELEGIR</button>
+      </div>
+    </div>
+    <div class="estanteria">
+      <div class="filtros" role="toolbar" aria-label="Filtrar personajes">
+        <input id="buscar-pj" type="search" placeholder="Buscar…" aria-label="Buscar personaje" autocomplete="off">
+        <div class="chips" id="chips-pj"></div>
+      </div>
+      <div id="rejilla-personajes"></div>
+    </div>
   </section>
 
   <!-- ============ SALA ============ -->

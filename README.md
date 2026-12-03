@@ -55,6 +55,7 @@ Cuando los cuatro habéis jugado vuestro turno se acaba la ronda y sale un **min
 | **Rondas** | Cuando los cuatro han jugado, minijuego. El reloj del turno se para y después el turno empieza entero. |
 | **Premios** | 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los que ganan devuelven 1 y los que pierden roban 1. Un minijuego nunca te deja sin fichas. |
 | **Pelea** | Mantén pulsado un objeto de la taberna para cogerlo y suéltalo para lanzarlo. <kbd>F</kbd> o clic derecho sobre alguien para darle un puñetazo. No cambia la partida; sirve para picarse. |
+| **Acabados** | Jugar suma puntos de taberna (2 por partida, 5 si ganas, 1 por minijuego ganado y 1 por pillar a un tramposo). Con ellos se desbloquean acabados para cualquier personaje: noche (4), cromo (10), oro (20) y neón (35). Se eligen en el catálogo y los demás te ven con él. |
 | **Eventos** | De vez en cuando: terremoto (todos pasan una ficha a la izquierda), apagón, el gato, ronda relámpago y baile. |
 
 ## Los minijuegos

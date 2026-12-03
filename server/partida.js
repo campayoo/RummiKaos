@@ -339,7 +339,7 @@ export class Partida {
       pozo: this.pozo.length,
       mesa: this.mesa.map((jug) => jug.map((fid) => pub(this.todas.get(fid)))),
       jugadores: this.jugadores.map((j) => ({
-        id: j.id, nombre: j.nombre, personaje: j.personaje, bot: j.bot, conectado: j.conectado,
+        id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado || 'original', bot: j.bot, conectado: j.conectado,
         fichas: j.mano.length + j.manga.length, abierto: j.abierto, mirada: j.mirada
       })),
       mano: yo ? yo.mano.map(pub) : [],

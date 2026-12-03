@@ -2,6 +2,17 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-03
+
+### Añadido
+- **Acabados**: los personajes se mejoran con puntos de taberna (2 por partida, 5 por victoria, 1 por minijuego ganado, 1 por pillada). Noche, cromo, oro y neón; el servidor valida el acabado y todos en la mesa lo ven.
+- **Catálogo nuevo**: escaparate 3D con peana y foco, gestos (saludar, bailar, celebrar), búsqueda, filtros por grupo, nivel de taberna y marca del acabado elegido en cada retrato. Se maneja con el teclado.
+- Etalonaje final (viñeta, contraste y grano fino) y brillo moderado también en calidad media.
+- Cono de luz de la lámpara con polvo flotando.
+
+### Cambiado
+- El cuerpo de vinilo de los personajes se ve lacado y cambia de color con el acabado.
+
 ## [1.2.0] - 2026-12-02
 
 ### Añadido

@@ -782,7 +782,7 @@ function fichaModelo() { // la ficha que se esconden, a la escala del modelo
   g.position.set(0, -0.085, 0.035); g.rotation.set(0.3, 0, 0.15); g.visible = false;
   return g;
 }
-function crearDesdeModelo(d) {
+function crearDesdeModelo(d, variante = 'original') {
   const grupo = new THREE.Group();
   const O = () => new THREE.Object3D();
   const rig = { cadera: O(), tronco: O(), pecho: O(), cuello: O(), cabeza: O(), brazos: {}, piernas: {} };
@@ -797,7 +797,7 @@ function crearDesdeModelo(d) {
   const ESC = d.escalaModelo || 1.75;
   let H = null;
   const listo = cargarModelo(d.modelo).then((g) => {
-    const obj = acabado(clonarConEsqueleto(g.scene));
+    const obj = acabado(clonarConEsqueleto(g.scene), { variante });
     const b = (n) => obj.getObjectByName(n) || null;
     obj.updateMatrixWorld(true);
     const pc = new THREE.Vector3(); (b('cadera') || obj).getWorldPosition(pc);
@@ -835,8 +835,8 @@ function crearDesdeModelo(d) {
   return { grupo, rig, cara: { ojos: [], cejas: [], boca: null, sudor: [], ficha, top: 0.3 }, listo, sincronizar };
 }
 
-export function crearPersonaje(d, { enSegundoPlano = true, resolucion } = {}) {
-  if (d.modelo) return crearDesdeModelo(d);
+export function crearPersonaje(d, { enSegundoPlano = true, resolucion, acabado: variante } = {}) {
+  if (d.modelo) return crearDesdeModelo(d, variante);
   const grupo = new THREE.Group();
   const H = () => new THREE.Bone();
   const rig = { cadera: H(), tronco: H(), pecho: H(), cuello: H(), cabeza: H(), brazos: {}, piernas: {} };

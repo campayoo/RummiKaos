@@ -8,7 +8,7 @@ import os from 'node:os';
 import { OBJETOS_LANZABLES } from './partida.js';
 import { Salas } from './salas.js';
 import { POR_DEFECTO } from '../client/src/personajes/catalogo.js';
-import { limpiarNombre, personajeValido, codigoValido, fichaValida, mesaValida, numero, crearLimitador } from './validar.js';
+import { limpiarNombre, personajeValido, acabadoValido, codigoValido, fichaValida, mesaValida, numero, crearLimitador } from './validar.js';
 
 const PUERTO = Number(process.env.PORT) || 3000;
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -65,7 +65,7 @@ io.on('connection', (socket) => {
     if (!nombre) return resp({ error: 'Escribe un nombre de al menos 2 letras.' });
     if (!personajeValido(datos?.personaje)) datos.personaje = POR_DEFECTO; // personaje de una versión vieja del juego
     const s = salas.crear();
-    const r = salas.unirse(s.codigo, nombre, datos.personaje, socket.id);
+    const r = salas.unirse(s.codigo, nombre, datos.personaje, socket.id, acabadoValido(datos?.acabado) ? datos.acabado : 'original');
     sala = r.sala; yo = r.jugador;
     socket.join(sala.codigo);
     resp({ codigo: sala.codigo, id: yo.id, secreto: yo.secreto });
@@ -78,7 +78,7 @@ io.on('connection', (socket) => {
     if (!nombre) return resp({ error: 'Escribe un nombre de al menos 2 letras.' });
     if (!codigoValido(datos?.codigo)) return resp({ error: 'Ese código de sala no es válido.' });
     if (!personajeValido(datos?.personaje)) datos.personaje = POR_DEFECTO;
-    const r = salas.unirse(datos.codigo.toUpperCase(), nombre, datos.personaje, socket.id);
+    const r = salas.unirse(datos.codigo.toUpperCase(), nombre, datos.personaje, socket.id, acabadoValido(datos?.acabado) ? datos.acabado : 'original');
     if (r.error) return resp({ error: r.error });
     sala = r.sala; yo = r.jugador;
     socket.join(sala.codigo);

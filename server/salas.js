@@ -32,12 +32,12 @@ export class Salas {
   }
 
   // Devuelve { sala, jugador } o un error
-  unirse(codigo, nombre, personaje, socketId) {
+  unirse(codigo, nombre, personaje, socketId, acabado = 'original') {
     const sala = this.salas.get(codigo);
     if (!sala) return { error: 'Esa sala no existe.' };
     if (sala.partida) return { error: 'La partida ya ha empezado.' };
     if (sala.jugadores.length >= MAX_JUGADORES) return { error: 'La sala está llena.' };
-    const jugador = { id: randomBytes(8).toString('hex'), secreto: randomBytes(16).toString('hex'), nombre, personaje, bot: false, socketId, listo: false };
+    const jugador = { id: randomBytes(8).toString('hex'), secreto: randomBytes(16).toString('hex'), nombre, personaje, acabado, bot: false, socketId, listo: false };
     sala.jugadores.push(jugador);
     if (!sala.anfitrion) sala.anfitrion = jugador.id;
     return { sala, jugador };
@@ -81,9 +81,9 @@ export class Salas {
     const libres = LISTA_PERSONAJES.filter((k) => !usados.has(k));
     while (sala.jugadores.length < MAX_JUGADORES) {
       const personaje = libres.splice(randomInt(libres.length), 1)[0] || 'platano';
-      sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre: (CATALOGO[personaje]?.nombre || 'Bot').slice(0, 16), personaje, bot: true, socketId: null });
+      sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre: (CATALOGO[personaje]?.nombre || 'Bot').slice(0, 16), personaje, acabado: ['original', 'original', 'noche', 'cromo', 'oro', 'neon'][randomInt(6)], bot: true, socketId: null });
     }
-    sala.partida = new Partida(sala.jugadores.map(({ id, nombre, personaje, bot }) => ({ id, nombre, personaje, bot })), {
+    sala.partida = new Partida(sala.jugadores.map(({ id, nombre, personaje, acabado, bot }) => ({ id, nombre, personaje, acabado, bot })), {
       avisar: (ev) => this.io.to(sala.codigo).emit('evento', ev),
       privado: (id, ev) => { const j = sala.jugadores.find((x) => x.id === id); if (j && j.socketId) this.io.to(j.socketId).emit('evento', ev); },
       cambio: () => { this.enviarEstado(sala); this.programarBot(sala); }
@@ -139,7 +139,7 @@ export class Salas {
       codigo: sala.codigo,
       anfitrion: sala.anfitrion,
       empezada: !!sala.partida,
-      jugadores: sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, bot: j.bot, conectado: !!j.socketId || j.bot }))
+      jugadores: sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado || 'original', bot: j.bot, conectado: !!j.socketId || j.bot }))
     });
   }
 

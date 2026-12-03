@@ -6,7 +6,8 @@ import { htmlFicha } from './tablero.js';
 import { Tablero3D } from './tablero3d.js';
 import { Fiesta } from './fiesta/fiesta.js';
 import { generarRetratos } from './personajes/retratos3d.js';
-import { CATALOGO, CLAVES, GRUPOS } from './personajes/catalogo.js';
+import { CATALOGO, CLAVES, GRUPOS, ACABADOS } from './personajes/catalogo.js';
+import { progreso, sumar, desbloqueado, siguiente, acabadoDe, ponerAcabado } from './personajes/progreso.js';
 import { VistaPrevia } from './personajes/vista_previa.js';
 import { LISTA_EMOTES } from './personajes/animador.js';
 import { version as VERSION } from '../../package.json';
@@ -86,31 +87,58 @@ generarRetratos(CATALOGO).then((r) => {
 }).catch((e) => console.warn('Retratos:', e));
 $('btn-retrato').onclick = () => { ir('p-personajes'); pintarRejilla(); };
 
-// ---------------- Catálogo: escaparate 3D + personajes ordenados por grupos ----------------
-let vista = null, mirando = null;
-const FONDO_PJ = {
-  platano: ['#9fdcff', '#3d8fe0'], cactus: ['#ffd0c2', '#f0705a'], tostada: ['#c6f5dd', '#3fb68a'], aguacate: ['#ffe2b8', '#f09a3a'],
-  pato: ['#c9d6ff', '#5a78f0'], ficha: ['#fff1b0', '#f0b420'], croqueta: ['#e0d0ff', '#8a5ae0'], gelatina: ['#ffd6e8', '#ff6fa8'],
-  brocoli: ['#fff3b0', '#e8b820'], rosco: ['#c8f0ff', '#3fb6e8'], calcetin: ['#d8f5c8', '#6cc04a'], guindilla: ['#ffe9c2', '#ff9a3a']
-};
-function mirar(k) {
+// ---------------- Catálogo: escaparate 3D, filtros y acabados ----------------
+let vista = null, mirando = null, filtro = 'todos', acabadoVisto = 'original';
+const nombreGrupo = (id) => GRUPOS.find((g) => g.id === id)?.nombre || '';
+function pintarNivel() {
+  const p = progreso(), sig = siguiente(p), prev = [...ACABADOS].reverse().find((a) => a.puntos <= p.puntos);
+  $('nivel-puntos').textContent = p.puntos;
+  $('nivel-barra').style.width = sig ? `${Math.round(((p.puntos - prev.puntos) / (sig.puntos - prev.puntos)) * 100)}%` : '100%';
+  $('nivel-sig').textContent = sig ? `${sig.puntos - p.puntos} para el acabado ${sig.nombre}` : 'Todos los acabados desbloqueados';
+}
+function pintarAcabados(k) {
+  const caja = $('acabados-pj'); caja.replaceChildren();
+  const p = progreso();
+  for (const a of ACABADOS) {
+    const b = document.createElement('button');
+    const libre = desbloqueado(a.id, p);
+    b.className = `acabado ac-${a.id}`; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(a.id === acabadoVisto));
+    b.disabled = !libre; b.title = libre ? a.nombre : `${a.nombre}: se desbloquea con ${a.puntos} puntos`;
+    b.innerHTML = `<i aria-hidden="true"></i><span>${a.nombre}</span>${libre ? '' : `<small>${a.puntos}</small>`}`;
+    b.onclick = () => { acabadoVisto = a.id; pintarAcabados(k); vista?.mostrar(k, CATALOGO[k].modelo, a.id); };
+    caja.appendChild(b);
+  }
+  const a = ACABADOS.find((x) => x.id === acabadoVisto);
+  $('acabado-texto').textContent = a ? a.texto : '';
+}
+function mirar(k, conAcabado) {
   mirando = k;
   const p = CATALOGO[k];
-  $('pj-nombre').textContent = p.nombre; $('pj-bio').textContent = p.bio;
-  const [a, b] = FONDO_PJ[k] || ['#ffe9c2', '#f0a050'];
-  $('vitrina').style.setProperty('--fondo-a', a); $('vitrina').style.setProperty('--fondo-b', b);
-  $('btn-elegir-pj').textContent = k === miPersonaje ? '✓ ES EL TUYO' : 'ELEGIR';
+  acabadoVisto = conAcabado || acabadoDe(k);
+  $('pj-nombre').textContent = p.nombre; $('pj-bio').textContent = p.bio; $('pj-grupo').textContent = nombreGrupo(p.grupo);
+  $('btn-elegir-pj').textContent = k === miPersonaje ? 'Es el tuyo · guardar acabado' : 'Elegir';
   document.querySelectorAll('.mini-pj').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pj === k)));
-  vista?.mostrar(k, p.modelo);
+  pintarAcabados(k);
+  vista?.mostrar(k, p.modelo, acabadoVisto);
 }
-function pintarRejilla() {
-  if (!vista) { try { vista = new VistaPrevia($('vitrina')); } catch (e) { console.warn('Sin vista previa 3D:', e); } }
-  if (vista) vista.visible = true;
+function pintarChips() {
+  const c = $('chips-pj'); c.replaceChildren();
+  for (const g of [{ id: 'todos', nombre: 'Todos' }, ...GRUPOS]) {
+    if (g.id !== 'todos' && !CLAVES.some((k) => CATALOGO[k].grupo === g.id)) continue;
+    const b = document.createElement('button');
+    b.className = 'chip'; b.textContent = g.nombre; b.setAttribute('aria-pressed', String(filtro === g.id));
+    b.onclick = () => { filtro = g.id; pintarChips(); pintarEstantes(); };
+    c.appendChild(b);
+  }
+}
+function pintarEstantes() {
   const r = $('rejilla-personajes');
   r.replaceChildren();
+  const q = ($('buscar-pj').value || '').trim().toLowerCase();
   let n = 0;
   for (const g of GRUPOS) {
-    const claves = CLAVES.filter((k) => CATALOGO[k].grupo === g.id);
+    if (filtro !== 'todos' && filtro !== g.id) continue;
+    const claves = CLAVES.filter((k) => CATALOGO[k].grupo === g.id && (!q || CATALOGO[k].nombre.toLowerCase().includes(q) || CATALOGO[k].bio.toLowerCase().includes(q)));
     if (!claves.length) continue;
     const h = document.createElement('h3'); h.textContent = g.nombre;
     const sm = document.createElement('small'); sm.textContent = g.texto; h.appendChild(sm);
@@ -118,10 +146,12 @@ function pintarRejilla() {
     for (const k of claves) {
       const b = document.createElement('button');
       b.className = 'mini-pj'; b.dataset.pj = k; b.setAttribute('aria-label', CATALOGO[k].nombre);
-      b.style.setProperty('--retraso', `${n++ * 25}ms`);
-      const img = document.createElement('img'); img.src = retrato(k); img.alt = '';
+      b.style.setProperty('--retraso', `${n++ * 20}ms`);
+      const img = document.createElement('img'); img.src = retrato(k); img.alt = ''; img.loading = 'lazy';
       const nb = document.createElement('b'); nb.textContent = CATALOGO[k].nombre;
       b.append(img, nb);
+      const ac = acabadoDe(k);
+      if (ac !== 'original') b.append(Object.assign(document.createElement('span'), { className: `marca-acabado ac-${ac}`, title: `Acabado ${ac}` }));
       if (k === miPersonaje) b.append(Object.assign(document.createElement('span'), { className: 'sello', textContent: 'TÚ' }));
       else if (CATALOGO[k].nuevo) b.append(Object.assign(document.createElement('span'), { className: 'sello nuevo', textContent: 'NUEVO' }));
       b.onclick = () => mirar(k);
@@ -130,12 +160,33 @@ function pintarRejilla() {
     }
     r.append(h, estante);
   }
-  $('cuenta-pj').textContent = `${CLAVES.length} personajes`;
+  if (!r.children.length) r.append(Object.assign(document.createElement('p'), { className: 'vacio', textContent: 'Nadie se llama así en esta taberna.' }));
+  document.querySelectorAll('.mini-pj').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.pj === mirando)));
+}
+function pintarRejilla() {
+  if (!vista) { try { vista = new VistaPrevia($('vitrina')); } catch (e) { console.warn('Sin vista previa 3D:', e); } }
+  if (vista) vista.visible = true;
+  $('cuenta-pj').textContent = `${CLAVES.length} personajes · ${ACABADOS.length} acabados`;
+  pintarNivel(); pintarChips(); pintarEstantes();
   mirar(mirando && CATALOGO[mirando] ? mirando : miPersonaje);
 }
-$('btn-saludar').onclick = () => vista?.saludar();
-$('btn-elegir-pj').onclick = () => { elegirPersonaje(mirando); if (vista) vista.visible = false; ir('p-menu'); };
+$('buscar-pj').oninput = () => pintarEstantes();
+document.querySelectorAll('.gestos-pj [data-gesto]').forEach((b) => { b.onclick = () => vista?.gesto(b.dataset.gesto); });
+$('btn-elegir-pj').onclick = () => { ponerAcabado(mirando, acabadoVisto); elegirPersonaje(mirando); if (vista) vista.visible = false; ir('p-menu'); };
 document.querySelector('#p-personajes .volver').addEventListener('click', () => { if (vista) vista.visible = false; });
+// las flechas del teclado pasan de personaje dentro del catálogo
+addEventListener('keydown', (e) => {
+  if (!$('p-personajes').classList.contains('activa') || e.target.tagName === 'INPUT') return;
+  const visibles = [...document.querySelectorAll('.mini-pj')].map((b) => b.dataset.pj);
+  const i = visibles.indexOf(mirando);
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { e.preventDefault(); mirar(visibles[(i + 1) % visibles.length]); }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { e.preventDefault(); mirar(visibles[(i - 1 + visibles.length) % visibles.length]); }
+  if (e.key === 'Enter') $('btn-elegir-pj').click();
+});
+/** Suma puntos de taberna y avisa si se desbloquea un acabado. */
+function premiar(que) {
+  for (const a of sumar(que)) avisar(`Acabado desbloqueado: ${a.nombre}. Pruébalo en Personajes.`, 'ok', 4000);
+}
 
 function nombre() {
   const v = $('in-nombre').value.trim();
@@ -146,13 +197,13 @@ function nombre() {
 $('btn-crear').onclick = async () => {
   const n = nombre(); if (!n) return;
   $('btn-crear').disabled = true;
-  try { await red.crear(n, miPersonaje); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; } finally { $('btn-crear').disabled = false; }
+  try { await red.crear(n, miPersonaje, acabadoDe(miPersonaje)); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; } finally { $('btn-crear').disabled = false; }
 };
 $('btn-unirse').onclick = async () => {
   const n = nombre(); if (!n) return;
   const c = $('in-codigo').value.trim().toUpperCase();
   if (c.length !== 4) { $('msg-menu').textContent = 'El código de sala tiene 4 letras.'; $('in-codigo').focus(); return; }
-  try { await red.unirse(c, n, miPersonaje); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; }
+  try { await red.unirse(c, n, miPersonaje, acabadoDe(miPersonaje)); ir('p-sala'); } catch (e) { $('msg-menu').textContent = e.message; }
 };
 $('in-codigo').oninput = (e) => { e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); };
 $('in-codigo').onkeydown = (e) => { if (e.key === 'Enter') $('btn-unirse').click(); };
@@ -320,6 +371,7 @@ red.on('evento', (ev) => {
       mundo.emote(ev.jugador, 'senalar');
       mundo.animo(ev.objetivo, ev.acierto ? 'pillado' : 'gana', 2.5);
       if (!ev.acierto) mundo.animo(ev.jugador, 'llora', 2.5);
+      if (ev.acierto && ev.jugador === red.id) premiar('pillada');
       destello(ev.acierto ? 'Pillado' : 'Era inocente', ev.acierto ? '#e3a33b' : '#8fc3e8');
       narrar(ev.texto); break;
     case 'espiado': mostrarFichas(`ESPÍAS A ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 6000); break;
@@ -338,8 +390,10 @@ red.on('evento', (ev) => {
   }
 });
 
+let finPremiado = null;
 function mostrarFin() {
   const e = estado;
+  if (finPremiado !== e.ganador + e.jugadores.map((j) => j.id).join()) { finPremiado = e.ganador + e.jugadores.map((j) => j.id).join(); premiar('partida'); if (e.ganador === red.id) premiar('victoria'); }
   for (const j of e.jugadores) mundo.animo(j.id, j.id === e.ganador ? 'gana' : 'llora', 6);
   $('titulo-fin').textContent = e.ganador === red.id ? '¡HAS GANADO!' : `GANA ${nombreDe(e.ganador).toUpperCase()}`;
   const orden = (e.resultado || []).slice().sort((a, b) => b.puntos - a.puntos);
@@ -517,6 +571,7 @@ function eventoFiesta(ev) {
   if (ev.fase === 'presentacion') narrar(ev.texto);
   if (ev.fase === 'fin') {
     narrar(ev.texto);
+    if (ev.puestos[ev.orden.indexOf(red.id)] === 1) premiar('minijuego');
     ev.orden.forEach((id, i) => mundo.animo(id, ev.puestos[i] === 1 ? 'gana' : i === ev.orden.length - 1 ? 'llora' : 'juega', 3));
   }
 }

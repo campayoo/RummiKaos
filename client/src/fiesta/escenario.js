@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { clone as clonar } from 'three/addons/utils/SkeletonUtils.js';
 import { acabado } from '../personajes/acabado.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 export const COLORES_JUGADOR = ['#e0533f', '#3f8fd6', '#e3a33b', '#55a866'];
 export const COLORES_FICHA = ['#d83a34', '#2f6fd8', '#e8902a', '#2a2630']; // rojo, azul, naranja y negro (Simón)
@@ -128,6 +129,9 @@ export class Escenario {
     addEventListener('resize', () => this.ajustar());
   }
 
+  /** Reflejos suaves de estudio para los metales (acabados cromo y oro). */
+  entorno() { return (this.env ??= new THREE.PMREMGenerator(this.r).fromScene(new RoomEnvironment(), 0.04).texture); }
+
   ajustar() {
     const c = this.r.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
     this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
@@ -139,6 +143,7 @@ export class Escenario {
     s.background = new THREE.Color('#0b090b');
     s.fog = new THREE.Fog('#0b090b', 16, 34);
     s.add(new THREE.HemisphereLight('#ffe6cc', '#0d0a08', 0.55));
+    s.environment = this.entorno(); s.environmentIntensity = 0.3;
     const clave = new THREE.SpotLight('#ffd9b0', 220, 30, 0.62, 0.55, 1.6);
     clave.position.set(2, 11, 8); clave.castShadow = true; clave.shadow.mapSize.set(1024, 1024); clave.shadow.bias = -0.0004;
     s.add(clave, clave.target);
@@ -163,7 +168,7 @@ export class Escenario {
     this.munecos = new Map();
     await Promise.all(jugadores.map(async (j, i) => {
       let obj;
-      try { obj = acabado(clonar((await cargar(personajeModelo(j.personaje))).scene)); } catch { obj = bola(0.4, COLORES_JUGADOR[i]); }
+      try { obj = acabado(clonar((await cargar(personajeModelo(j.personaje))).scene), { variante: j.acabado }); } catch { obj = bola(0.4, COLORES_JUGADOR[i]); }
       const m = new Muneco(obj, COLORES_JUGADOR[i]);
       m.raiz.scale.setScalar(1.25);
       this.munecos.set(j.id, m); this.scene.add(m.raiz);

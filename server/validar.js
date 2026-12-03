@@ -1,4 +1,4 @@
-import { CATALOGO } from '../client/src/personajes/catalogo.js';
+import { CATALOGO, ACABADO_IDS } from '../client/src/personajes/catalogo.js';
 // validar.js — Todo lo que llega de un cliente se trata como sospechoso.
 // Cada mensaje se comprueba aquí antes de tocar la partida.
 
@@ -16,6 +16,7 @@ export function limpiarNombre(v) {
 }
 
 export const personajeValido = (v) => typeof v === 'string' && PERSONAJES.has(v);
+export const acabadoValido = (v) => typeof v === 'string' && ACABADO_IDS.includes(v);
 export const codigoValido = (v) => typeof v === 'string' && CODIGO.test(v.toUpperCase());
 export const fichaValida = (v) => typeof v === 'string' && ID_FICHA.test(v);
 

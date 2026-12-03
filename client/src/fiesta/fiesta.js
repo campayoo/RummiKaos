@@ -63,7 +63,7 @@ export class Fiesta {
     const t = performance.now();
     if (ev.fase === 'presentacion') {
       clearTimeout(this.tCerrar);
-      const jugadores = this.jugadores().map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje }));
+      const jugadores = this.jugadores().map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado }));
       const claves = Object.keys(MINIJUEGOS);
       const tira = Array.from({ length: 16 }, (_, i) => claves[(i * 5 + Math.floor(Math.random() * 4)) % claves.length]);
       tira.push(ev.juego, ...claves.slice(0, 3));
