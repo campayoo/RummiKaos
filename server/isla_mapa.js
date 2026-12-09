@@ -17,11 +17,12 @@ export const ZONAS = [
 export const zonaDe = (i) => [...ZONAS].reverse().find((z) => i >= z.desde);
 
 // las casillas, una a una (n = normal, + = mas, - = menos, d = dado, c = cambio, t = tormenta, b = barco, v = tobogán)
-const TRAZA = 'S n + n d n - n b n c n + ' + // 0-12   muelle
-              'n t n - n d n + n v n c n ' + // 13-25  mercado
-              'n + n - d n b n t n - c n ' + // 26-38  taberna
-              'n d - n t n + n v n - n M';   // 39-51  faro
-const LETRA = { S: 'salida', n: 'normal', '+': 'mas', '-': 'menos', d: 'dado', c: 'cambio', t: 'tormenta', b: 'barco', v: 'tobogan', M: 'meta' };
+// (g = regalo: te llevas un objeto)
+const TRAZA = 'S n + n d g - n b n c g + ' + // 0-12   muelle
+              'n t n - g d n + n v n c g ' + // 13-25  mercado
+              'n + n - d g b n t n - c n ' + // 26-38  taberna
+              'n d - g t n + n v n - g M';   // 39-51  faro
+const LETRA = { S: 'salida', n: 'normal', '+': 'mas', '-': 'menos', d: 'dado', c: 'cambio', t: 'tormenta', b: 'barco', v: 'tobogan', g: 'regalo', M: 'meta' };
 export const CASILLAS = TRAZA.trim().split(/\s+/).map((l) => LETRA[l]);
 // a dónde llevan los barcos y los toboganes
 export const SALTOS = {};
@@ -39,9 +40,34 @@ export const TEXTO_CASILLA = {
   tormenta: '¡Tormenta! Los demás retroceden 2.',
   barco: '¡Al barco! Atajo hacia delante.',
   tobogan: '¡Tobogán! Resbalas hacia atrás.',
+  regalo: '¡Regalo! Te llevas un objeto.',
   meta: '¡Ha llegado al faro!'
 };
 export const COLOR_CASILLA = {
   salida: '#e8e2d6', normal: '#4a7ab8', mas: '#3aa84a', menos: '#d8453a', dado: '#e8b830',
-  cambio: '#8a5ac8', tormenta: '#e07a2a', barco: '#2ab0c8', tobogan: '#c84a8a', meta: '#ffd25a'
+  cambio: '#8a5ac8', tormenta: '#e07a2a', barco: '#2ab0c8', tobogan: '#c84a8a', regalo: '#e85a9a', meta: '#ffd25a'
 };
+
+// ---- objetos: se ganan en las casillas de regalo (y en algún evento); se usan en tu turno, antes de tirar
+export const MAX_OBJETOS = 3;
+export const OBJETOS = {
+  doble: { nombre: 'Dado extra', texto: 'Tiras un dado más este turno.', icono: '+1' },
+  trucado: { nombre: 'Dados trucados', texto: 'Tus dados solo sacan 4, 5 o 6.', icono: '4-6' },
+  trampa: { nombre: 'Trampa', texto: 'Dejas una trampa en tu casilla: quien caiga en ella retrocede 5.', icono: 'X' },
+  rayo: { nombre: 'Rayo', texto: 'Al que va primero le cae un rayo: retrocede 4.', icono: '⚡' }
+};
+export const LISTA_OBJETOS = Object.keys(OBJETOS);
+
+// ---- eventos para todos: cada 3 rondas pasa algo en la isla
+export const CADA_EVENTO = 3;
+export const EVENTOS = {
+  ola: { nombre: '¡Ola gigante!', texto: 'Todos retroceden 2 casillas… menos el último.' },
+  viento: { nombre: 'Viento a favor', texto: 'Todos avanzan 2 casillas.' },
+  tiburon: { nombre: '¡Tiburón!', texto: 'El que va primero retrocede 4 casillas.' },
+  remolino: { nombre: 'Remolino', texto: 'El primero y el último se cambian el sitio.' },
+  lluvia: { nombre: 'Lluvia de dados', texto: 'La próxima ronda, todos tiran un dado más.' },
+  regalos: { nombre: 'Día de regalos', texto: 'Todos se llevan un objeto.' }
+};
+export const LISTA_EVENTOS = Object.keys(EVENTOS);
+// minijuegos que se pueden jugar 1 contra 1 en los duelos
+export const JUEGOS_DUELO = ['huevo', 'tostada', 'cronometro', 'diana', 'colores', 'sumas', 'mayor', 'pesca', 'aparcar', 'paracaidas', 'salto', 'ruleta', 'cuantas'];

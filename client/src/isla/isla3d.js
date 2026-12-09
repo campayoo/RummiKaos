@@ -4,7 +4,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Muneco, Chispas, cargarModelo, clonarModelo, acabadoModelo, COLORES_JUGADOR } from '../fiesta/escenario.js';
+import { calidadInicial } from '../mundo.js';
 import { CASILLAS, SALTOS, META, ZONAS, COLOR_CASILLA, zonaDe } from '../../../server/isla_mapa.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -71,11 +73,12 @@ const GIRO_CARA = { 1: [-Math.PI / 2, 0], 6: [Math.PI / 2, 0], 2: [0, 0], 5: [0,
 export class Isla3D {
   constructor(lienzoEl, { modelo, alEscena } = {}) {
     this.r = new THREE.WebGLRenderer({ canvas: lienzoEl, antialias: true });
-    this.r.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.toneMapping = THREE.ACESFilmicToneMapping; this.r.toneMappingExposure = 1.08;
-    this.r.shadowMap.enabled = true; this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.fps = [];
     this.cam = new THREE.PerspectiveCamera(42, 16 / 9, 0.1, 400);
+    this.calidad(calidadInicial());
     this.modelo = modelo; this.alEscena = alEscena;
     this.reloj = new THREE.Clock();
     this.parado = true; this.montada = false;
@@ -90,7 +93,22 @@ export class Isla3D {
     const c = this.r.domElement, w = c.clientWidth || innerWidth, h = c.clientHeight || innerHeight;
     this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix();
   }
-  pausar(si) { this.parado = si; }
+  pausar(si) { this.parado = si; this.fps = []; }
+  /** Calidad: la misma que eligió el jugador para la taberna. Si va a tirones, baja sola. */
+  calidad(nivel) {
+    this.nivel = nivel;
+    this.r.setPixelRatio(Math.min(devicePixelRatio, { baja: 0.75, media: 1, alta: 1.5 }[nivel] || 1));
+    this.r.shadowMap.enabled = nivel !== 'baja';
+    if (this.sol) this.sol.castShadow = nivel !== 'baja';
+    this.ajustar();
+  }
+  medirFps(dt) {
+    if (this.ajustado || this.nivel === 'baja') return;
+    this.fps.push(dt);
+    if (this.fps.length < 150) return;
+    const media = this.fps.reduce((a, b) => a + b, 0) / this.fps.length; this.fps = [];
+    if (1 / media < 40) this.calidad(this.nivel === 'alta' ? 'media' : 'baja'); else this.ajustado = true;
+  }
 
   // ================================================================ la isla
   montar(jugadores) {
@@ -104,10 +122,17 @@ export class Isla3D {
     s.environment = new THREE.PMREMGenerator(this.r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.35;
     s.add(new THREE.HemisphereLight('#ffe9d2', '#2f5a6a', 1.1));
     const sol = new THREE.DirectionalLight('#ffd7a8', 2.6); sol.position.set(-22, 30, 18); sol.castShadow = true;
-    sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sol.shadow.bias = -0.0005;
-    s.add(sol, sol.target); this.sol = sol;
+    sol.shadow.mapSize.set(1536, 1536); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sol.shadow.bias = -0.0005;
+    s.add(sol, sol.target); this.sol = sol; sol.castShadow = this.nivel !== 'baja';
     // el mar
-    const mar = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 90, 90), std('#2f7fa8', 0.25, 0.1, { transparent: true, opacity: 0.94 }));
+    // el mar: las olas las mueve la tarjeta gráfica (antes se movían vértice a vértice en el procesador y daba tirones)
+    const matMar = std('#2f7fa8', 0.22, 0.1, { transparent: true, opacity: 0.94 });
+    this.uMar = { value: 0 };
+    matMar.onBeforeCompile = (sh) => {
+      sh.uniforms.uT = this.uMar;
+      sh.vertexShader = 'uniform float uT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n transformed.z += sin(position.x * 0.18 + uT * 0.9) * 0.09 + cos(position.y * 0.22 + uT * 0.7) * 0.09;');
+    };
+    const mar = new THREE.Mesh(new THREE.PlaneGeometry(420, 420, 120, 120), matMar);
     mar.rotation.x = -Math.PI / 2; mar.receiveShadow = true; s.add(mar); this.mar = mar;
     const fondoMar = new THREE.Mesh(new THREE.CircleGeometry(30, 48), std('#1d5f7a', 0.9)); fondoMar.rotation.x = -Math.PI / 2; fondoMar.position.y = -1.2; s.add(fondoMar);
     // la isla: arena, hierba encima y un poco de orilla clara
@@ -133,6 +158,7 @@ export class Isla3D {
 
     this.camino();
     this.decorar();
+    this.fusionar(this.decor);
     this.chispas = new Chispas(s, 220);
     this.ponerJugadores(jugadores);
     this.ajustar();
@@ -158,7 +184,7 @@ export class Isla3D {
       const tipo = CASILLAS[i], grande = tipo === 'salida' || tipo === 'meta';
       const g = new THREE.Group(); g.position.copy(p);
       const r = grande ? 0.9 : 0.62;
-      const base = malla(new THREE.CylinderGeometry(r, r + 0.06, 0.2, 40), std(new THREE.Color(COLOR_CASILLA[tipo]).multiplyScalar(0.62), 0.6)); g.add(base);
+      const base = malla(new THREE.CylinderGeometry(r, r + 0.06, 0.2, 32), (this.matBase ??= {})[tipo] ??= std(new THREE.Color(COLOR_CASILLA[tipo]).multiplyScalar(0.62), 0.6)); g.add(base);
       const tapa = new THREE.Mesh(new THREE.CircleGeometry(r - 0.02, 40), new THREE.MeshStandardMaterial({ map: iconoCasilla(tipo, i), roughness: 0.5, emissive: '#000' }));
       tapa.rotation.x = -Math.PI / 2; tapa.position.y = 0.105; tapa.receiveShadow = true;
       // que el dibujo mire hacia la siguiente casilla
@@ -182,7 +208,8 @@ export class Isla3D {
 
   /** Lo que hay en cada zona: muelle, mercado, taberna y faro, y palmeras por todas partes. */
   decorar() {
-    const s = this.scene, madera = std('#8a5a32', 0.85), maderaOsc = std('#5a3a20', 0.9);
+    const s = new THREE.Group(); this.scene.add(s); this.decor = s;
+    const madera = std('#8a5a32', 0.85), maderaOsc = std('#5a3a20', 0.9);
     const suelo = (x, z) => alturaIsla(x, z);
     const lejos = (x, z, d = 1.7) => this.puntos.every((p) => Math.hypot(p.x - x, p.z - z) > d);
     // ---- el muelle (sur): pasarela al mar, barcas, barriles
@@ -198,7 +225,7 @@ export class Isla3D {
         const v = new THREE.Shape(); v.moveTo(0, 0); v.lineTo(0, 2.4); v.lineTo(1.4, 0.1);
         const tela = malla(new THREE.ShapeGeometry(v), std('#f6efe2', 0.8, 0, { side: THREE.DoubleSide })); tela.position.set(0, 0.4, 0); tela.rotation.y = Math.PI / 2; b.add(tela);
       }
-      s.add(b); (this.barcas ??= []).push(b); return b;
+      b.userData.vivo = true; s.add(b); (this.barcas ??= []).push(b); return b;
     };
     barca(-10.5, 18.6, 0.4, true); barca(-2.6, 19.4, -0.3, false); barca(12, 15, 1.2, true);
     for (const [x, z] of [[-3.2, 13.8], [-2.6, 14.3], [6.4, 13.2]]) { const b = malla(new THREE.CylinderGeometry(0.32, 0.32, 0.7, 14), madera); b.position.set(x, suelo(x, z) + 0.35, z); s.add(b); const aro = malla(new THREE.TorusGeometry(0.33, 0.03, 6, 20), std('#3a3a3a', 0.5, 0.6)); aro.rotation.x = Math.PI / 2; aro.position.copy(b.position).add(V(0, 0.18, 0)); s.add(aro); }
@@ -209,7 +236,7 @@ export class Isla3D {
       const mostrador = malla(new RoundedBoxGeometry(2, 0.8, 0.9, 2, 0.06), madera); mostrador.position.y = 0.4; p.add(mostrador);
       for (const [px, pz] of [[-0.95, -0.4], [0.95, -0.4], [-0.95, 0.4], [0.95, 0.4]]) { const pal = malla(new THREE.CylinderGeometry(0.05, 0.05, 2.1, 6), maderaOsc); pal.position.set(px, 1.05, pz); p.add(pal); }
       const toldo = malla(new THREE.BoxGeometry(2.3, 0.08, 1.4), new THREE.MeshStandardMaterial({ map: rayas(c1, '#f6efe2'), roughness: 0.8 })); toldo.position.set(0, 2.15, 0.15); toldo.rotation.x = 0.22; p.add(toldo);
-      for (let k = 0; k < 9; k++) { const f = malla(new THREE.SphereGeometry(0.13, 12, 8), std(fruta[k % fruta.length], 0.5)); f.position.set(-0.7 + (k % 5) * 0.35, 0.92 + Math.floor(k / 5) * 0.12, -0.15 + (k > 4 ? 0.18 : 0)); p.add(f); }
+      for (let k = 0; k < 9; k++) { const c = fruta[k % fruta.length]; const f = malla(new THREE.SphereGeometry(0.13, 12, 8), (this.matFruta ??= {})[c] ??= std(c, 0.5)); f.position.set(-0.7 + (k % 5) * 0.35, 0.92 + Math.floor(k / 5) * 0.12, -0.15 + (k > 4 ? 0.18 : 0)); p.add(f); }
     };
     puesto(14.9, 4.9, -1.4, '#c8302a', ['#e8b830', '#c8302a']); puesto(14.6, 0.4, -1.9, '#2a7ab0', ['#7ab04a', '#e8902a']); puesto(7.8, -4.6, 0.2, '#3aa84a', ['#c8302a', '#e8d070']); puesto(1.2, -2.6, 0.6, '#e3a33b', ['#9a4ac8', '#3a9a4a']);
     // ---- la taberna (oeste): casa con tejado, cartel y ventanas con luz
@@ -230,7 +257,7 @@ export class Isla3D {
     const linterna = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.8, 16), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ffe08a', emissiveIntensity: 3 })); linterna.position.y = 6.5; faro.add(linterna);
     const techo = malla(new THREE.ConeGeometry(0.7, 0.7, 16), std('#2a2a30', 0.4, 0.6)); techo.position.y = 7.25; faro.add(techo);
     const haz = new THREE.Mesh(new THREE.ConeGeometry(1.4, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3c0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
-    haz.rotation.z = Math.PI / 2; haz.position.set(6, 0, 0); const giro = new THREE.Group(); giro.position.y = 6.5; giro.add(haz); faro.add(giro); this.hazFaro = giro;
+    haz.rotation.z = Math.PI / 2; haz.position.set(6, 0, 0); const giro = new THREE.Group(); giro.position.y = 6.5; giro.userData.vivo = true; giro.add(haz); faro.add(giro); this.hazFaro = giro;
     const luzFaro = new THREE.PointLight('#ffe08a', 12, 14); luzFaro.position.set(0, 6.5, 0); faro.add(luzFaro);
     // ---- palmeras y rocas, lejos del camino
     let semilla = 7; const az = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
@@ -250,6 +277,31 @@ export class Isla3D {
     }
     // ---- los carteles de las zonas
     this.carteles = ZONAS.map((z) => { const c = cartelTexto(z.nombre, { color: '#fff', fondo: 'rgba(20,14,12,.6)', tam: 52 }); const p = this.puntos[Math.min(META, z.desde + 2)]; c.position.copy(p).add(V(0, 2.8, 0)); c.scale.set(3.6, 0.9, 1); s.add(c); return c; });
+  }
+
+  /**
+   * Junta en una sola malla todo lo que no se mueve y comparte material (palmeras, puestos, la taberna…):
+   * cientos de piezas pasan a ser unas pocas, y la isla va fluida también en ordenadores modestos.
+   */
+  fusionar(raiz) {
+    raiz.updateMatrixWorld(true);
+    const porMat = new Map(), quitar = [];
+    raiz.traverse((m) => {
+      if (!m.isMesh || Array.isArray(m.material)) return;
+      for (let o = m; o && o !== raiz; o = o.parent) if (o.userData.vivo) return;
+      const g = m.geometry.index ? m.geometry.toNonIndexed() : m.geometry.clone();
+      for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k);
+      if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+      g.applyMatrix4(m.matrixWorld);
+      const l = porMat.get(m.material) || []; l.push({ g, sombra: m.castShadow }); porMat.set(m.material, l);
+      quitar.push(m);
+    });
+    for (const m of quitar) m.parent.remove(m);
+    for (const [mat, l] of porMat) {
+      const geo = mergeGeometries(l.map((x) => x.g)); if (!geo) continue;
+      const m = new THREE.Mesh(geo, mat); m.castShadow = l.some((x) => x.sombra); m.receiveShadow = true;
+      this.scene.add(m);
+    }
   }
 
   // ================================================================ los jugadores
@@ -283,7 +335,7 @@ export class Isla3D {
     const f = this.fichas.get(id); if (!f) return;
     const pasos = [], dir = Math.sign(hasta - desde);
     if (como === 'barco' || como === 'tobogan' || como === 'cambio') pasos.push({ a: hasta, dur: como === 'barco' ? 1.6 : 1.1, tipo: como });
-    else if (como === 'viento') pasos.push({ a: hasta, dur: 0.7, tipo: 'resbalar' });
+    else if (como === 'viento' || como === 'rayo') { pasos.push({ a: hasta, dur: 0.7, tipo: 'resbalar' }); if (como === 'rayo') this.rayo(id); }
     else for (let k = desde + dir; dir && (dir > 0 ? k <= hasta : k >= hasta); k += dir) pasos.push({ a: k, dur: Math.min(0.3, (ms / 1000) / Math.max(1, Math.abs(hasta - desde))), tipo: 'salto' });
     f.anim.push(...pasos);
     void ms;
@@ -293,24 +345,23 @@ export class Isla3D {
     this.quitarDados();
     const f = this.fichas.get(id); if (!f) return;
     for (let k = 0; k < n; k++) {
-      const d = new THREE.Mesh(new RoundedBoxGeometry(0.55, 0.55, 0.55, 3, 0.08), texDado.map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 })));
-      d.castShadow = true; d.userData = { k, n, valor: null, t0: performance.now(), giro: V(Math.random() * 6, Math.random() * 6, Math.random() * 6) };
+      const d = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.62, 0.62, 4, 0.1), texDado.map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.06 })));
+      d.castShadow = true; d.renderOrder = 5;
+      d.userData = { k, n, valor: null, giro: V(4 + Math.random() * 4, 3 + Math.random() * 4, 2 + Math.random() * 3) };
       this.scene.add(d); this.dados.push(d);
     }
     this.dadosDe = id;
   }
   dados = [];
-  quitarDados() { this.dados.forEach((d) => this.scene.remove(d)); this.dados = []; this.total?.parent?.remove(this.total); this.total = null; }
-  dadosSacados(id, valores, total) {
+  quitarDados() { this.dados.forEach((d) => this.scene.remove(d)); this.dados = []; }
+  /** El servidor dice qué ha salido: los dados saltan hacia la cámara, dan vueltas y caen enseñando su número. */
+  dadosSacados(id, valores) {
     if (this.dadosDe !== id || this.dados.length !== valores.length) this.dadosGirando(id, valores.length);
-    this.dados.forEach((d, k) => { d.userData.valor = valores[k]; d.userData.tPara = performance.now(); });
-    setTimeout(() => {
-      if (this.dadosDe !== id) return;
-      const c = cartelTexto(String(total), { color: '#1a1310', fondo: '#ffd25a', tam: 96, ancho: 256 }); c.scale.set(1.6, 0.8, 1);
-      this.total = c; c.userData.t0 = performance.now(); this.scene.add(c);
-      this.chispas.explosion(this.fichas.get(id).m.cabezaMundo().add(V(0, 1.2, 0)), 30, 3);
-    }, 650);
-    setTimeout(() => { if (this.dadosDe === id) { this.quitarDados(); this.dadosDe = null; } }, 3400);
+    const ahora = performance.now();
+    this.dados.forEach((d, k) => { Object.assign(d.userData, { valor: valores[k], tPara: ahora, de: d.position.clone() }); });
+    this.chispas.explosion(this.fichas.get(id).m.cabezaMundo().add(V(0, 1.2, 0)), 24, 3);
+    clearTimeout(this.tDados);
+    this.tDados = setTimeout(() => { if (this.dadosDe === id) { this.quitarDados(); this.dadosDe = null; } }, 2700);
   }
   /** Una casilla «hace algo»: brilla y suelta chispas de su color. */
   efectoCasilla(i, que) {
@@ -325,6 +376,74 @@ export class Isla3D {
   }
   animo(id, estado, s = 1.6) { const f = this.fichas.get(id); if (!f?.m) return; f.m.poner(estado, this.reloj.elapsedTime); clearTimeout(f.tAnimo); f.tAnimo = setTimeout(() => f.m.poner('quieto', this.reloj.elapsedTime), s * 1000); }
 
+  // ================================================================ objetos, trampas y eventos
+  /** Efectos que duran un rato: { t0, dur, cada(q), fin() } */
+  efecto(dur, cada, fin) { (this.efectos ??= []).push({ t0: performance.now(), dur, cada, fin }); }
+  ponerTrampas(mapa) {
+    this.trampasM ??= new Map();
+    for (const [c, m] of this.trampasM) if (!mapa[c]) { this.scene.remove(m); this.trampasM.delete(c); this.chispas.explosion(this.puntos[c].clone().add(V(0, 0.3, 0)), 30, 3); }
+    for (const c of Object.keys(mapa)) {
+      if (this.trampasM.has(c) || !this.puntos[c]) continue;
+      const g = new THREE.Group(); g.position.copy(this.puntos[c]).add(V(0, 0.14, 0));
+      const aro = malla(new THREE.TorusGeometry(0.42, 0.06, 8, 28), std('#5a5a62', 0.35, 0.8)); aro.rotation.x = Math.PI / 2; g.add(aro);
+      for (let k = 0; k < 10; k++) { const d = malla(new THREE.ConeGeometry(0.05, 0.2, 5), std('#c9ccd2', 0.3, 0.9)); const a = (k / 10) * Math.PI * 2; d.position.set(Math.cos(a) * 0.42, 0.1, Math.sin(a) * 0.42); g.add(d); }
+      const luz = new THREE.Mesh(new THREE.CircleGeometry(0.36, 24), new THREE.MeshBasicMaterial({ color: '#e0533f', transparent: true, opacity: 0.35 })); luz.rotation.x = -Math.PI / 2; luz.position.y = -0.02; g.add(luz);
+      this.scene.add(g); this.trampasM.set(c, g);
+    }
+  }
+  rayo(id) {
+    const f = this.fichas.get(id); if (!f?.m) return;
+    const p = f.m.raiz.position.clone(), puntos = [];
+    for (let k = 0; k <= 10; k++) puntos.push(V(p.x + (k && k < 10 ? (Math.random() - 0.5) * 0.9 : 0), p.y + 12 - k * 1.2, p.z + (k && k < 10 ? (Math.random() - 0.5) * 0.9 : 0)));
+    const linea = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos, false, 'catmullrom', 0), 40, 0.09, 5), new THREE.MeshBasicMaterial({ color: '#fff7c0', transparent: true }));
+    this.scene.add(linea);
+    const flash = new THREE.PointLight('#fff2b0', 80, 20); flash.position.copy(p).add(V(0, 3, 0)); this.scene.add(flash);
+    this.chispas.explosion(p.clone().add(V(0, 0.5, 0)), 60, 5);
+    this.efecto(600, (q) => { linea.material.opacity = (1 - q) * (Math.random() < 0.7 ? 1 : 0.2); flash.intensity = 80 * (1 - q); }, () => { this.scene.remove(linea, flash); });
+    this.animo(id, 'caer', 1.4);
+  }
+  efectoObjeto(id, que, casilla) {
+    const f = this.fichas.get(id); if (!f?.m) return;
+    const cab = f.m.cabezaMundo();
+    if (que === 'trampa') this.chispas.explosion(this.puntos[casilla]?.clone().add(V(0, 0.4, 0)) || cab, 30, 2.5);
+    else this.chispas.explosion(cab.add(V(0, 0.4, 0)), 50, 3.5);
+    this.animo(id, 'celebrar', 1.5);
+  }
+  efectoEvento(que, primero) {
+    const s = this.scene;
+    if (que === 'ola') {
+      const ola = new THREE.Mesh(new THREE.CylinderGeometry(3, 3, 44, 32, 1, true, 0, Math.PI), std('#4aa8d8', 0.15, 0.1, { transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+      ola.rotation.z = Math.PI / 2; ola.rotation.y = Math.PI / 2; s.add(ola);
+      const espuma = new THREE.Mesh(new THREE.BoxGeometry(44, 0.4, 0.8), std('#f2fbff', 0.6)); s.add(espuma);
+      this.efecto(3200, (q) => { const z = 24 - q * 50, h = Math.sin(Math.min(1, q * 1.6) * Math.PI) * 1.4 + 0.2; ola.position.set(0, h - 1.2, z); espuma.position.set(0, h + 1.5, z + 0.2); if (Math.random() < 0.5) this.chispas.explosion(V((Math.random() - 0.5) * 30, h + 1.2, z), 3, 2); }, () => s.remove(ola, espuma));
+    }
+    if (que === 'tiburon') {
+      const f = this.fichas.get(primero); if (!f?.m) return;
+      const sh = new THREE.Shape(); sh.moveTo(0, 0); sh.quadraticCurveTo(0.2, 0.9, 0.9, 1.3); sh.quadraticCurveTo(0.7, 0.6, 1.1, 0); sh.closePath();
+      const aleta = malla(new THREE.ExtrudeGeometry(sh, { depth: 0.12, bevelEnabled: false }), std('#5a6a7a', 0.5)); s.add(aleta);
+      const c = f.m.raiz.position.clone();
+      this.efecto(3600, (q) => { const a = q * Math.PI * 4; aleta.position.set(c.x + Math.cos(a) * 1.8, c.y - 0.3 + Math.min(1, q * 4) * 0.3, c.z + Math.sin(a) * 1.8); aleta.rotation.y = -a; }, () => s.remove(aleta));
+      setTimeout(() => this.animo(primero, 'caer', 1.5), 1400);
+    }
+    if (que === 'lluvia') {
+      const dados = [];
+      for (let k = 0; k < 36; k++) { const d = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.4, 0.4, 2, 0.06), texDado.map((t) => new THREE.MeshStandardMaterial({ map: t }))); d.position.set((Math.random() - 0.5) * 28, 14 + Math.random() * 10, (Math.random() - 0.5) * 26); d.userData.v = 0; d.userData.r = V(Math.random() * 6, Math.random() * 6, 0); s.add(d); dados.push(d); }
+      this.efecto(3800, () => { for (const d of dados) { const suelo = alturaIsla(d.position.x, d.position.z) + 0.2; d.userData.v -= 0.012; d.position.y = Math.max(suelo, d.position.y + d.userData.v * 1.6); if (d.position.y <= suelo) d.userData.v = Math.abs(d.userData.v) * 0.3; else { d.rotation.x += d.userData.r.x * 0.016; d.rotation.y += d.userData.r.y * 0.016; } } }, () => dados.forEach((d) => s.remove(d)));
+    }
+    if (que === 'regalos') for (const [, f] of this.fichas) {
+      if (!f.m) continue;
+      const caja = new THREE.Group(); const b = malla(new RoundedBoxGeometry(0.6, 0.5, 0.6, 2, 0.05), std('#e85a9a', 0.5)); caja.add(b);
+      const cinta = malla(new THREE.BoxGeometry(0.64, 0.52, 0.12), std('#ffd25a', 0.4)); caja.add(cinta); const cinta2 = cinta.clone(); cinta2.rotation.y = Math.PI / 2; caja.add(cinta2);
+      s.add(caja); const p = f.m.cabezaMundo().add(V(0, 1.2, 0));
+      this.efecto(2200, (q) => { caja.position.copy(p).add(V(0, Math.sin(q * 6) * 0.1 - (1 - Math.min(1, q * 3)) * 2, 0)); caja.rotation.y = q * 6; caja.scale.setScalar(q > 0.85 ? 1 + (q - 0.85) * 6 : 1); }, () => { s.remove(caja); this.chispas.explosion(p, 40, 4); });
+    }
+    if (que === 'remolino' || que === 'viento') {
+      const aro = new THREE.Mesh(new THREE.TorusGeometry(que === 'viento' ? 14 : 4, 0.12, 8, 64), new THREE.MeshBasicMaterial({ color: que === 'viento' ? '#e8fff4' : '#b9a6ff', transparent: true, opacity: 0.6 }));
+      aro.rotation.x = Math.PI / 2; aro.position.y = 2; s.add(aro);
+      this.efecto(2600, (q) => { aro.rotation.z = q * 12; aro.scale.setScalar(0.4 + q); aro.material.opacity = 0.6 * (1 - q); }, () => s.remove(aro));
+    }
+  }
+
   // ================================================================ la cámara
   seguir(id) { this.camModo = 'seguir'; this.camId = id; }
   vista() { this.camModo = 'vista'; }
@@ -333,11 +452,10 @@ export class Isla3D {
   // ================================================================ cada fotograma
   tic() {
     if (this.parado || !this.scene || !this.chispas) return;
-    const dt = Math.min(0.05, this.reloj.getDelta()), t = this.reloj.elapsedTime, ahora = performance.now();
+    const dtReal = this.reloj.getDelta(), dt = Math.min(0.05, dtReal), t = this.reloj.elapsedTime, ahora = performance.now();
+    if (dtReal < 0.5) this.medirFps(dtReal);
     // el mar se mueve
-    const pm = this.mar.geometry.attributes.position;
-    for (let i = 0; i < pm.count; i++) { const x = pm.getX(i), y = pm.getY(i); pm.setZ(i, Math.sin(x * 0.18 + t * 0.9) * 0.08 + Math.cos(y * 0.22 + t * 0.7) * 0.08); }
-    pm.needsUpdate = true;
+    this.uMar.value = t;
     this.barcas?.forEach((b, k) => { b.rotation.z = Math.sin(t * 1.1 + k) * 0.05; b.position.y = 0.05 + Math.sin(t * 1.3 + k * 2) * 0.06; });
     if (this.hazFaro) this.hazFaro.rotation.y = t * 0.8;
     // casillas que brillan
@@ -361,18 +479,35 @@ export class Isla3D {
       m.raiz.rotation.y = lerpAng(m.raiz.rotation.y, f.mirando, 0.18);
       m.update(t);
     }
-    // los dados
+    // los dados: girando sobre la cabeza mientras espera; al tirar, vuelan delante de la cámara, en grande
     const fd = this.dadosDe && this.fichas.get(this.dadosDe);
     if (fd?.m) {
       const cab = fd.m.cabezaMundo(), n = this.dados.length;
+      const delante = V(0, 0, -1).applyQuaternion(this.cam.quaternion), derecha = V(1, 0, 0).applyQuaternion(this.cam.quaternion), arriba = V(0, 1, 0).applyQuaternion(this.cam.quaternion);
       this.dados.forEach((d, k) => {
-        const u = d.userData, x = (k - (n - 1) / 2) * 0.75;
-        d.position.set(cab.x + x * Math.cos(this.angCam || 0), cab.y + 1.25 + (u.valor == null ? Math.sin(t * 4 + k) * 0.12 : Math.max(0, 0.6 - (ahora - u.tPara) / 400) ** 2 * 1.5), cab.z - x * Math.sin(this.angCam || 0));
-        if (u.valor == null) { d.rotation.x += dt * (6 + u.giro.x); d.rotation.y += dt * (5 + u.giro.y); }
-        else { const [rx, ry] = GIRO_CARA[u.valor]; const e = new THREE.Euler(rx, ry + (this.angCam || 0), 0, 'YXZ'); d.quaternion.slerp(new THREE.Quaternion().setFromEuler(e), 0.25); }
+        const u = d.userData, x = (k - (n - 1) / 2);
+        if (u.valor == null) {
+          d.position.copy(cab).addScaledVector(derecha, x * 0.85).add(V(0, 1.35 + Math.sin(t * 5 + k) * 0.12, 0));
+          d.rotation.x += dt * u.giro.x; d.rotation.y += dt * u.giro.y; d.rotation.z += dt * u.giro.z;
+          d.scale.setScalar(1);
+        } else {
+          const q = Math.min(1, (ahora - u.tPara) / 520);
+          const meta = this.cam.position.clone().addScaledVector(delante, 4.2).addScaledVector(derecha, x * 1.0).addScaledVector(arriba, 1.25 - (1 - q) * 0.6);
+          const salto = Math.sin(q * Math.PI) * 0.9;
+          d.position.lerpVectors(u.de, meta, 1 - (1 - q) ** 3).addScaledVector(arriba, salto);
+          d.scale.setScalar(1 + q * 0.35);
+          if (q < 1) { d.rotation.x += dt * 14; d.rotation.y += dt * 11; }
+          else {
+            const [rx, ry] = GIRO_CARA[u.valor];
+            const cara = this.cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')));
+            d.quaternion.slerp(cara, 0.3);
+            const rebote = Math.max(0, 1 - (ahora - u.tPara - 520) / 350);
+            d.scale.setScalar(1.35 + Math.sin(rebote * Math.PI) * 0.18);
+          }
+        }
       });
-      if (this.total) { const q = Math.min(1, (ahora - this.total.userData.t0) / 300); this.total.position.copy(cab).add(V(0, 2.25, 0)); this.total.scale.set(1.6 * q, 0.8 * q, 1); }
     }
+    if (this.efectos?.length) this.efectos = this.efectos.filter((ef) => { const q = Math.min(1, (ahora - ef.t0) / ef.dur); try { ef.cada?.(q); } catch { /* un efecto roto no para la isla */ } if (q >= 1) { ef.fin?.(); return false; } return true; });
     this.chispas.update(dt);
     // la cámara
     let obj, pos;

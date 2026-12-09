@@ -71,12 +71,17 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 
 El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.
 
-- **Cada ronda empieza con un minijuego.** Según el puesto, tiras más dados: el 1º tira 3, el 2º tira 2, el 3º y el 4º tiran 1. En los de parejas, los que ganan tiran 2.
-- **Luego, por orden, cada uno tira y avanza** por un camino de 52 casillas que cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
-- **Las casillas hacen cosas:** +3, −3, dado extra, cambiarte el sitio con el de delante, tormenta (los demás retroceden 2), barco (un atajo) y tobogán (resbalas hacia atrás).
-- **Gana el primero que llega al faro**, o el que vaya más lejos tras 12 rondas.
+1. **Votación.** Salen tres minijuegos y cada uno vota el suyo. Si hay empate, decide una ruleta.
+2. **Minijuego.** Según el puesto, tiras más dados: el 1º tira 3, el 2º tira 2, el 3º y el 4º tiran 1. Si empatáis, mismo puesto y mismos dados.
+3. **Tiradas.** Por orden, cada uno tira (los dados salen en grande) y avanza por un camino de 52 casillas que cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
+4. **Duelos.** Si caes en la casilla de otro jugador, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3.
+5. **Eventos.** Cada 3 rondas pasa algo para todos: ola gigante, viento a favor, tiburón, remolino, lluvia de dados o día de regalos.
 
-La isla es 3D, con su mar, palmeras, puestos del mercado y el faro con la luz girando. La cámara sigue al que tira y los dados giran sobre su cabeza hasta que pulsa.
+**Las casillas:** +3, −3, dado extra, cambio de sitio con el de delante, tormenta (los demás retroceden 2), barco (atajo), tobogán (hacia atrás) y regalo.
+
+**Los objetos** (hasta 3, se ganan en las casillas de regalo y se usan antes de tirar): dado extra, dados trucados (solo 4, 5 y 6), trampa (quien caiga retrocede 5) y rayo (el primero retrocede 4).
+
+**Gana el primero que llega al faro**, o el que vaya más lejos tras 12 rondas.
 
 ## Los minijuegos
 
@@ -178,7 +183,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 46 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
+| Pruebas | `node --test`: 50 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:
@@ -186,6 +191,8 @@ Algunas decisiones que importan:
 - **El servidor es la única fuente de verdad.** Baraja, reparte, valida cada jugada, lleva el reloj y decide los minijuegos. El navegador solo pide y dibuja.
 - **Cada jugador recibe solo lo suyo.** La vista que manda el servidor se hace por jugador: tus fichas, tu manga y el número de fichas de los demás, nunca cuáles.
 - **Los bots juegan con la misma API que un humano.** No pueden hacer nada que tú no puedas.
+- **Los empates se explican solos.** Mismo resultado en un minijuego = mismo puesto y mismo premio; el podio lo marca como empate.
+- **A prueba de atascos.** Si la Isla Fiesta se queda sin nada pendiente unos segundos, sigue sola; un error en un paso no la para.
 - **Los minijuegos de reflejos no dependen de la red.** En la Torre de fichas y en la Diana el navegador dice cuánto llevaba moviéndose la ficha al pulsar, y el servidor solo lo acepta dentro de un margen de 300 ms. Así no penaliza el ping, y adelantarse no sirve.
 - **Lanzar es local; acertar se confirma.** Cada navegador simula el vuelo del objeto. Solo el que lo lanzó dice a quién le ha dado, y el servidor limita la frecuencia.
 

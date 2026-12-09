@@ -115,8 +115,18 @@
     <button id="btn-pausa-isla" class="b b-claro boton-pausa isla-pausa" aria-label="Menú de pausa">☰</button>
     <div id="isla-jugadores" class="panel mini isla-jugadores"></div>
     <div id="isla-mensaje" class="isla-mensaje" aria-live="polite"></div>
+    <div id="isla-tirada" class="isla-tirada" aria-live="polite"></div>
+    <div id="isla-voto" class="isla-voto panel" hidden>
+      <span class="etiqueta" id="voto-ronda">RONDA 1</span>
+      <h2>¿A qué jugamos?</h2>
+      <p class="sub">Vota con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> o tocando. Si hay empate, decide la ruleta.</p>
+      <div id="voto-cartas" class="voto-cartas"></div>
+      <div class="voto-barra"><i id="voto-tiempo"></i></div>
+    </div>
+    <div id="isla-banner" class="isla-banner" aria-live="polite"></div>
     <div class="isla-abajo">
       <button id="btn-vista-isla" class="b b-claro">Ver toda la isla <kbd>V</kbd></button>
+      <div id="isla-objetos" class="isla-objetos" hidden></div>
       <button id="btn-tirar" class="b b-amarillo isla-tirar" hidden><span id="txt-tirar">TIRAR DADOS</span><kbd>Espacio</kbd><i id="barra-tirar"></i></button>
     </div>
   </section>
@@ -148,7 +158,7 @@
     </div>
 
     <div id="atril-dom" class="atril"></div>
-    <div id="manga-dom" class="manga" hidden><span>MANGA</span><div id="manga-fichas"></div></div>
+    <div id="manga-dom" class="manga"><span>MANGA</span><div id="manga-fichas"></div><small>Arrastra aquí una ficha</small></div>
 
     <div id="emotes" class="emotes" hidden></div>
     <div id="elegir-acusado" class="panel flotante" hidden><span id="titulo-elegir" class="etiqueta">¿A QUIÉN ACUSAS?</span><div id="lista-acusar" class="lista-elegir"></div><button class="b b-claro cerrar">Cancelar</button></div>
@@ -189,6 +199,7 @@
     </div>
     <div class="t-atril-caja"><div id="mano-tablero" class="t-atril"></div><span class="t-marca">RummiKaos</span></div>
     <p id="aviso-tablero" class="t-aviso"></p>
+    <div id="manga-mesa" class="manga-mesa" title="Arrastra aquí una ficha de tu mano para esconderla"><span>MANGA</span><div class="manga-mesa-fichas"></div><small>Arrastra aquí para esconder</small></div>
   </section>
 
   <!-- ============ FIN ============ -->
@@ -237,7 +248,7 @@
         <p>La <b>primera bajada</b> tiene que sumar 30 puntos, solo con fichas tuyas. Después puedes reorganizar toda la mesa, siempre que al final todas las jugadas sean válidas. El ☺ es un comodín: vale por cualquier ficha.</p>
       </div>
       <div class="pest" id="pest-trampas" hidden>
-        <p><b>Manga</b>: esconde hasta 2 fichas. Nadie ve cuántas tienes escondidas: el contador de fichas las incluye. Si te pillan, las devuelves y robas 2.</p>
+        <p><b>Manga</b>: esconde hasta 2 fichas <b>arrastrándolas a la manga</b> (abajo a la izquierda, también en la mesa) o tocándolas y pulsando H. Para sacarlas, tócalas. Nadie ve cuántas tienes escondidas: el contador de fichas las incluye. Si te pillan, las devuelves y robas 2. Ojo: quien te esté mirando justo entonces puede verte.</p>
         <p><b>Última palabra</b>: cuando alguien vacía el atril, los demás tienen 8 segundos para acusarle. Si tenía fichas en la manga y le pillan, sigue la partida. Si nadie le pilla, gana aunque tuviera fichas escondidas.</p>
         <p><b>Acusar</b>: una vez por turno. Si el otro era inocente, robas tú 2.</p>
         <p><b>Espiar</b>: te inclinas un momento y ves 2 fichas del vecino… pero todos ven cómo te inclinas.</p>
@@ -283,10 +294,11 @@
       </div>
       <div class="pest" id="pest-isla" hidden>
         <p>El otro modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.</p>
-        <p><b>Cada ronda</b> empieza con uno de los 32 minijuegos. Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1 (en los de parejas, los que ganan tiran 2). Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
-        <p><b>El camino</b> cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro. Gana el primero que llegue al faro (o el que vaya más lejos tras 12 rondas).</p>
-        <p><b>Las casillas</b>: verde +3 · roja −3 · amarilla, otro dado · morada, te cambias con el de delante · naranja, tormenta: los demás retroceden 2 · turquesa, barco: atajo hacia delante · rosa, tobogán: resbalas hacia atrás.</p>
-        <p>Pulsa <b>V</b> para ver toda la isla o seguir al que juega.</p>
+        <p><b>Cada ronda</b>: se vota entre tres minijuegos (empate = ruleta). Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1; si empatáis, mismos dados. Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
+        <p><b>Duelos</b>: si caes donde hay otro, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3. <b>Eventos</b> cada 3 rondas: ola gigante, viento, tiburón, remolino, lluvia de dados o regalos.</p>
+        <p><b>Las casillas</b>: verde +3 · roja −3 · amarilla, otro dado · morada, te cambias con el de delante · naranja, tormenta · turquesa, barco · rosa, tobogán · regalo, un objeto.</p>
+        <p><b>Objetos</b> (hasta 3; úsalos antes de tirar con los botones o con 1, 2, 3): dado extra, dados trucados, trampa y rayo.</p>
+        <p>Gana el primero que llegue al faro (o el que vaya más lejos tras 12 rondas). Pulsa <b>V</b> para ver toda la isla.</p>
       </div>
       <div class="pest" id="pest-controles" hidden>
         <table class="tabla-controles">
@@ -294,7 +306,7 @@
           <tr><td>Mirar alrededor</td><td>Arrastrar ratón</td><td>Arrastrar dedo</td></tr>
           <tr><td>Abrir / cerrar la mesa</td><td><kbd>V</kbd></td><td>Mover fichas</td></tr>
           <tr><td>Robar / pasar</td><td><kbd>D</kbd></td><td>Botón</td></tr>
-          <tr><td>Esconder en la manga</td><td><kbd>H</kbd></td><td>Botón</td></tr>
+          <tr><td>Esconder en la manga</td><td>Arrastrar a la manga o <kbd>H</kbd></td><td>Arrastrar a la manga</td></tr>
           <tr><td>Acusar</td><td><kbd>A</kbd></td><td>Botón</td></tr>
           <tr><td>Espiar</td><td><kbd>Q</kbd> / <kbd>E</kbd></td><td>← →</td></tr>
           <tr><td>Coger y lanzar un objeto</td><td>Mantener clic derecho y soltar</td><td>Mantener y soltar</td></tr>

@@ -650,3 +650,67 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
   #btn-vista-isla { display: none; }
 }
 .pantalla.capa { z-index: 35; }
+
+/* ---------- La manga: soltar fichas encima para esconderlas ---------- */
+.manga small, .manga-mesa small { display: block; font-size: 11px; color: var(--suave); margin-top: 5px; white-space: nowrap; }
+.manga > div, .manga-mesa-fichas { display: flex; gap: 6px; min-height: 46px; align-items: center; }
+.hueco-manga { display: block; width: 34px; height: 46px; border-radius: 7px; border: 1.5px dashed rgba(125, 98, 196, .55); background: rgba(125, 98, 196, .08); }
+.manga.destino, .manga-mesa.destino { border-color: var(--morado); background: rgba(125, 98, 196, .3); transform: scale(1.06); box-shadow: 0 0 0 6px rgba(125, 98, 196, .25), var(--sombra-c); }
+.manga, .manga-mesa { transition: transform .15s, background .15s, box-shadow .15s; }
+.manga-mesa { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom)); z-index: 3; background: var(--panel); border: 2px dashed var(--morado); border-radius: 14px; padding: 8px 10px; pointer-events: auto; }
+.manga-mesa span, .manga span { font: 700 10px var(--texto); letter-spacing: .16em; color: var(--morado); }
+.manga-mesa.llena small::after { content: ' (llena)'; }
+.ficha.arrastre-manga { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; }
+
+/* la tirada de dados de la Isla Fiesta, en grande */
+.isla-tirada { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none !important; opacity: 0; }
+.isla-tirada.on { opacity: 1; }
+.isla-tirada.fuera { opacity: 0; transform: translate(-50%, -70%) scale(.8); transition: opacity .35s, transform .35s; }
+.isla-tirada small { font: 700 14px var(--texto); letter-spacing: .14em; text-transform: uppercase; background: rgba(18,14,12,.8); border: 1.5px solid var(--color, var(--amarillo)); border-radius: 999px; padding: 4px 14px; }
+.isla-tirada .valores { display: flex; align-items: center; gap: 12px; }
+.isla-tirada .valores b, .isla-tirada .total { font: 800 64px/1 var(--display); color: #1a1310; background: #fbf8f2; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 18px; box-shadow: 0 10px 0 #cbbfa8, 0 18px 30px rgba(0,0,0,.45); opacity: 0; animation: dado-pop .45s cubic-bezier(.3, 1.8, .5, 1) forwards; }
+.isla-tirada .valores b.seis { color: #c8242e; }
+.isla-tirada .total { display: flex; align-items: center; width: auto; padding: 0 22px; height: 96px; font-size: 84px; background: var(--amarillo); box-shadow: 0 10px 0 #a8741f, 0 0 0 8px rgba(227,163,59,.25), 0 18px 34px rgba(0,0,0,.5); margin-left: 8px; }
+.isla-tirada .total::before { content: '='; font-size: 40px; margin-right: 10px; opacity: .6; }
+@keyframes dado-pop { 0% { opacity: 0; transform: translateY(30px) scale(.3) rotate(-20deg); } 100% { opacity: 1; transform: none; } }
+
+/* ---------- Isla Fiesta: votación del minijuego ---------- */
+.isla-voto { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(860px, 94vw); padding: 22px 24px 18px; text-align: center; animation: entrar-capa .35s cubic-bezier(.3, 1.5, .5, 1); z-index: 4; }
+.isla-voto h2 { margin: 4px 0 2px; font: 800 40px var(--display); letter-spacing: .02em; }
+.isla-voto .sub { margin: 0 0 16px; color: var(--suave); }
+.voto-cartas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.voto-carta { position: relative; text-align: left; background: #1d1714; border: 1.5px solid var(--linea); border-radius: 16px; padding: 16px 16px 14px; color: var(--tinta); display: flex; flex-direction: column; gap: 6px; min-height: 168px; overflow: hidden; transition: transform .12s, border-color .12s, box-shadow .12s; }
+.voto-carta::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--color); }
+.voto-carta:hover { transform: translateY(-3px); border-color: var(--color); }
+.voto-carta .num { position: absolute; right: 12px; top: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 800 18px var(--display); background: rgba(242,230,214,.08); }
+.voto-carta .n { font: 800 13px var(--display); color: var(--color); letter-spacing: .1em; margin-top: 4px; }
+.voto-carta b { font: 800 26px/1.05 var(--display); padding-right: 30px; }
+.voto-carta small { color: var(--suave); font-size: 13px; line-height: 1.35; }
+.voto-carta .votantes { display: flex; gap: 4px; margin-top: auto; min-height: 30px; }
+.voto-carta .votantes img { width: 30px; height: 30px; border-radius: 50%; object-fit: cover; background: #221b17; animation: dado-pop .3s cubic-bezier(.3, 1.8, .5, 1); }
+.voto-carta.mio { border-color: var(--amarillo); box-shadow: 0 0 0 3px rgba(227,163,59,.35); }
+.voto-carta.foco { transform: scale(1.04); border-color: #fff; box-shadow: 0 0 0 4px var(--color), 0 12px 30px rgba(0,0,0,.5); }
+.voto-carta.elegida { transform: scale(1.08); border-color: #fff; box-shadow: 0 0 0 6px var(--color), 0 0 60px var(--color); animation: latido .5s ease-in-out 3; }
+.voto-cartas.cerrada .voto-carta:not(.foco):not(.elegida) { opacity: .45; }
+@keyframes latido { 50% { transform: scale(1.13); } }
+.voto-barra { height: 5px; border-radius: 3px; background: rgba(242,230,214,.1); margin-top: 16px; overflow: hidden; }
+.voto-barra i { display: block; height: 100%; background: var(--amarillo); width: 100%; }
+@media (max-width: 700px) { .voto-cartas { grid-template-columns: 1fr; } .voto-carta { min-height: 0; } .isla-voto h2 { font-size: 30px; } }
+
+/* ---------- Isla Fiesta: banners de duelo y eventos ---------- */
+.isla-banner { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%) scale(.6); opacity: 0; pointer-events: none !important; text-align: center; z-index: 3; }
+.isla-banner.on { animation: banner-entra 2.6s cubic-bezier(.3, 1.5, .5, 1) forwards; }
+.isla-banner h2 { margin: 0; font: 800 clamp(48px, 8vw, 92px)/1 var(--display); color: #fff; -webkit-text-stroke: 3px rgba(20,14,12,.55); paint-order: stroke fill; text-shadow: 0 6px 0 rgba(0,0,0,.3), 0 0 40px var(--color, #e3a33b); letter-spacing: .02em; }
+.isla-banner p { margin: 10px auto 0; font: 700 20px var(--texto); background: rgba(18,14,12,.85); border-radius: 999px; padding: 8px 22px; display: inline-block; }
+.isla-banner .vs { display: flex; align-items: center; justify-content: center; gap: 22px; margin-bottom: 10px; }
+.isla-banner .vs img { width: 110px; height: 110px; border-radius: 50%; object-fit: cover; border: 5px solid; background: #221b17; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+.isla-banner .vs span { font: 800 54px var(--display); color: var(--amarillo); }
+@keyframes banner-entra { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(-6deg); } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1.08) rotate(1deg); } 20% { transform: translate(-50%, -50%) scale(1); } 85% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; transform: translate(-50%, -60%) scale(.95); } }
+
+/* ---------- Isla Fiesta: objetos ---------- */
+.isla-objetos { display: flex; gap: 8px; }
+.isla-objetos button { height: 62px; min-width: 62px; padding: 6px 12px; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font: 800 20px var(--display); color: #fff; background: linear-gradient(#e85a9a, #b03a74); border: 2px solid rgba(255,255,255,.3); box-shadow: 0 6px 0 #7a2050, 0 10px 20px rgba(0,0,0,.4); }
+.isla-objetos button small { font: 600 11px var(--texto); opacity: .9; }
+.isla-objetos button:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a2050; }
+.isla-jugadores .obj { display: flex; gap: 3px; margin-top: 2px; }
+.isla-jugadores .obj i { font: 800 10px var(--display); font-style: normal; color: #fff; background: #c84a8a; border-radius: 5px; padding: 1px 5px; }

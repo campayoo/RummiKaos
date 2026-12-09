@@ -26,12 +26,54 @@ test('una Isla Fiesta entre bots acaba con alguien en el faro', () => {
   assert.ok(g.pos === META || p.ronda >= 12);
 });
 
-test('el ganador del minijuego tira 3 dados y el último 1', () => {
+test('el ganador del minijuego tira 3 dados y el último 1 (los empatados, lo mismo)', () => {
   const { p, ev, correr } = nueva();
   let k = 0; while (!ev.some((e) => e.tipo === 'isla' && e.fase === 'tiradas') && k++ < 5000) correr(1);
   const fin = ev.find((e) => e.tipo === 'fiesta' && e.fase === 'fin');
   const tir = ev.find((e) => e.tipo === 'isla' && e.fase === 'tiradas');
-  if (!fin.equipos) { assert.equal(tir.dados[fin.orden[0]], 3); assert.equal(tir.dados[fin.orden[3]], 1); }
+  if (!fin.equipos) fin.orden.forEach((id, i) => assert.equal(tir.dados[id], [3, 2, 1, 1][fin.puestos[i] - 1]));
   assert.deepEqual(tir.cola, fin.orden);
   void p;
+});
+
+test('votación: el minijuego más votado es el que se juega', () => {
+  const { p, ev, correr } = nueva();
+  let k = 0; while (!p.voto && k++ < 100) correr(1);
+  for (const j of p.jugadores) j.bot = false; // votamos a mano
+  const [a, b, c, d] = p.jugadores.map((j) => j.id);
+  p.votar(a, 2); p.votar(b, 2); p.votar(c, 0); p.votar(d, 1);
+  const el = ev.find((e) => e.tipo === 'isla' && e.fase === 'elegido');
+  assert.equal(el.k, 2); assert.equal(el.juego, p.voto.opciones[2]);
+});
+
+test('objetos: el rayo hace retroceder 4 al primero y la trampa al que cae en ella', () => {
+  const { p } = nueva();
+  const [a, b] = p.jugadores;
+  a.pos = 10; b.pos = 30; a.objetos = ['rayo', 'trampa'];
+  p.espera = { id: a.id, hasta: Infinity, usado: null };
+  assert.ok(p.usar(a.id, 0));
+  assert.equal(b.pos, 26);
+  assert.equal(p.usar(a.id, 0), false, 'solo un objeto por turno');
+  p.espera.usado = null; assert.ok(p.usar(a.id, 0));
+  assert.equal(p.trampas[10], a.id);
+  b.pos = 10; let fin = false; p.casilla(b, () => { fin = true; });
+  assert.equal(p.trampas[10], undefined);
+  void fin;
+});
+
+test('duelo: si caes donde hay otro, minijuego 1 contra 1 solo para los dos', () => {
+  const { p, ev } = nueva();
+  const [a, b] = p.jugadores;
+  a.pos = 20; b.pos = 20;
+  p.quizaDuelo(a, () => {});
+  assert.ok(p.duelo);
+  const d = ev.find((e) => e.tipo === 'isla' && e.fase === 'duelo');
+  assert.deepEqual([d.a, d.b], [a.id, b.id]);
+});
+
+test('eventos: la ola gigante hace retroceder a todos menos al último', () => {
+  const { p } = nueva();
+  p.jugadores.forEach((j, i) => { j.pos = 10 + i * 5; });
+  p.evento('ola');
+  assert.deepEqual(p.jugadores.map((j) => j.pos), [10, 13, 18, 23]);
 });

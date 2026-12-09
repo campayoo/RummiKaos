@@ -26,7 +26,8 @@ import { CATALOGO } from '../client/src/personajes/catalogo.js';
 
 export const MS_PULSO = 60;
 const mezclar = (a, rng) => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(rng() * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
-const porValor = (p, ids, val) => ids.slice().sort((a, b) => val(a) - val(b) || p.rng() - 0.5);
+/** Ordena de mejor a peor y apunta el valor de cada uno (fiesta.js lo usa para los empates). */
+const porValor = (p, ids, val) => { const v = Object.fromEntries(ids.map((id) => [id, val(id)])); if (p.fiesta) p.fiesta.valores = v; return ids.slice().sort((a, b) => v[a] - v[b] || p.rng() - 0.5); };
 /** Tiempo de la jugada que dice el cliente (para que no cuente el retraso de la red), si cuadra con el del servidor. */
 const msCliente = (est, valor) => (Number.isFinite(valor) ? Math.min(est, Math.max(est - 300, valor)) : est);
 

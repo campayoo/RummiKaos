@@ -80,7 +80,8 @@ export class Fiesta {
     const t = performance.now();
     if (ev.fase === 'presentacion') {
       clearTimeout(this.tCerrar);
-      const jugadores = this.jugadores().map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado }));
+      // en los duelos de la Isla Fiesta solo juegan dos: los demás miran
+      const jugadores = this.jugadores().filter((j) => !ev.ids || ev.ids.includes(j.id)).map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado }));
       const claves = Object.keys(MINIJUEGOS);
       const tira = Array.from({ length: 16 }, (_, i) => claves[(i * 5 + Math.floor(Math.random() * 4)) % claves.length]);
       tira.push(ev.juego, ...claves.slice(0, 3));
@@ -98,7 +99,7 @@ export class Fiesta {
     switch (ev.fase) {
       case 'instrucciones':
         Object.assign(d, { fase: 'instrucciones', ti: t, msInstr: ev.ms, equipos: ev.equipos || d.equipos });
-        this.boton.hidden = false; this.boton.textContent = '¡LISTO!'; this.boton.classList.add('listo');
+        this.boton.hidden = !this.juego2(); this.boton.textContent = '¡LISTO!'; this.boton.classList.add('listo');
         E.orbita = true;
         d.jugadores.forEach((j) => m(j.id)?.poner('mirar', ts));
         break;
@@ -123,7 +124,7 @@ export class Fiesta {
         d.jugadores.forEach((j) => { d.torre[j.id] = { desde: t, fin: false }; });
         if (d.juego === 'patos') E.ponerCosasLago?.(ev.cosas);
         this.j2?.alEmpezar?.(this, d);
-        this.boton.hidden = !PULSAR.includes(d.juego);
+        this.boton.hidden = !PULSAR.includes(d.juego) || !this.juego2();
         this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR', diana: 'LANZAR', semaforo: 'CORRER', ...BOTON2 }[d.juego] || 'PULSAR';
         break;
       case 'ya': d.ya = t; E.sacudir(0.15); break;
@@ -172,7 +173,7 @@ export class Fiesta {
         break;
       case 'fin':
         this.j2?.finEvento?.(this, ev);
-        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, premioTipo: ev.premioTipo, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
+        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, empatados: ev.empatados || [], detalle: ev.detalle || {}, premio: ev.premio || {}, premioTipo: ev.premioTipo, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
         this.boton.hidden = true;
         this.revelar();
         clearTimeout(this.tPodio); this.tPodio = setTimeout(() => { if (this.d === d) { d.podio = true; this.esc.montarPodio(d.orden, d.puestos); } }, 2600);
@@ -191,8 +192,11 @@ export class Fiesta {
   }
 
   // ======================================================= lo que hace el jugador
+  /** ¿Juego yo este minijuego? (en un duelo de la isla, solo dos) */
+  juego2() { return !!this.d?.jugadores.some((j) => j.id === this.yo()); }
   pulsar() {
     const d = this.d, yo = this.yo();
+    if (!this.juego2()) return;
     if (d?.fase === 'instrucciones') {
       if (!d.listos[yo] && !d.yoListo) { d.yoListo = performance.now(); this.red.fiesta('listo'); this.boton.hidden = true; }
       return;
@@ -223,6 +227,7 @@ export class Fiesta {
   }
   elegir(k) {
     const d = this.d, yo = this.yo();
+    if (!this.juego2()) return;
     if (!d || d.fase !== 'juego') return;
     if (d.juego === 'tarta' && (d.eleccion[yo] != null || Object.values(d.eleccion).includes(k))) return;
     if (d.juego === 'trileros' && (d.eleccion[yo] != null || performance.now() - d.tj < this.msMezcla())) return;
@@ -515,7 +520,7 @@ export class Fiesta {
     if (d.fase === 'presentacion') return this.presentacion(ahora);
     if (d.fase === 'instrucciones') return this.instrucciones(ahora);
     if (d.fase === 'cuenta') return this.cuenta(ahora);
-    if (d.fase === 'juego') return this.hudJuego(ahora);
+    if (d.fase === 'juego') { this.hudJuego(ahora); if (!this.juego2()) { this.caja(355, 470, 250, 40, 20, 'rgba(14,11,10,.85)', 'rgba(227,163,59,.6)', 1.5); this.titular('Estás mirando el duelo', 480, 491, 20, AMBAR); } return; }
     if (d.fase === 'fin') return this.hudFin(ahora);
   }
   aVirtual(p) {
@@ -809,11 +814,13 @@ export class Fiesta {
       const y = y0 + 26 + i * alto;
       if (i) { c.fillStyle = LINEA; c.fillRect(206, y - alto / 2, 548, 1); }
       this.titular(`${d.puestos[i]}`, 222, y, 24, d.puestos[i] === 1 ? AMBAR : SUAVE);
+      if (d.empatados.includes(id)) this.texto('EMPATE', 222, y + 15, 9, SUAVE, 'center', 700);
       this.avatar(id, 266, y, 30);
       this.texto(this.nombre(id), 292, y, 17, TINTA, 'left', 700);
       this.texto(d.detalle[id] || '', 470, y, 15, SUAVE, 'left', 500);
       const n = d.premio[id] || 0;
-      this.texto(d.premioTipo === 'dados' ? `tira ${n} dado${n === 1 ? '' : 's'}` : PREMIO_TEXTO(n), 754, y, 15, d.premioTipo === 'dados' ? (n >= 3 ? '#7cc48a' : n === 2 ? AMBAR : SUAVE) : n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
+      if (i === filas - 1 && d.empatados.length) this.texto('Mismo resultado = mismo puesto y mismo premio', 480, y0 + filas * alto + 24, 13, SUAVE, 'center', 600);
+      this.texto(d.premioTipo === 'dados' ? `tira ${n} dado${n === 1 ? '' : 's'}` : d.premioTipo === 'duelo' ? (n > 0 ? `avanza ${n}` : `retrocede ${-n}`) : PREMIO_TEXTO(n), 754, y, 15, d.premioTipo === 'dados' ? (n >= 3 ? '#7cc48a' : n === 2 ? AMBAR : SUAVE) : d.premioTipo === 'duelo' ? (n > 0 ? '#7cc48a' : '#e0533f') : n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
     });
   }
 }

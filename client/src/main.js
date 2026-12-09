@@ -293,7 +293,7 @@ red.on('estado', (e) => {
   const primera = !estado;
   estado = e;
   if (e.modo === 'isla') {
-    if (!isla) { isla = crearIsla({ red, retrato, modelo: (p) => CATALOGO[p]?.modelo || 'platano', narrar }); mundo.pausar(true); if (location.search.includes('debug')) window.__isla = isla; }
+    if (!isla) { isla = crearIsla({ red, retrato, modelo: (p) => CATALOGO[p]?.modelo || 'platano', narrar, avisar }); mundo.pausar(true); if (location.search.includes('debug')) window.__isla = isla; }
     isla.estado(e);
     if (primera) ir('p-isla');
     if (e.fase === 'terminada') mostrarFin();
@@ -329,13 +329,14 @@ function pintarHud() {
   atril.replaceChildren();
   e.mano.forEach((f) => {
     const b = htmlFicha(f, seleccion.has(f.id) ? 'sel' : '');
-    b.onclick = () => alternarFicha(f.id);
+    b.onclick = () => { if (!b.dataset.arrastrada) alternarFicha(f.id); };
+    arrastrableAManga(b, f.id);
     atril.appendChild(b);
   });
-  $('manga-dom').hidden = !e.manga.length;
   const manga = $('manga-fichas');
   manga.replaceChildren();
   e.manga.forEach((f) => { const b = htmlFicha(f); b.title = 'Sacar de la manga'; b.onclick = () => red.sacar(f.id).catch(fallo); manga.appendChild(b); });
+  for (let k = e.manga.length; k < 2; k++) manga.appendChild(Object.assign(document.createElement('i'), { className: 'hueco-manga' }));
   $('btn-robar').disabled = !miTurno();
   $('txt-tablero').textContent = miTurno() ? 'Mover fichas' : 'Ver la mesa';
 }
@@ -390,7 +391,7 @@ red.on('evento', (ev) => {
     case 'espiado': mostrarFichas(`ESPÍAS A ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 6000); break;
     case 'chivato': mostrarFichas(`LA MANO DE ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 9000); break;
     case 'fiesta': eventoFiesta(ev); break;
-    case 'isla': isla?.evento(ev); break;
+    case 'isla': try { isla?.evento(ev); } catch (err) { console.error('Isla:', err); } break;
     case 'sorpresa': eventoSorpresa(ev); break;
     case 'pillado-espiando': mundo.emote(ev.objetivo, 'senalar'); mundo.animo(ev.jugador, 'pillado', 2); narrar(ev.texto); if (ev.jugador === red.id) destello('Te han visto', '#e0533f'); break;
     case 'emote': mundo.emote(ev.jugador, ev.emote); break;
@@ -448,18 +449,60 @@ function abrirTablero() {
 $('btn-tablero').onclick = abrirTablero;
 $('btn-cerrar-tablero').onclick = () => { cerrarTablero(); };
 $('btn-robar').onclick = () => red.robar().catch(fallo);
-// Esconder: la ficha elegida en la mesa (si está abierta) o la última que tocaste en tu atril
+// Esconder: arrastrando la ficha a la manga, o eligiéndola y pulsando el botón (o la H)
+function esconderFicha(id) {
+  if (!estado || !id) return;
+  if (estado.manga.length >= 2) return avisar('Ya tienes 2 fichas en la manga: saca una antes (tócala).', 'mal');
+  if (!estado.mano.some((f) => f.id === id)) return avisar('Esa ficha no está en tu mano.', 'mal');
+  seleccion.delete(id);
+  if (tableroAbierto()) tablero.sel = null;
+  mundo.fichas.aManga.add(id); // en 3D se va hacia ti, no al pozo
+  red.esconder(id).then((r) => { if (r.ok) { destello('Escondida', '#b9a6ff'); navigator.vibrate?.(25); } }).catch(fallo);
+}
 $('btn-esconder').onclick = () => {
   if (!estado) return;
-  if (estado.manga.length >= 2) return avisar('Ya tienes 2 fichas en la manga: saca una antes.', 'mal');
   const enMano = (id) => id && estado.mano.some((f) => f.id === id);
-  let id = tableroAbierto() && enMano(tablero.sel?.id) ? tablero.sel.id : [...seleccion].reverse().find(enMano);
-  if (!id) return avisar(tableroAbierto() ? 'Toca primero en tu atril la ficha que quieres esconder (que no esté en la mesa).' : 'Toca primero en tu atril la ficha que quieres esconder.');
-  seleccion.delete(id);
-  if (tableroAbierto()) { tablero.sel = null; tablero.quitarDeAtril?.(id); }
-  mundo.fichas.aManga.add(id); // en 3D se va hacia ti, no al pozo
-  red.esconder(id).then((r) => { if (r.ok) destello('Escondida', '#b9a6ff'); }).catch(fallo);
+  const id = tableroAbierto() && enMano(tablero.sel?.id) ? tablero.sel.id : [...seleccion].reverse().find(enMano);
+  if (!id) return avisar('Arrastra una ficha de tu atril a la manga (abajo a la izquierda), o tócala y pulsa Esconder.');
+  esconderFicha(id);
 };
+tablero.alEsconder = esconderFicha;
+// arrastrar una ficha del atril 3D de la taberna hasta la manga
+let fantManga = null;
+mundo.alArrastrarFicha = (fase, id, e) => {
+  const f = estado?.mano.find((x) => x.id === id);
+  if (!f || fiesta.activo) return false;
+  const sobre = !!document.elementFromPoint(e.clientX, e.clientY)?.closest('#manga-dom');
+  if (fase === 'empezar') { fantManga = htmlFicha(f, 'arrastre-manga'); document.body.appendChild(fantManga); }
+  if (fantManga) fantManga.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -60%) rotate(-5deg) scale(1.2)`;
+  $('manga-dom').classList.toggle('destino', fase !== 'soltar' && sobre);
+  if (fase === 'soltar') { fantManga?.remove(); fantManga = null; if (sobre) esconderFicha(id); }
+  return true;
+};
+tablero.alSacar = (id) => red.sacar(id).catch(fallo);
+/** Fichas del atril de la taberna: se pueden arrastrar a la manga. */
+function arrastrableAManga(b, id) {
+  b.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return;
+    const x0 = e.clientX, y0 = e.clientY; let fant = null;
+    const sobre = (ev) => !!document.elementFromPoint(ev.clientX, ev.clientY)?.closest('#manga-dom');
+    const mover = (ev) => {
+      if (!fant && Math.hypot(ev.clientX - x0, ev.clientY - y0) < 8) return;
+      if (!fant) { fant = b.cloneNode(true); fant.classList.add('arrastre-manga'); document.body.appendChild(fant); b.style.opacity = '.35'; b.dataset.arrastrada = '1'; }
+      fant.style.transform = `translate(${ev.clientX}px, ${ev.clientY}px) translate(-50%, -60%) rotate(-5deg) scale(1.15)`;
+      $('manga-dom').classList.toggle('destino', sobre(ev));
+    };
+    const fin = (ev) => {
+      removeEventListener('pointermove', mover); removeEventListener('pointerup', fin); removeEventListener('pointercancel', fin);
+      $('manga-dom').classList.remove('destino');
+      if (!fant) return;
+      fant.remove(); b.style.opacity = '';
+      if (ev.type === 'pointerup' && sobre(ev)) esconderFicha(id);
+      setTimeout(() => { delete b.dataset.arrastrada; }, 0);
+    };
+    addEventListener('pointermove', mover); addEventListener('pointerup', fin); addEventListener('pointercancel', fin);
+  });
+}
 // Solo un panel flotante abierto a la vez
 const PANELES = ['elegir-acusado', 'emotes', 'vistas'];
 function cerrarPaneles(menos) { PANELES.forEach((id) => { if (id !== menos) $(id).hidden = true; }); }

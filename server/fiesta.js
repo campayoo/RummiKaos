@@ -79,13 +79,14 @@ export const luzSemaforo = (luces, ms) => { let v = false; for (const [t, verde]
 export const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
 
 /** Empieza la fiesta de fin de ronda. */
-export function empezarFiesta(p, juego = null) {
+/** Empieza un minijuego. `ids`: quién juega (todos, o solo dos en los duelos de la Isla Fiesta). */
+export function empezarFiesta(p, juego = null, ids = null, texto = null) {
   const t = p.ahora();
-  const ids = p.jugadores.map((j) => j.id);
+  ids ??= p.jugadores.map((j) => j.id);
   juego ??= elegirJuego(p);
   p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + MS_PRESENTACION, ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0, listos: {} };
   if ((juego === 'espagueti' || JUEGOS2[juego]?.equipos) && ids.length >= 4) { const m = ids.slice().sort(() => p.rng() - 0.5); p.fiesta.equipos = [m.slice(0, 2), m.slice(2)]; }
-  p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: MS_PRESENTACION, equipos: p.fiesta.equipos || null, texto: `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
+  p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: MS_PRESENTACION, equipos: p.fiesta.equipos || null, ids: ids.length < p.jugadores.length ? ids : null, texto: texto || `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
   p.cambio();
 }
 
@@ -373,7 +374,8 @@ function terminarJuego(p) {
   const t = p.ahora();
   const nombre = (id) => p.jugador(id)?.nombre || '';
   let orden = [], detalle = {}, extra = {}, equipos = null;
-  const porValor = (val) => f.ids.slice().sort((a, b) => val(a) - val(b) || p.rng() - 0.5);
+  const porValor = (val) => { f.valores = Object.fromEntries(f.ids.map((id) => [id, val(id)])); return f.ids.slice().sort((a, b) => f.valores[a] - f.valores[b] || p.rng() - 0.5); };
+  f.valores = null;
   if (JUEGOS2[f.juego]) {
     const r = JUEGOS2[f.juego].resultado(p, f, t);
     orden = r.orden; detalle = r.detalle; Object.assign(extra, r.extra || {}); equipos = r.equipos || null;
@@ -478,15 +480,20 @@ function terminarJuego(p) {
   }
   // premios
   const premio = {};
+  // empates: mismo resultado = mismo puesto y mismo premio (nada de sorteos que nadie entiende)
+  const v = f.valores, empate = (a, b) => v && v[a] != null && v[a] === v[b];
+  const puestos = [];
+  if (equipos) orden.forEach((id) => puestos.push(equipos.ganan.includes(id) ? 1 : 3));
+  else orden.forEach((id, i) => puestos.push(i && empate(id, orden[i - 1]) ? puestos[i - 1] : i + 1));
+  const empatados = equipos ? [] : orden.filter((id, i) => orden.some((o, k) => k !== i && puestos[k] === puestos[i]));
   if (equipos) { equipos.ganan.forEach((id) => { premio[id] = -1; }); equipos.pierden.forEach((id) => { premio[id] = 1; }); }
-  else orden.forEach((id, i) => { premio[id] = PREMIO_POR_PUESTO[i] ?? 0; });
-  const puestos = equipos ? orden.map((id) => (equipos.ganan.includes(id) ? 1 : 3)) : orden.map((_, i) => i + 1);
+  else orden.forEach((id, i) => { premio[id] = PREMIO_POR_PUESTO[puestos[i] - 1] ?? 0; });
   orden.forEach((id, i) => { const r = aplicarPremio(p, p.jugador(id), premio[id], puestos[i]); if (r !== undefined) premio[id] = r; });
   f.fase = 'fin'; f.finFase = t + MS_RESULTADOS; f.orden = orden;
   const ganador = orden[0];
   p.avisar({
-    tipo: 'fiesta', fase: 'fin', juego: f.juego, orden, puestos, detalle, premio, premioTipo: p.premioTipo || 'fichas', ...extra,
-    texto: equipos ? `¡Ganan ${equipos.ganan.map(nombre).join(' y ')}!` : `¡${nombre(ganador)} gana el minijuego!`
+    tipo: 'fiesta', fase: 'fin', juego: f.juego, orden, puestos, empatados, detalle, premio, premioTipo: p.premioTipo || 'fichas', ...extra,
+    texto: equipos ? `¡Ganan ${equipos.ganan.map(nombre).join(' y ')}!` : puestos[1] === 1 ? `¡Empate! Ganan ${orden.filter((_, i) => puestos[i] === 1).map(nombre).join(' y ')}` : `¡${nombre(ganador)} gana el minijuego!`
   });
   p.cambio();
 }
@@ -524,7 +531,7 @@ export function ticFiesta(p) {
 /** Lo que hace un bot durante el minijuego (cada 100 ms). */
 export function botFiesta(p, bot) {
   const f = p.fiesta;
-  if (!f) return;
+  if (!f || !f.ids.includes(bot.id)) return;
   const t = p.ahora(), rng = p.rng, id = bot.id;
   f.bot ??= {};
   const b = (f.bot[id] ??= { reaccion: 260 + Math.floor(rng() * 420), objetivo: DORADO + (rng() - 0.5) * 0.3, fuerza: 0.55 + rng() * 0.3, cuenta: null, espera: 300 + rng() * 900, listo: 1400 + Math.floor(rng() * 2600) });

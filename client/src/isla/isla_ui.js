@@ -2,11 +2,14 @@
 // Recibe el estado y los eventos «isla» del servidor y se los pasa a la isla 3D.
 import { Isla3D } from './isla3d.js';
 import { COLORES_JUGADOR } from '../fiesta/escenario.js';
-import { META, ZONAS, zonaDe, TEXTO_CASILLA } from '../../../server/isla_mapa.js';
+import { META, ZONAS, zonaDe, TEXTO_CASILLA, OBJETOS } from '../../../server/isla_mapa.js';
+import { MINIJUEGOS } from '../fiesta/fiesta.js';
+
+const CONTROL = { machacar: 'Machacar', una: 'En el momento justo', 'numeros:2': 'Elegir', 'numeros:3': 'Elegir', 'numeros:4': 'Elegir', 'numeros:5': 'Elegir' };
 
 const $ = (id) => document.getElementById(id);
 
-export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
+export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = () => {} }) {
   const isla = new Isla3D($('isla-3d'), { modelo });
   let e = null, tMsg = 0, turno = null, montada = false;
   const nombre = (id) => (id === red.id ? 'Tú' : e?.jugadores.find((j) => j.id === id)?.nombre || '¿?');
@@ -53,6 +56,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
       const sm = document.createElement('small'); sm.textContent = j.pos >= META ? '¡En el faro!' : `Casilla ${j.pos} · ${zonaDe(j.pos).nombre}`; n.appendChild(sm);
       const dd = document.createElement('span'); dd.className = 'dd'; dd.title = `${j.dados} dado${j.dados > 1 ? 's' : ''} esta ronda`;
       for (let k = 0; k < j.dados; k++) dd.appendChild(document.createElement('i'));
+      if (j.objetos?.length) { const o = document.createElement('span'); o.className = 'obj'; j.objetos.forEach((x) => { const i = document.createElement('i'); i.textContent = OBJETOS[x]?.icono || '?'; i.title = OBJETOS[x]?.nombre || ''; o.appendChild(i); }); n.appendChild(o); }
       d.append(img, n, dd); c.appendChild(d);
     });
   }
@@ -66,6 +70,15 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
     const mio = e.turno === red.id && e.fase === 'jugando';
     $('btn-tirar').hidden = !mio;
     if (mio && yo) $('txt-tirar').textContent = `TIRAR ${yo.dados} DADO${yo.dados > 1 ? 'S' : ''}`;
+    // tus objetos: se pueden usar en tu turno, antes de tirar (uno por turno)
+    const ob = $('isla-objetos'); ob.replaceChildren();
+    ob.hidden = !(mio && yo?.objetos?.length && !e.usado);
+    (yo?.objetos || []).forEach((x, k) => {
+      const b = document.createElement('button'); b.title = `${OBJETOS[x].nombre}: ${OBJETOS[x].texto}`;
+      b.innerHTML = `${OBJETOS[x].icono}<small>${OBJETOS[x].nombre}</small>`;
+      b.onclick = () => usar(k); ob.appendChild(b);
+    });
+    isla.ponerTrampas(e.trampas || {});
   }
 
   // ---- los nombres encima de las cabezas y la barra del tiempo para tirar
@@ -81,8 +94,91 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
       s.style.display = p ? '' : 'none';
       if (p) { s.style.left = `${p.x * 100}%`; s.style.top = `${p.y * 100}%`; }
     }
+    if (!$('isla-voto').hidden) $('voto-tiempo').style.width = `${Math.max(0, (finVoto - performance.now()) / totalVoto) * 100}%`;
     if (!$('btn-tirar').hidden) $('barra-tirar').style.width = `${Math.max(0, (finEspera - performance.now()) / totalEspera) * 100}%`;
   })();
+
+  // la tirada, en grande: cada dado aparece de uno en uno y luego el total
+  let tTirada = 0;
+  function tirada(ev) {
+    const c = $('isla-tirada');
+    clearTimeout(tTirada);
+    c.replaceChildren(); c.className = 'isla-tirada';
+    const quien = document.createElement('small'); quien.textContent = ev.jugador === red.id ? (ev.extra ? 'Tu dado extra' : 'Tu tirada') : (ev.extra ? `Dado extra de ${nombre(ev.jugador)}` : `Tirada de ${nombre(ev.jugador)}`);
+    c.appendChild(quien);
+    const fila = document.createElement('div'); fila.className = 'valores';
+    ev.valores.forEach((v, k) => { const b = document.createElement('b'); b.textContent = v; b.style.animationDelay = `${560 + k * 140}ms`; if (v === 6) b.className = 'seis'; fila.appendChild(b); });
+    if (ev.valores.length > 1) { const t = document.createElement('span'); t.className = 'total'; t.textContent = ev.total; t.style.animationDelay = `${620 + ev.valores.length * 140}ms`; fila.appendChild(t); }
+    c.appendChild(fila);
+    c.style.setProperty('--color', color(ev.jugador));
+    void c.offsetWidth; c.classList.add('on');
+    tTirada = setTimeout(() => c.classList.add('fuera'), 2300);
+  }
+
+  function usar(k) {
+    $('isla-objetos').hidden = true;
+    red.isla('usar', k).catch((err) => { avisar(err.message, 'mal'); pintar(); });
+  }
+
+  // ---- votación del minijuego: tres cartas, y una ruleta si hay empate
+  let voto = null;
+  function pintarVoto(v) {
+    voto = { ...v, votos: v.votos || {} };
+    $('voto-ronda').textContent = `RONDA ${e?.ronda || 1} · ELIGE EL MINIJUEGO`;
+    const c = $('voto-cartas'); c.replaceChildren(); c.classList.remove('cerrada');
+    v.opciones.forEach((j, k) => {
+      const m = MINIJUEGOS[j] || {};
+      const b = document.createElement('button'); b.className = 'voto-carta'; b.style.setProperty('--color', m.color || '#e3a33b');
+      b.innerHTML = `<span class="num">${k + 1}</span><span class="n">MINIJUEGO ${String(m.n || 0).padStart(2, '0')} · ${(CONTROL[m.control] || '').toUpperCase()}</span><b></b><small></small><span class="votantes"></span>`;
+      b.querySelector('b').textContent = m.nombre || j; b.querySelector('small').textContent = m.reglas || '';
+      b.onclick = () => votar(k);
+      c.appendChild(b);
+    });
+    for (const [id, k] of Object.entries(voto.votos)) ponerVoto(id, k);
+    $('isla-voto').hidden = false;
+    finVoto = performance.now() + (v.ms || 10000); totalVoto = v.ms || 10000;
+  }
+  let finVoto = 0, totalVoto = 10000;
+  function ponerVoto(id, k) {
+    const cartas = $('voto-cartas').children;
+    [...cartas].forEach((c) => c.querySelector(`[data-id="${id}"]`)?.remove());
+    const j = e?.jugadores.find((x) => x.id === id); if (!j || !cartas[k]) return;
+    const img = document.createElement('img'); img.src = retrato(j.personaje); img.alt = ''; img.dataset.id = id; img.title = nombre(id); img.style.boxShadow = `0 0 0 2px ${color(id)}`;
+    cartas[k].querySelector('.votantes').appendChild(img);
+    if (id === red.id) [...cartas].forEach((c, i) => c.classList.toggle('mio', i === k));
+  }
+  function votar(k) {
+    if (!voto || voto.cerrada) return;
+    ponerVoto(red.id, k);
+    red.isla('votar', k).catch(() => {});
+  }
+  function ruleta(k, ms) {
+    if (!voto) return; voto.cerrada = true;
+    const c = $('voto-cartas'), cartas = [...c.children]; c.classList.add('cerrada');
+    // la luz pasa de carta en carta, cada vez más despacio, y se para en la elegida
+    const pasos = [];
+    let t = 0, paso = 70; const vueltas = 7 + k + (3 - (7 % 3));
+    for (let i = 0; i <= vueltas; i++) { pasos.push([t, i % 3]); t += paso; paso *= 1.17; }
+    const ultimo = pasos[pasos.length - 1][1];
+    if (ultimo !== k) pasos.push([t, k]);
+    pasos.forEach(([cuando, i]) => setTimeout(() => cartas.forEach((x, n) => x.classList.toggle('foco', n === i)), cuando));
+    const tFin = pasos[pasos.length - 1][0] + 120;
+    setTimeout(() => { cartas.forEach((x, n) => { x.classList.remove('foco'); x.classList.toggle('elegida', n === k); }); }, tFin);
+    setTimeout(() => { $('isla-voto').hidden = true; voto = null; }, Math.max(tFin + 900, (ms || 3200) - 150));
+  }
+
+  // ---- banners grandes (duelo, eventos)
+  function banner(titulo, texto, { colorB = '#e3a33b', vs = null } = {}) {
+    const b = $('isla-banner'); b.replaceChildren(); b.className = 'isla-banner'; b.style.setProperty('--color', colorB);
+    if (vs) {
+      const fila = document.createElement('div'); fila.className = 'vs';
+      vs.forEach((id, i) => { const j = e?.jugadores.find((x) => x.id === id); const img = document.createElement('img'); img.src = retrato(j?.personaje || 'platano'); img.alt = ''; img.style.borderColor = color(id); fila.appendChild(img); if (!i) fila.appendChild(Object.assign(document.createElement('span'), { textContent: 'VS' })); });
+      b.appendChild(fila);
+    }
+    const h = document.createElement('h2'); h.textContent = titulo; b.appendChild(h);
+    if (texto) { const p = document.createElement('p'); p.textContent = texto; b.appendChild(p); }
+    void b.offsetWidth; b.classList.add('on');
+  }
 
   function tirar() {
     if ($('btn-tirar').hidden) return;
@@ -98,6 +194,8 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
       e = nuevo; turno = e.turno;
       if (!montada) { montada = true; isla.montar(e.jugadores); isla.pausar(false); if (e.ronda === 1 && e.etapa === 'intro') mensaje('¡Bienvenidos a la Isla Fiesta!', 'El primero que llegue al faro gana. Antes de cada tirada, un minijuego.', 3200); }
       isla.sincronizar(e.jugadores);
+      if (e.voto && !e.voto.cerrada && !voto) pintarVoto(e.voto);
+      if (!e.voto && voto && !voto.cerrada) { $('isla-voto').hidden = true; voto = null; }
       pintar();
     },
     pausar(si) { isla.pausar(si); },
@@ -118,6 +216,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
           break;
         case 'dados':
           isla.seguir(ev.jugador); isla.dadosSacados(ev.jugador, ev.valores, ev.total);
+          tirada(ev);
           if (ev.extra) mensaje('¡Dado extra!', ev.jugador === red.id ? `Sacas un ${ev.total}.` : `${nombre(ev.jugador)} saca un ${ev.total}.`, 1800);
           $('btn-tirar').hidden = true;
           break;
@@ -139,12 +238,35 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {} }) {
           isla.seguir(ev.jugador); isla.fuegos(); isla.animo(ev.jugador, 'celebrar', 6);
           mensaje(ev.jugador === red.id ? '¡Has llegado al faro!' : `¡${nombre(ev.jugador)} llega al faro!`, '', 3500);
           break;
+        case 'votacion': isla.vista(); pintarVoto(ev); narrar('Elegid el minijuego.'); break;
+        case 'voto': if (voto) { voto.votos[ev.jugador] = ev.k; ponerVoto(ev.jugador, ev.k); } break;
+        case 'elegido': ruleta(ev.k, ev.ms); narrar(`Se juega: ${MINIJUEGOS[ev.juego]?.nombre || ev.juego}${ev.empate ? ' (desempata la ruleta)' : ''}.`); break;
+        case 'objeto':
+          mensaje(OBJETOS[ev.que]?.nombre || 'Objeto', ev.texto, 2400);
+          isla.efectoObjeto(ev.jugador, ev.que, ev.casilla);
+          break;
+        case 'duelo':
+          isla.seguir(ev.a);
+          banner('¡DUELO!', `${MINIJUEGOS[ev.juego]?.nombre || ''} · el que gane avanza 3, el otro retrocede 3`, { colorB: '#e0533f', vs: [ev.a, ev.b] });
+          isla.animo(ev.a, 'celebrar', 2); isla.animo(ev.b, 'celebrar', 2);
+          break;
+        case 'duelo-fin': mensaje(ev.empate ? 'Empate' : '¡Duelo ganado!', ev.texto, 2600); if (ev.ganador) { isla.animo(ev.ganador, 'celebrar', 2.5); isla.animo(ev.perdedor, 'llorar', 2.5); } break;
+        case 'evento':
+          isla.vista();
+          banner(ev.nombre, ev.texto, { colorB: { ola: '#3f8fd6', viento: '#7ad0a0', tiburon: '#5a6a7a', remolino: '#8a5ac8', lluvia: '#e8b830', regalos: '#e85a9a' }[ev.que] });
+          isla.efectoEvento(ev.que, ev.primero);
+          setTimeout(() => (ev.movs || []).forEach((m) => isla.mover(m.jugador, m.desde, m.hasta, ev.que === 'remolino' ? 'cambio' : ev.que === 'viento' ? 'andar' : 'viento', 900)), 1400);
+          narrar(`${ev.nombre} ${ev.texto}`);
+          break;
         case 'ronda': isla.vista(); mensaje(`Ronda ${ev.ronda}`, ev.ronda === ev.max ? '¡Última ronda!' : 'Ahora, un minijuego.', 1800); break;
         case 'ultima': mensaje('Se acabaron las rondas', ev.texto, 2600); break;
         default: break;
       }
     },
     tecla(k, ev) {
+      const n = Number(k);
+      if (voto && !voto.cerrada && n >= 1 && n <= 3) { votar(n - 1); return true; }
+      if (!$('isla-objetos').hidden && n >= 1 && n <= 3) { if ($('isla-objetos').children[n - 1]) usar(n - 1); return true; }
       if (k === ' ' || k === 'enter') { ev.preventDefault(); tirar(); return true; }
       if (k === 'v') { $('btn-vista-isla').click(); return true; }
       return false;

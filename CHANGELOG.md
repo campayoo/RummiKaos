@@ -2,6 +2,27 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.9.0] - 2026-12-09
+
+### Añadido
+- **Isla Fiesta, mucho más completa:**
+  - Votación del minijuego entre tres, con ruleta si hay empate.
+  - Duelos 1 contra 1 cuando caes donde hay otro: el que gana avanza 3 y el otro retrocede 3.
+  - Eventos cada 3 rondas: ola gigante, viento a favor, tiburón, remolino, lluvia de dados y día de regalos.
+  - Casillas de regalo y 4 objetos: dado extra, dados trucados, trampa y rayo.
+  - Tiradas en grande: los dados vuelan hacia la cámara y el total sale enorme.
+- **Esconder en la manga arrastrando**: desde el atril de la taberna o desde la mesa, sueltas la ficha en la manga. Tocarla la saca.
+- 4 pruebas nuevas (50 en total).
+
+### Cambiado
+- **Empates justos en todos los minijuegos**: mismo resultado = mismo puesto y mismo premio, y el podio lo marca como empate (antes se sorteaba sin avisar).
+- **Mesa 3D más fiable**: mientras arrastras, las demás fichas se apartan para dejar el hueco donde caerá. Meter una ficha en medio de un grupo o una escalera ya no salta, y la jugada más cercana es la que recibe la ficha.
+- **La isla va más fluida**: las olas las mueve la tarjeta gráfica, las palmeras y los puestos se dibujan de una vez, y si va a tirones baja la calidad sola.
+
+### Arreglado
+- Si escondías o sacabas una ficha en mitad de tu turno con la mesa abierta, el atril de la mesa no se enteraba.
+- La isla sigue sola si se queda sin nada pendiente, y un error en un paso ya no la para.
+
 ## [1.8.0] - 2026-12-09
 
 ### Añadido

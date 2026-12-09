@@ -110,7 +110,14 @@ io.on('connection', (socket) => {
     sala.modo = m; resp({ ok: true }); salas.enviarSala(sala);
   }, 2);
   // Isla Fiesta: tirar los dados cuando te toca
-  on('isla', (d, resp) => { if (enPartida() && sala.partida.modo === 'isla' && d?.accion === 'tirar') resp({ ok: sala.partida.tirar(yo.id) }); else resp({ error: 'Ahora no.' }); });
+  on('isla', (d, resp) => {
+    if (!enPartida() || sala.partida.modo !== 'isla' || !d || typeof d !== 'object') return resp({ error: 'Ahora no.' });
+    const k = Number.isInteger(d.valor) ? d.valor : -1;
+    if (d.accion === 'tirar') resp({ ok: sala.partida.tirar(yo.id) });
+    else if (d.accion === 'votar') resp({ ok: sala.partida.votar(yo.id, k) });
+    else if (d.accion === 'usar') resp({ ok: sala.partida.usar(yo.id, k) });
+    else resp({ error: 'Ahora no.' });
+  });
   on('jugar', (mesa, resp) => {
     if (!enPartida() || !mesaValida(mesa)) return resp({ error: 'Jugada no válida.' });
     resp({ ok: sala.partida.jugar(yo.id, mesa) });

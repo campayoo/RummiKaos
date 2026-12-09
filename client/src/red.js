@@ -40,7 +40,7 @@ export class Red {
 
   empezar() { return this.pedir('empezar'); }
   modo(m) { return this.pedir('modo', m); }
-  isla(accion) { return this.pedir('isla', { accion }); }
+  isla(accion, valor) { return this.pedir('isla', valor != null ? { accion, valor } : { accion }); }
   jugar(mesa) { return this.pedir('jugar', mesa); }
   robar() { return this.pedir('robar'); }
   esconder(id) { return this.pedir('esconder', id); }

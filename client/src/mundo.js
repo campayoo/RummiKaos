@@ -140,6 +140,9 @@ export class Mundo {
       }
       if (this.manejador) { abajo = null; return this.manejador.down(e); } // jugando en la mesa: se mueven fichas
       abajo = { x: e.clientX, y: e.clientY }; movido = 0; cogiendo = false;
+      // una ficha de tu atril: si la arrastras, puedes soltarla en la manga (ver main.js)
+      const fid = this.modo === 'partida' && e.button === 0 && this.fichaEn(e.clientX, e.clientY);
+      this.arrFicha = fid ? { id: fid, x0: e.clientX, y0: e.clientY, activo: false } : null;
       // mantener pulsado un objeto: lo coges (y al soltar, lo lanzas)
       clearTimeout(tCoger);
       const id = this.modo === 'partida' && this.pelea.lanzableBajo(this.rayoEn(e.clientX, e.clientY));
@@ -148,6 +151,11 @@ export class Mundo {
     c.addEventListener('pointermove', (e) => {
       if (cogiendo === 'der') this.pelea.carga = Math.min(1, (performance.now() - tDer) / 900);
       if (this.manejador && cogiendo !== 'der') return this.manejador.move(e);
+      const af = this.arrFicha;
+      if (af && abajo) {
+        if (!af.activo && Math.hypot(e.clientX - af.x0, e.clientY - af.y0) > 10) { af.activo = this.alArrastrarFicha?.('empezar', af.id, e) || false; if (af.activo) clearTimeout(tCoger); else this.arrFicha = null; }
+        if (af.activo) { this.alArrastrarFicha('mover', af.id, e); return; }
+      }
       if (!abajo) return;
       const dx = e.clientX - abajo.x, dy = e.clientY - abajo.y;
       movido += Math.abs(dx) + Math.abs(dy);
@@ -160,6 +168,8 @@ export class Mundo {
       clearTimeout(tCoger);
       if (cogiendo === 'der') { if (e.button !== 2 && e.pointerType === 'mouse') return; cogiendo = false; this.pelea.soltar(fuerzaDer()); this.pelea.carga = 0; this.alCoger?.(false); abajo = null; return; }
       if (this.manejador) return this.manejador.up(e);
+      if (this.arrFicha?.activo) { this.alArrastrarFicha('soltar', this.arrFicha.id, e); this.arrFicha = null; abajo = null; return; }
+      this.arrFicha = null;
       if (cogiendo) { cogiendo = false; this.pelea.soltar(); this.alCoger?.(false); abajo = null; return; }
       if (abajo && movido < 8 && e.button === 0) this.clic(e.clientX, e.clientY);
       abajo = null;
@@ -199,6 +209,16 @@ export class Mundo {
       if (a < ang) { ang = a; mejor = id; }
     }
     return mejor;
+  }
+
+  /** La ficha (de tu atril o de la mesa) que hay bajo el puntero, o null. */
+  fichaEn(x, y) {
+    this.rayo.setFromCamera(new THREE.Vector2((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1), this.camera);
+    for (const h of this.rayo.intersectObjects(this.scene.children, true)) {
+      let o = h.object; while (o && !o.userData.ficha) o = o.parent;
+      if (o) return o.userData.ficha;
+    }
+    return null;
   }
 
   clic(x, y) {

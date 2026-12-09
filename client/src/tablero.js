@@ -118,7 +118,7 @@ export class Tablero {
     this.estado = estado;
     this.editable = estado.turno === this.miId && estado.fase === 'jugando' && !estado.pausado;
     if (!this.editable || !eraMiTurno) this.reiniciar();
-    else { this.pintarJugadores(); }
+    else this.reconciliar();
   }
 
   reiniciar() {
@@ -130,6 +130,21 @@ export class Tablero {
       .concat(e.mano.filter((f) => !antes.some((x) => x.id === f.id)));
     this.deMano = new Set(e.mano.map((f) => f.id));
     this.sel = null;
+    this.pintar();
+  }
+
+  /** Llega un estado nuevo en mitad de tu turno (has escondido o sacado una ficha, has robado…):
+   *  se quitan las fichas que ya no son tuyas y se añaden las nuevas, sin perder lo que estabas montando. */
+  reconciliar() {
+    const e = this.estado, mias = new Map(e.mano.map((f) => [f.id, f]));
+    const enMesa = new Set(e.mesa.flat().map((f) => f.id));
+    const vale = (f) => mias.has(f.id) || enMesa.has(f.id);
+    this.mano = this.mano.filter((f) => mias.has(f.id));
+    this.jugadas = this.jugadas.map((j) => j.filter(vale)).filter((j) => j.length);
+    const puestas = new Set([...this.mano, ...this.jugadas.flat()].map((f) => f.id));
+    for (const f of e.mano) if (!puestas.has(f.id)) this.mano.push(f);
+    this.deMano = new Set(e.mano.map((f) => f.id));
+    if (this.sel && !puestas.has(this.sel.id) && !mias.has(this.sel.id)) this.sel = null;
     this.pintar();
   }
 
@@ -171,7 +186,8 @@ export class Tablero {
   }
 
   // destino: { tipo: 'jugada', idx, pos } | { tipo: 'nueva' } | { tipo: 'mano', pos }
-  soltarEn(destino, id = this.sel?.id) {
+  // sinElla: la posición del destino se contó ya sin la ficha que se mueve (así lo hace la mesa 3D)
+  soltarEn(destino, id = this.sel?.id, sinElla = false) {
     if (!id) return;
     if (!this.editable) { this.avisar('Ahora mismo solo puedes mirar: espera a tu turno.'); this.sel = null; return this.pintar(); }
     const desde = this.dondeEsta(id);
@@ -181,12 +197,12 @@ export class Tablero {
     }
     // si se mueve dentro de la misma jugada, corregir el índice tras quitarla
     let pos = destino.pos;
-    if (destino.tipo === 'jugada' && desde === destino.idx) { const i0 = this.jugadas[desde].findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
-    if (destino.tipo === 'mano' && desde === 'mano') { const i0 = this.mano.findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
+    if (!sinElla && destino.tipo === 'jugada' && desde === destino.idx) { const i0 = this.jugadas[desde].findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
+    if (!sinElla && destino.tipo === 'mano' && desde === 'mano') { const i0 = this.mano.findIndex((x) => x.id === id); if (pos != null && i0 < pos) pos--; }
     const jugadaDestino = destino.tipo === 'jugada' ? this.jugadas[destino.idx] : null;
     const f = this.quitar(id, !(destino.tipo === 'jugada' && desde === destino.idx));
     if (!f) return;
-    if (destino.tipo === 'jugada' && jugadaDestino) { jugadaDestino.splice(pos ?? jugadaDestino.length, 0, f); this.partirSiRepetida(jugadaDestino, f); }
+    if (destino.tipo === 'jugada' && jugadaDestino) { jugadaDestino.splice(Math.min(pos ?? jugadaDestino.length, jugadaDestino.length), 0, f); this.partirSiRepetida(jugadaDestino, f); }
     else if (destino.tipo === 'nueva') this.jugadas.push([f]);
     else { this.mano.splice(pos ?? this.mano.length, 0, f); if (desde === 'mano') this.modoOrden = null; }
     this.sel = null;

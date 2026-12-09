@@ -304,6 +304,7 @@ export class Fichas3D {
     const filas = [];
     const cerrar = () => { if (fila.length) filas.push({ z, items: fila, ancho: anchoFila }); fila = []; anchoFila = 0; };
     jugadas.forEach((j, idx) => {
+      if (!j.length) return; // (mientras arrastras, la jugada de la que sale la ficha puede quedarse vacía)
       const a = j.length * pasoJ;
       const hueco = fila.length ? 0.07 : 0;
       if (fila.length && anchoFila + hueco + a > ancho(z + (z < 0 ? -filaJ / 2 : filaJ / 2))) { cerrar(); z += filaJ; }
@@ -400,12 +401,18 @@ export class Fichas3D {
       const sig = enFila.find((m) => m.x > p.x);
       return { tipo: 'mano', pos: sig ? sig.pos : enFila[enFila.length - 1].pos + 1 };
     }
+    // la jugada más cercana (con margen a los lados y entre filas); si no hay ninguna cerca, jugada nueva
+    let mejor = null, dmin = Infinity;
     for (const j of jugadas) {
-      if (Math.abs(p.z - j.z) < filaJ * 0.55 && p.x > j.x0 - pasoJ * 1.3 && p.x < j.x1 + pasoJ * 1.3) {
-        let pos = j.centros.findIndex((c) => p.x < c);
-        if (pos < 0) pos = j.centros.length;
-        return { tipo: 'jugada', idx: j.idx, pos };
-      }
+      if (!j.centros.length) continue;
+      const dz = Math.abs(p.z - j.z); if (dz > filaJ * 0.8) continue;
+      const dx = p.x < j.x0 ? j.x0 - p.x : p.x > j.x1 ? p.x - j.x1 : 0; if (dx > pasoJ * 1.25) continue;
+      const d = dx + dz * 0.6; if (d < dmin) { dmin = d; mejor = j; }
+    }
+    if (mejor) {
+      let pos = mejor.centros.findIndex((c) => p.x < c);
+      if (pos < 0) pos = mejor.centros.length;
+      return { tipo: 'jugada', idx: mejor.idx, pos };
     }
     return { tipo: 'nueva' };
   }

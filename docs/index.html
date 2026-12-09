@@ -149,7 +149,7 @@ npm start</code></pre>
         <h4>Un minijuego cada ronda</h4>
         <p>Cuando los 4 habéis jugado vuestro turno se acaba la ronda. Se barajan las cartas, sale el minijuego y su pantalla de instrucciones (vista previa, pasos y el mando animado), cada uno pulsa «¡Listo!», cuenta atrás… y jugáis los 4 a la vez, en 3D y con vuestros personajes. Mientras dura, el reloj del turno está parado.</p>
         <ul>
-          <li><b>Premios</b>: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. En el 2 contra 2, los ganadores devuelven 1 y los perdedores roban 1. Un minijuego nunca te deja sin fichas.</li>
+          <li><b>Premios</b>: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º se queda igual y 4º roba 1. Si empatáis, mismo puesto y mismo premio. En el 2 contra 2, los ganadores devuelven 1 y los perdedores roban 1. Un minijuego nunca te deja sin fichas.</li>
           <li><b>Minijuegos</b> (32): Carrera de mantequilla, Ojo al huevo, Punto de tostado, Croqueta caliente, Cuenta patos, Tira y afloja, La tarta sorpresa, Los trileros, Globo explosivo, Cuenta hasta diez, Simón dice, Torre de fichas, Diana, Caza topos, Luz roja luz verde, Colores trampa, Cohete de gaseosa, Comilona de churros, Carrera de caracoles, Regata de barreños, Pesca rápida, Aparca el carrito, Paracaídas, Bolos de botellas, Salto de rana, La ruleta, Tres puertas, Cuentas de taberna, ¿De quién es la sombra?, ¿Cuántas fichas?, Mayor o menor y ¿Quién falta? No se repite ninguno hasta que salen todos.</li>
         </ul>
       </article>
@@ -169,17 +169,21 @@ npm start</code></pre>
     <h3 class="sub-titulo">Isla Fiesta: el modo tablero</h3>
     <div class="dos">
       <article class="tarjeta">
-        <h4>Minijuego, dados y a avanzar</h4>
-        <p>El anfitrión elige el modo en la sala. Cada ronda empieza con uno de los 32 minijuegos: el 1º tira 3 dados, el 2º tira 2 y el 3º y el 4º tiran 1 (en parejas, los que ganan tiran 2). Luego cada uno tira y avanza por un camino de 52 casillas: el Muelle, el Mercado, la Taberna y el Faro. Gana el primero en llegar al faro, o el que vaya más lejos tras 12 rondas.</p>
+        <h4>Votación, minijuego, dados y a avanzar</h4>
+        <p>El anfitrión elige el modo en la sala. Cada ronda salen tres minijuegos y se vota (si hay empate, decide una ruleta). En el minijuego, el 1º tira 3 dados, el 2º tira 2 y el 3º y el 4º tiran 1; si empatáis, mismo premio. Luego cada uno tira y avanza por un camino de 52 casillas: el Muelle, el Mercado, la Taberna y el Faro. Gana el primero en llegar al faro, o el que vaya más lejos tras 12 rondas.</p>
+        <ul>
+          <li><b>Duelos</b>: si caes donde hay otro, minijuego 1 contra 1. El que gana avanza 3 y el otro retrocede 3.</li>
+          <li><b>Eventos</b> cada 3 rondas: ola gigante, viento a favor, tiburón, remolino, lluvia de dados o día de regalos.</li>
+        </ul>
       </article>
       <article class="tarjeta">
-        <h4>Las casillas</h4>
+        <h4>Casillas y objetos</h4>
         <ul class="eventos">
           <li><b>Verde</b>: +3 casillas. <b>Roja</b>: −3.</li>
-          <li><b>Amarilla</b>: tiras otro dado.</li>
-          <li><b>Morada</b>: te cambias el sitio con el de delante.</li>
+          <li><b>Amarilla</b>: tiras otro dado. <b>Morada</b>: te cambias con el de delante.</li>
           <li><b>Naranja</b>: tormenta, los demás retroceden 2.</li>
-          <li><b>Turquesa</b>: barco, un atajo hacia delante. <b>Rosa</b>: tobogán, resbalas hacia atrás.</li>
+          <li><b>Turquesa</b>: barco, atajo. <b>Rosa</b>: tobogán, hacia atrás.</li>
+          <li><b>Regalo</b>: un objeto. Antes de tirar puedes usar uno: dado extra, dados trucados (4, 5 o 6), trampa (quien caiga retrocede 5) o rayo (el primero retrocede 4).</li>
         </ul>
       </article>
     </div>
