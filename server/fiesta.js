@@ -30,7 +30,10 @@
 // Premios según el puesto: 1º devuelve 2 fichas al pozo, 2º devuelve 1, 3º nada, 4º roba 1.
 // (En el 2 contra 2: los ganadores devuelven 1 cada uno y los perdedores roban 1.)
 
-export const MINIJUEGOS = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre', 'diana', 'topos', 'semaforo', 'colores'];
+import { JUEGOS2, MINIJUEGOS2, MS_PULSO } from './fiesta2.js';
+
+export const MINIJUEGOS1 = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre', 'diana', 'topos', 'semaforo', 'colores'];
+export const MINIJUEGOS = [...MINIJUEGOS1, ...MINIJUEGOS2];
 export const MS_PRESENTACION = 4200, MS_INSTRUCCIONES = 16000, MS_CUENTA = 3000;
 export const MS_RESULTADOS = 7000;
 export const PREMIO_POR_PUESTO = [-2, -1, 0, 1]; // negativo: fichas que devuelves al pozo; positivo: las que robas
@@ -81,7 +84,7 @@ export function empezarFiesta(p, juego = null) {
   const ids = p.jugadores.map((j) => j.id);
   juego ??= elegirJuego(p);
   p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + MS_PRESENTACION, ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0, listos: {} };
-  if (juego === 'espagueti') { const m = ids.slice().sort(() => p.rng() - 0.5); p.fiesta.equipos = [m.slice(0, 2), m.slice(2)]; }
+  if ((juego === 'espagueti' || JUEGOS2[juego]?.equipos) && ids.length >= 4) { const m = ids.slice().sort(() => p.rng() - 0.5); p.fiesta.equipos = [m.slice(0, 2), m.slice(2)]; }
   p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: MS_PRESENTACION, equipos: p.fiesta.equipos || null, texto: `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
   p.cambio();
 }
@@ -89,8 +92,9 @@ export function empezarFiesta(p, juego = null) {
 // No repite minijuego hasta que hayan salido todos
 function elegirJuego(p) {
   p.jugadosFiesta ??= [];
-  let libres = MINIJUEGOS.filter((m) => !p.jugadosFiesta.includes(m));
-  if (!libres.length) { p.jugadosFiesta = []; libres = MINIJUEGOS; }
+  const todos = p.jugadores.length >= 4 ? MINIJUEGOS : MINIJUEGOS.filter((m) => m !== 'espagueti' && !JUEGOS2[m]?.equipos);
+  let libres = todos.filter((m) => !p.jugadosFiesta.includes(m));
+  if (!libres.length) { p.jugadosFiesta = []; libres = todos; }
   const j = libres[Math.floor(p.rng() * libres.length)];
   p.jugadosFiesta.push(j);
   return j;
@@ -112,6 +116,7 @@ function empezarJuego(p) {
   const f = p.fiesta, t = p.ahora();
   f.fase = 'juego'; f.t0 = t;
   const extra = {};
+  if (JUEGOS2[f.juego]) JUEGOS2[f.juego].empezar(p, f, t, extra);
   switch (f.juego) {
     case 'mantequilla': f.finFase = t + MS_MANTEQUILLA; f.llegada = {}; break;
     case 'huevo': f.tYa = t + 1500 + Math.floor(p.rng() * 3500); f.finFase = f.tYa + MS_HUEVO_MAX; f.reaccion = {}; f.falso = {}; break;
@@ -220,6 +225,12 @@ export function accionFiesta(p, id, accion, valor) {
     if (t - (f.ultimoPulso[id] || -Infinity) < MS_ENTRE_PULSOS) return false;
     f.ultimoPulso[id] = t; f.pulsos[id] += 1; return true;
   };
+  const J = JUEGOS2[f.juego];
+  if (J) {
+    const r = accion === 'pulsar' ? J.pulsar?.(p, f, id, t, valor, pulso) : accion === 'elegir' ? J.elegir?.(p, f, id, t, Number(valor)) : false;
+    if (r === 'fin') terminarJuego(p);
+    return !!r;
+  }
   if (accion === 'pulsar') {
     switch (f.juego) {
       case 'mantequilla':
@@ -363,6 +374,10 @@ function terminarJuego(p) {
   const nombre = (id) => p.jugador(id)?.nombre || '';
   let orden = [], detalle = {}, extra = {}, equipos = null;
   const porValor = (val) => f.ids.slice().sort((a, b) => val(a) - val(b) || p.rng() - 0.5);
+  if (JUEGOS2[f.juego]) {
+    const r = JUEGOS2[f.juego].resultado(p, f, t);
+    orden = r.orden; detalle = r.detalle; Object.assign(extra, r.extra || {}); equipos = r.equipos || null;
+  }
   switch (f.juego) {
     case 'mantequilla':
       orden = porValor((id) => (f.llegada[id] != null ? f.llegada[id] - 1e13 : -f.pulsos[id]));
@@ -465,19 +480,20 @@ function terminarJuego(p) {
   const premio = {};
   if (equipos) { equipos.ganan.forEach((id) => { premio[id] = -1; }); equipos.pierden.forEach((id) => { premio[id] = 1; }); }
   else orden.forEach((id, i) => { premio[id] = PREMIO_POR_PUESTO[i] ?? 0; });
-  for (const id of orden) aplicarPremio(p, p.jugador(id), premio[id]);
   const puestos = equipos ? orden.map((id) => (equipos.ganan.includes(id) ? 1 : 3)) : orden.map((_, i) => i + 1);
+  orden.forEach((id, i) => { const r = aplicarPremio(p, p.jugador(id), premio[id], puestos[i]); if (r !== undefined) premio[id] = r; });
   f.fase = 'fin'; f.finFase = t + MS_RESULTADOS; f.orden = orden;
   const ganador = orden[0];
   p.avisar({
-    tipo: 'fiesta', fase: 'fin', juego: f.juego, orden, puestos, detalle, premio, ...extra,
+    tipo: 'fiesta', fase: 'fin', juego: f.juego, orden, puestos, detalle, premio, premioTipo: p.premioTipo || 'fichas', ...extra,
     texto: equipos ? `¡Ganan ${equipos.ganan.map(nombre).join(' y ')}!` : `¡${nombre(ganador)} gana el minijuego!`
   });
   p.cambio();
 }
 
 // Devolver fichas al pozo (nunca te quedas sin ninguna: el minijuego no puede darte la partida) o robar
-function aplicarPremio(p, j, n) {
+function aplicarPremio(p, j, n, puesto) {
+  if (p.premioFiesta) return p.premioFiesta(j, n, puesto);
   if (!j || !n) return;
   if (n > 0) { for (let i = 0; i < n; i++) p.robar(j); return; }
   for (let i = 0; i < -n && j.mano.length > 1; i++) {
@@ -496,6 +512,7 @@ export function ticFiesta(p) {
   if (f.fase === 'instrucciones') { if (t >= f.finFase) empezarCuenta(p); return; }
   if (f.fase === 'cuenta') { if (t >= f.finFase) empezarJuego(p); return; }
   if (f.fase === 'fin') { if (t >= f.finFase) p.acabarFiesta(); return; }
+  if (JUEGOS2[f.juego]?.tic && JUEGOS2[f.juego].tic(p, f, t) === 'fin') return terminarJuego(p);
   if (f.juego === 'huevo' && !f.yaAvisado && t >= f.tYa) { f.yaAvisado = true; p.avisar({ tipo: 'fiesta', fase: 'ya' }); }
   if ((f.juego === 'mantequilla' || f.juego === 'espagueti' || f.juego === 'globo' || f.juego === 'semaforo') && t - f.marcador >= 200) {
     f.marcador = t;
@@ -514,6 +531,7 @@ export function botFiesta(p, bot) {
   // en la pantalla de instrucciones, el bot «lee» un poco y pulsa «¡Listo!»
   if (f.fase === 'instrucciones') { if (t - f.tInstr >= b.listo) accionFiesta(p, id, 'listo'); return; }
   if (f.fase !== 'juego') return;
+  if (JUEGOS2[f.juego]) { const a = JUEGOS2[f.juego].bot(p, f, id, b, t, rng); if (a) accionFiesta(p, id, a[0], a[1]); return; }
   switch (f.juego) {
     case 'mantequilla': case 'espagueti': if (rng() < b.fuerza) accionFiesta(p, id, 'pulsar'); break;
     case 'huevo':

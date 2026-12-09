@@ -9,6 +9,8 @@ process.env.ESC_LIMPIO ??= '1';
 process.env.ESC_RES ??= '1.25'; // resolución de las mallas que usa el juego (más alto = más ligero)
 const { mallar } = await import('../motor.mjs');
 const { construirHuesos, pesar, escribirGLBconPiel } = await import('../esqueleto.mjs');
+const { fijarAjustes } = await import('./base.mjs');
+const { AJUSTES } = await import('./ajustes.mjs');
 const aqui = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const salida = resolve(args[0] && !/^[a-z_]+$/.test(args[0]) ? args.shift() : join(aqui, '..', '..', '..', 'client', 'public', 'models'));
@@ -17,11 +19,15 @@ const archivos = readdirSync(join(aqui, 'personajes')).filter((f) => f.endsWith(
 for (const f of archivos) {
   const mod = await import(pathToFileURL(join(aqui, 'personajes', f)).href);
   const t0 = Date.now();
+  const aj = AJUSTES[mod.ficha.id] || {};
+  fijarAjustes(aj);
   const E = mod.esculpir();
+  fijarAjustes({});
   const mallas = mallar(E);
   const tris = mallas.reduce((s, m) => s + m.indice.length / 3, 0);
   const H = construirHuesos(E.esqueleto);
   pesar(mallas, H, E.esqueleto, E.piezas);
+  if (aj.escala) escalar(mallas, H, aj.escala); // proporciones propias: malla y huesos a la vez, después de pesar
   // menos llamadas de dibujo: las piezas con el mismo material se juntan en una sola malla
   const juntas = juntar(mallas);
   const ruta = join(salida, f.replace('.mjs', '.glb'));
@@ -50,4 +56,17 @@ function juntar(mallas) {
     }
     return { ...g[0], nombre: g[0].material.nombre || g.map((m) => m.nombre).join('+'), pos, nor, col, joints, weights, indice };
   });
+}
+
+// Estira el personaje: ancho (x), alto (y) y fondo (z). Los pies se quedan en el suelo (y = 0).
+function escalar(mallas, H, [sx, sy, sz]) {
+  const e = (p) => [p[0] * sx, p[1] * sy, p[2] * sz];
+  for (const m of mallas) {
+    for (let i = 0; i < m.pos.length; i += 3) {
+      m.pos[i] *= sx; m.pos[i + 1] *= sy; m.pos[i + 2] *= sz;
+      let nx = m.nor[i] / sx, ny = m.nor[i + 1] / sy, nz = m.nor[i + 2] / sz; const l = Math.hypot(nx, ny, nz) || 1;
+      m.nor[i] = nx / l; m.nor[i + 1] = ny / l; m.nor[i + 2] = nz / l;
+    }
+  }
+  for (const h of H) { h.pos = e(h.pos); if (h.seg) h.seg = h.seg.map(e); h.r *= (sx + sz) / 2; }
 }

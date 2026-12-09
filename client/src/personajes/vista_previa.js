@@ -8,7 +8,7 @@ import { acabado } from './acabado.js';
 
 const cargador = new GLTFLoader();
 const modelos = new Map();
-const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=7`)); return modelos.get(id); };
+const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=8`)); return modelos.get(id); };
 
 export class VistaPrevia {
   constructor(contenedor) {

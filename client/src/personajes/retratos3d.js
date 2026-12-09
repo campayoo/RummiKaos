@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { acabado } from './acabado.js';
 
-const VERSION = 'v10';
+const VERSION = 'v11';
 // un color de acento por personaje (el fondo es oscuro, con un halo de ese color detrás)
 const ACENTO = {
   platano: '#e3a33b', cactus: '#d9483b', tostada: '#3a9a91', aguacate: '#c98a3a', pato: '#3f8fd6', ficha: '#e3a33b', croqueta: '#7d62c4',
@@ -51,7 +51,7 @@ export async function generarRetratos(catalogo) {
   const salida = { ...guardados };
   for (const k of faltan) {
     try {
-      const g = await loader.loadAsync(`/models/${catalogo[k].modelo}.glb?v=7`);
+      const g = await loader.loadAsync(`/models/${catalogo[k].modelo}.glb?v=8`);
       const obj = acabado(g.scene);
       obj.rotation.y = -0.32; // tres cuartos
       scene.add(obj);

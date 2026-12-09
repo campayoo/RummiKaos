@@ -11,6 +11,10 @@ const O = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== un
 export const VINILO = { rugosidad: 0.4, metal: 0, nombre: 'vinilo' };
 const mat = (m) => (!m || m === 'piel' ? VINILO : m);
 export const ESC = () => Number(process.env.ESC_RES) || 1;
+// Ajustes por personaje (cara más expresiva): generar.mjs los fija antes de esculpir cada uno
+let AJ = {};
+export function fijarAjustes(a) { AJ = a || {}; }
+const con = (clave, o) => ({ ...o, ...(AJ[clave] || {}) });
 export const res = (h) => h * ESC();
 
 /** Marco de una cara sobre un elipsoide (centro c, radios R): punto de la superficie para (x, y) del frente. */
@@ -28,21 +32,44 @@ export function cara(c, R) {
 }
 
 /** Ojos de dibujo: óvalo negro brillante con dos brillos blancos (sin párpados ni blanco del ojo). */
-export function ojos(piezaOjo, piezaBrillo, F, { sep = 0.088, y = -0.035, ancho = 0.038, alto = 0.052, color = '#17121a', iris = '#3b2f4f', mira = 0 } = {}) {
+export function ojos(piezaOjo, piezaBrillo, F, opciones = {}) {
+  const { sep = 0.088, y = -0.035, ancho = 0.038, alto = 0.052, color = '#17121a', iris = '#3b2f4f', mira = 0, pestanas = true, aro = null } = con('ojos', opciones);
+  const irisC = AJ.iris || iris;
   for (const s of [-1, 1]) {
     const { p, B, X, Y, n } = F.sup(s * sep + mira, y, 0.006);
     piezaOjo.elipsoide(p, [ancho, alto, 0.016], { base: B, color, k: 0.002 });
-    if (iris) piezaOjo.elipsoide(suma(p, por(Y, -alto * 0.55)), [ancho * 0.8, alto * 0.45, 0.02], { base: B, op: 'pinta', color: iris, suave: 0.008 });
+    if (irisC) {
+      // iris grande, con un aro más claro abajo y la pupila oscura en el centro
+      piezaOjo.elipsoide(suma(p, por(Y, -alto * 0.18)), [ancho * 0.8, alto * 0.7, 0.02], { base: B, op: 'pinta', color: irisC, suave: 0.006 });
+      piezaOjo.elipsoide(suma(p, por(Y, -alto * 0.5)), [ancho * 0.6, alto * 0.3, 0.02], { base: B, op: 'pinta', color: aro || aclarar(irisC, 0.45), suave: 0.008 });
+      piezaOjo.elipsoide(suma(p, por(Y, -alto * 0.08)), [ancho * 0.42, alto * 0.42, 0.022], { base: B, op: 'pinta', color: '#0b080c', suave: 0.004 });
+    }
     // brillos (arriba hacia fuera, y uno pequeño abajo)
-    const b1 = suma(suma(suma(p, por(X, -s * ancho * 0.12)), por(Y, alto * 0.38)), por(n, 0.011));
-    piezaBrillo.elipsoide(b1, [ancho * 0.4, alto * 0.32, 0.006], { base: B, color: '#ffffff', k: 0.001 });
-    const b2 = suma(suma(suma(p, por(X, s * ancho * 0.4)), por(Y, -alto * 0.42)), por(n, 0.01));
-    piezaBrillo.esfera(b2, ancho * 0.16, { color: '#ffffff', k: 0.001 });
+    const b1 = suma(suma(suma(p, por(X, -s * ancho * 0.18)), por(Y, alto * 0.34)), por(n, 0.011));
+    piezaBrillo.elipsoide(b1, [ancho * 0.42, alto * 0.34, 0.006], { base: B, color: '#ffffff', k: 0.001 });
+    const b2 = suma(suma(suma(p, por(X, s * ancho * 0.38)), por(Y, -alto * 0.4)), por(n, 0.01));
+    piezaBrillo.esfera(b2, ancho * 0.17, { color: '#ffffff', k: 0.001 });
+    // línea de pestañas arriba, más gruesa hacia fuera, con un pequeño rabillo
+    if (pestanas) {
+      const arco = [-0.85, -0.35, 0.2, 0.75, 1.02].map((t) => F.sup(s * sep + mira + s * t * ancho, y + alto * (0.95 - 0.35 * t * t) + 0.004, -0.004).p);
+      piezaOjo.cadena(arco, ancho * 0.12, ancho * 0.2, { color: '#140e12', k: 0.002 });
+      const r0 = F.sup(s * sep + mira + s * ancho * 1.02, y + alto * 0.6, -0.004).p, r1 = F.sup(s * sep + mira + s * ancho * 1.35, y + alto * 0.85, -0.003).p;
+      piezaOjo.cono(r0, r1, ancho * 0.16, ancho * 0.05, { color: '#140e12', k: 0.002 });
+    }
   }
+}
+function oscurecer(hex, t) {
+  const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v * (1 - t)));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+function aclarar(hex, t) {
+  const n = parseInt(hex.slice(1), 16), c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => Math.round(v + (255 - v) * t));
+  return '#' + c.map((v) => v.toString(16).padStart(2, '0')).join('');
 }
 
 /** Cejas cortas y redondeadas. alza > 0: cara contenta / sorprendida; < 0: pícaro. */
-export function cejas(pieza, F, { sep = 0.075, y = 0.045, largo = 0.03, grosor = 0.007, alza = 0.006, color = '#3a2418' } = {}) {
+export function cejas(pieza, F, opciones = {}) {
+  const { sep = 0.075, y = 0.045, largo = 0.03, grosor = 0.007, alza = 0.006, color = '#3a2418' } = con('cejas', opciones);
   for (const s of [-1, 1]) {
     const a = F.sup(s * (sep - largo * 0.6), y - alza * 0.3, -0.002).p;
     const m = F.sup(s * sep, y + alza * 0.5, -0.004).p;
@@ -52,7 +79,23 @@ export function cejas(pieza, F, { sep = 0.075, y = 0.045, largo = 0.03, grosor =
 }
 
 /** Boca. tipo: 'sonrisa' (arco fino), 'abierta' (D con lengua), 'gato' (:3), 'chula' (media sonrisa). */
-export function boca(pieza, F, { y = -0.1, ancho = 0.035, tipo = 'sonrisa', color = '#5a2228', lengua = '#ff7f8e' } = {}) {
+export function boca(pieza, F, opciones = {}) {
+  const { y = -0.1, ancho = 0.035, tipo = 'sonrisa', color = '#5a2228', lengua = '#ff7f8e' } = con('boca', opciones);
+  if (tipo === 'risa' || tipo === 'dientes') {
+    // boca abierta en D con la fila de dientes arriba (risa) o sonrisa ancha enseñando dientes
+    const { p, B, Y, n } = F.sup(0, y, 0.008);
+    const an = Math.max(0.03, ancho) * (tipo === 'dientes' ? 1.45 : 1.3), al = Math.max(0.03, ancho) * (tipo === 'dientes' ? 0.6 : 0.95);
+    pieza.elipsoide(p, [an, al, 0.014], { base: B, color, k: 0.002 });
+    pieza.caja(suma(p, por(Y, al * 0.95)), [an * 1.6, al * 0.7, 0.05], { base: B, op: 'corta', k: 0.004 });
+    pieza.elipsoide(suma(suma(p, por(Y, al * 0.12)), por(n, 0.006)), [an * 0.85, al * 0.26, 0.01], { base: B, color: '#fbf7ef', k: 0.002 });
+    if (tipo === 'risa') pieza.elipsoide(suma(suma(p, por(Y, -al * 0.55)), por(n, 0.004)), [an * 0.5, al * 0.28, 0.012], { base: B, op: 'pinta', color: lengua, suave: 0.005 });
+    return;
+  }
+  if (tipo === 'o') {
+    const { p, B } = F.sup(0, y, 0.006);
+    pieza.elipsoide(p, [Math.max(0.03, ancho) * 0.55, Math.max(0.03, ancho) * 0.68, 0.014], { base: B, color, k: 0.002 });
+    return;
+  }
   if (tipo === 'abierta') {
     const { p, B, Y, n } = F.sup(0, y, 0.008);
     pieza.elipsoide(p, [ancho, ancho * 0.8, 0.014], { base: B, color, k: 0.002 });
@@ -93,8 +136,8 @@ export function manopla(P, { c, s, r = 0.046, color }) {
 export function cuerpo(E, o) {
   const hP = res(o.hPiel ?? 0.0095), hR = res(o.hRopa ?? 0.0105);
   const piel = o.piezaPiel || E.pieza('piel', VINILO, { resolucion: hP }).pincel({ color: o.piel, tex: 'liso', k: 0.02 });
-  const ropa = E.pieza('ropa', mat(o.matRopa) === VINILO ? VINILO : (o.matRopa || 'tela'), { resolucion: hR }).pincel({ color: o.ropa, tex: 'liso', k: 0.03 });
-  const pant = E.pieza('piernas', mat(o.matPantalon) === VINILO ? VINILO : (o.matPantalon || 'tela'), { resolucion: hR }).pincel({ color: o.pantalon || o.ropa, tex: 'liso', k: 0.02 });
+  const ropa = E.pieza('ropa', mat(o.matRopa) === VINILO ? VINILO : (o.matRopa || 'tela'), { resolucion: hR }).pincel({ color: o.ropa, tex: o.matRopa && o.matRopa !== 'tela' ? 'liso' : 'tela', k: 0.03 });
+  const pant = E.pieza('piernas', mat(o.matPantalon) === VINILO ? VINILO : (o.matPantalon || 'tela'), { resolucion: hR }).pincel({ color: o.pantalon || o.ropa, tex: o.matPantalon && o.matPantalon !== 'tela' ? 'liso' : 'tela', k: 0.02 });
   const zap = E.pieza('zapatos', mat(o.matZapato || 'cuero') === VINILO ? VINILO : (o.matZapato || { rugosidad: 0.5, metal: 0, nombre: 'zapato' }), { resolucion: hR }).pincel({ color: o.zapato || '#5a3a26', tex: 'liso', k: 0.015 });
   const manos = o.guantes ? E.pieza('guantes', o.matGuantes || 'tela', { resolucion: res(0.008) }).pincel({ color: o.guantes, tex: 'liso', k: 0.01 }) : piel;
   const ancho = o.ancho ?? 1;
@@ -107,6 +150,11 @@ export function cuerpo(E, o) {
     ropa.elipsoide([0, 0.4, -0.005], [0.105 * ancho, 0.06, 0.085], { k: 0.05 });
   }
   if (!o.sinCuello) piel.cono([0, 0.4, 0], [0, 0.52, 0], 0.05, 0.05, { k: 0.02 });
+  if (!o.sinTronco && !o.sinCosturas && o.ropa) {
+    const osc = oscurecer(o.ropa, 0.28);
+    for (const s of [-1, 1]) ropa.cadena([[s * 0.132 * ancho, 0.2, 0.01], [s * 0.138 * ancho, 0.3, 0.01], [s * 0.112 * ancho, 0.42, 0.0]], 0.003, 0.003, { op: 'pinta', color: osc, suave: 0.002 }); // costuras laterales
+    ropa.toro([0, 0.44, 0.0], 0.06, 0.012, { color: oscurecer(o.ropa, 0.12), k: 0.006 }); // cuello
+  }
 
   // brazos
   const J = {};
@@ -120,7 +168,7 @@ export function cuerpo(E, o) {
     hueso('codo_' + L);
     (o.manga === 'corta' ? piel : brazos).cono(codo, muneca, 0.032 * gb, 0.03 * gb, { k: 0.015 });
     if (o.manga === 'corta') ropa.esfera(codo, 0.036, { k: 0.02 });
-    if (o.puno) ropa.toro(suma(muneca, [0, 0.008, 0]), 0.032, 0.012, { color: o.puno, k: 0.008, base: [[1, 0, 0], [0, 0, 1], [0, -1, 0]] });
+    if (o.puno) ropa.toro(suma(muneca, [0, 0.008, 0]), 0.032, 0.012, { color: o.puno, k: 0.008 });
     hueso('mano_' + L);
     manopla(manos, { c: mano, s, color: o.guantes || o.piel });
     hueso(antes);
@@ -174,4 +222,14 @@ export function piezasCara(E) {
 export function esqueleto(E, J, P, { tope = 0.95, cabezaPiezas = [] } = {}) {
   E.esqueleto = { cadera: 0.2, columna: 0.29, pecho: 0.38, cuello: 0.44, cabeza: 0.5, tope, brazos: J, piernas: P,
     cabezaPiezas: ['ojos', 'brillos', 'rasgos', 'boca', ...cabezaPiezas] };
+}
+
+/** Cara sobre una superficie plana que mira a +Z (fichas, cartas, cajas). */
+export function caraPlana(Cf) {
+  return { c: Cf, sup: (x, y, h = 0) => ({ p: suma(Cf, [x, y, -h + 0.002]), n: [0, 0, 1], B: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], X: [1, 0, 0], Y: [0, 1, 0] }) };
+}
+/** Cara sobre un cilindro vertical de radio r (tazas, jarras, latas…). */
+export function caraCilindro(Cf, r) {
+  return { c: Cf, sup: (x, y, h = 0) => { const a = x / r; const n = [Math.sin(a), 0, Math.cos(a)], X = [Math.cos(a), 0, -Math.sin(a)];
+    return { p: [Cf[0] + Math.sin(a) * (r - h + 0.002), Cf[1] + y, Cf[2] + Math.cos(a) * (r - h + 0.002)], n, B: [X, [0, 1, 0], n], X, Y: [0, 1, 0] }; } };
 }

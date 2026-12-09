@@ -36,18 +36,18 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 <table>
   <tr>
     <td width="50%" valign="top"><img src="docs/img/partida.jpg" alt="La mesa de la taberna con el atril y los rivales"><br><b>Trampas a la vista.</b> Esconder, espiar y acusar son parte del juego, y se notan: la cabeza de tu personaje te delata.</td>
-    <td width="50%" valign="top"><img src="docs/img/instrucciones.jpg" alt="Pantalla de instrucciones de Caza topos con la vista previa y los cuatro jugadores"><br><b>16 minijuegos entre rondas.</b> Antes de cada uno, su pantalla de instrucciones con vista previa, mando animado y «¡Listo!» de cada jugador.</td>
+    <td width="50%" valign="top"><img src="docs/img/instrucciones.jpg" alt="Pantalla de instrucciones de Caza topos con la vista previa y los cuatro jugadores"><br><b>32 minijuegos entre rondas.</b> Antes de cada uno, su pantalla de instrucciones con vista previa, mando animado y «¡Listo!» de cada jugador.</td>
   </tr>
   <tr>
-    <td valign="top"><img src="docs/img/catalogo.jpg" alt="Catálogo de personajes con el escaparate 3D y los acabados"><br><b>50 personajes que se mejoran.</b> Esculpidos por código con su esqueleto. Jugando ganas puntos de taberna para acabados de noche, cromo, oro o neón.</td>
+    <td valign="top"><img src="docs/img/catalogo.jpg" alt="Catálogo de personajes con el escaparate 3D y los acabados"><br><b>80 personajes que se mejoran.</b> Esculpidos por código con su esqueleto. Jugando ganas puntos de taberna para acabados de noche, cromo, oro o neón.</td>
     <td valign="top"><img src="docs/img/diana.jpg" alt="Diana: cuatro mirillas de colores sobre una diana gigante"><br><b>Multijugador justo.</b> El servidor manda: valida cada jugada, cada uno recibe solo lo suyo y los minijuegos de reflejos no dependen del ping.</td>
   </tr>
 </table>
 
 <details>
-<summary><b>Los 50 personajes</b></summary>
+<summary><b>Los 80 personajes</b></summary>
 <br>
-<img src="docs/img/reparto.jpg" alt="Los 50 personajes de RummiKaos" width="860">
+<img src="docs/img/reparto.jpg" alt="Los 80 personajes de RummiKaos" width="860">
 </details>
 
 ## Cómo se juega
@@ -69,7 +69,7 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 
 ## Los minijuegos
 
-Dieciséis, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
+Treinta y dos, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
 
 Antes de cada uno sale su pantalla de instrucciones, como en las fiestas de consola: una vista previa del escenario en marcha, los pasos, el mando animado (qué tecla y a qué ritmo) y los cuatro jugadores. Cada uno pulsa «¡Listo!» (los bots también) y, en cuanto están todos, cuenta atrás.
 
@@ -91,6 +91,22 @@ Antes de cada uno sale su pantalla de instrucciones, como en las fiestas de cons
 | 14 | Caza topos | Darle a los topos que asoman por cinco agujeros, pero no a los gatos. |
 | 15 | Luz roja, luz verde | Correr machacando solo en verde; si te pillan en rojo, atrás. |
 | 16 | Colores trampa | Elegir el color de la tinta, no el que dice la palabra. |
+| 17 | Cohete de gaseosa | Agitar la botella sin parar: la más agitada llega más alto. |
+| 18 | Comilona de churros | Comer machacando, pero parar en seco cuando sale la guindilla. |
+| 19 | Carrera de caracoles | Pulsar con ritmo: si vas demasiado rápido, el caracol resbala. |
+| 20 | Regata de barreños | Dos contra dos remando en un barreño hasta la otra orilla. |
+| 21 | Pesca rápida | Tirar de la caña en cuanto el corcho se hunda (tres picadas). |
+| 22 | Aparca el carrito | Frenar el carrito lo más cerca de la pared sin chocar. |
+| 23 | Paracaídas | Abrirlo lo más tarde posible sin estamparse. |
+| 24 | Bolos de botellas | Dos tiradas con una flecha que va y viene. |
+| 25 | Salto de rana | Batir justo antes de la línea; si la pisas, nulo. |
+| 26 | La ruleta | Parar tu ruleta y que la suerte decida los puntos. |
+| 27 | Tres puertas | Tres rondas eligiendo puerta: 1 punto, 3 puntos o una trampa. |
+| 28 | Cuentas de taberna | Elegir el resultado bueno de cada cuenta, cuanto antes mejor. |
+| 29 | ¿De quién es la sombra? | Adivinar qué cliente de la taberna es por su sombra. |
+| 30 | ¿Cuántas fichas? | Un montón de fichas se ve un momento: ¿cuántas había? |
+| 31 | Mayor o menor | Adivinar si la siguiente carta será mayor o menor. |
+| 32 | ¿Quién falta? | Cinco clientes posan; uno se va. ¿Quién? |
 
 ## Empezar
 
@@ -151,7 +167,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 43 pruebas de reglas, partidas completas entre bots, los 16 minijuegos, la pantalla de «¡Listo!» y validación |
+| Pruebas | `node --test`: 43 pruebas de reglas, partidas completas entre bots, los 32 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:
@@ -165,7 +181,7 @@ Algunas decisiones que importan:
 ```
 client/
   index.html            todas las pantallas
-  public/models/        los 50 personajes (.glb)
+  public/models/        los 80 personajes (.glb)
   src/
     main.js             pantallas, HUD, teclado y eventos
     mundo.js            escena, cámara, calidad gráfica, clics
@@ -174,7 +190,8 @@ client/
     personajes/         catálogo, animaciones y acabado
 server/
   partida.js            una partida de principio a fin
-  fiesta.js             los 16 minijuegos
+  fiesta.js             los minijuegos 1 a 16 (y el sistema de la fiesta)
+  fiesta2.js            los minijuegos 17 a 32
   reglas.js · bots.js · caos.js · salas.js · validar.js
   test/                 pruebas con node --test
 herramientas/escultura/ el escultor de personajes

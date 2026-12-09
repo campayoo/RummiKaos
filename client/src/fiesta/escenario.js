@@ -13,7 +13,7 @@ export const COLORES_FICHA = ['#d83a34', '#2f6fd8', '#e8902a', '#2a2630']; // ro
 const FUENTE = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 const cargador = new GLTFLoader();
 const modelos = new Map();
-const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=7`)); return modelos.get(id); };
+const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=8`)); return modelos.get(id); };
 
 const std = (color, rug = 0.55, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rug, metalness: metal, ...extra });
 const malla = (geo, mat) => { const m = new THREE.Mesh(geo, typeof mat === 'string' ? std(mat) : mat); m.castShadow = true; m.receiveShadow = true; return m; };
@@ -21,6 +21,7 @@ const caja = (w, h, d, mat, r = 0.04) => malla(new RoundedBoxGeometry(w, h, d, 3
 const bola = (r, mat) => malla(new THREE.SphereGeometry(r, 28, 18), mat);
 const cilindro = (r1, r2, h, mat, n = 40) => malla(new THREE.CylinderGeometry(r1, r2, h, n), mat);
 const luzMat = (color, i = 2.2) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: i });
+export { std, malla, caja, bola, cilindro, luzMat };
 
 const texSombra = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
@@ -161,11 +162,11 @@ export class Escenario {
 
   /** Monta el escenario de un minijuego con los jugadores (en el orden de la partida). */
   async montar(juego, jugadores, personajeModelo, equipos = null) {
-    this.juego = juego; this.jug = jugadores; this.equipos = equipos;
+    this.juego = juego; this.jug = jugadores; this.equipos = equipos; this.personajeModelo = personajeModelo;
     this.scene = new THREE.Scene();
     this.cosas = {}; this.temblor = 0; this.vuelos = []; this.orbita = false;
     for (const k of ['paneles', 'tartas', 'cubiletes', 'globos', 'torres', 'pulsadores', 'mirillas', 'hoyos', 'semaforo']) this[k] = null;
-    this.plato(juego === 'croqueta' || juego === 'globo' || juego === 'diana' ? '#e0533f' : juego === 'patos' || juego === 'simon' ? '#3f8fd6' : juego === 'semaforo' ? '#3aa84a' : juego === 'colores' ? '#7a4ad8' : '#e3a33b');
+    this.plato(this.acentos?.[juego] || (juego === 'croqueta' || juego === 'globo' || juego === 'diana' ? '#e0533f' : juego === 'patos' || juego === 'simon' ? '#3f8fd6' : juego === 'semaforo' ? '#3aa84a' : juego === 'colores' ? '#7a4ad8' : '#e3a33b'));
     this.munecos = new Map();
     await Promise.all(jugadores.map(async (j, i) => {
       let obj;
@@ -174,10 +175,13 @@ export class Escenario {
       m.raiz.scale.setScalar(1.25);
       this.munecos.set(j.id, m); this.scene.add(m.raiz);
     }));
-    this['montar_' + juego]?.();
+    if (this['montar_' + juego]) this['montar_' + juego](); else this.extra?.[juego]?.montar(this);
     this.ajustar();
     this.activo = true;
   }
+
+  /** Una copia del modelo 3D de un personaje del catálogo (para enseñarlo en un minijuego). */
+  async personaje3d(clave) { return clonar((await cargar(this.personajeModelo(clave))).scene); }
 
   get lista() { return this.jug.map((j) => this.munecos.get(j.id)); }
   mirar(pos, obj) { this.cam.position.copy(pos); this.cam.lookAt(obj); this.camBase = { pos: pos.clone(), obj: obj.clone() }; this.camActual = null; }

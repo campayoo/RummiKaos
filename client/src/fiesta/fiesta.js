@@ -4,6 +4,8 @@
 // y se mandan las pulsaciones.
 import * as THREE from 'three';
 import { Escenario, COLORES_JUGADOR, COLORES_FICHA } from './escenario.js';
+import { META2, JUEGOS2C, PULSAR2, ELEGIR2, BOTON2, ES_QUIZ, ES_MACHACAR2, rectOpciones } from './juegos2.js';
+import { CATALOGO } from '../personajes/catalogo.js';
 
 // control: cómo se juega (para dibujar el mando en la pantalla de instrucciones)
 //   machacar = Espacio sin parar · una = Espacio una vez · numeros:N = teclas 1..N o tocar · raton = tocar/clic
@@ -25,6 +27,7 @@ export const MINIJUEGOS = {
   semaforo: { n: 15, nombre: 'Luz roja, luz verde', reglas: 'Carrera hasta la meta, pero solo se puede correr con luz verde. Si te pillan pulsando en rojo, vuelves atrás.', pasos: ['Con luz verde, machaca para correr.', 'Con luz roja, ¡quieto!', 'Si pulsas en rojo, retrocedes.'], control: 'machacar', controles: 'Espacio o el botón, solo en verde', color: '#3aa84a', ayuda: 'CORRE' },
   colores: { n: 16, nombre: 'Colores trampa', reglas: 'Sale el nombre de un color pintado de otro color. Elige el color de la tinta, no lo que pone. Cuanto antes, más puntos.', pasos: ['Sale una palabra: «ROJO», «AZUL»…', 'Elige el color de la TINTA, no la palabra.', 'Seis rondas: rápido y sin fallar.'], control: 'numeros:4', controles: 'Pulsa 1 a 4 o toca el panel', color: '#7a4ad8', ayuda: 'EL COLOR DE LA TINTA' }
 };
+Object.assign(MINIJUEGOS, META2);
 const PREMIO_TEXTO = (n) => (n < 0 ? `devuelve ${-n} ficha${n < -1 ? 's' : ''}` : n > 0 ? `roba ${n} ficha${n > 1 ? 's' : ''}` : 'sin cambios');
 const salida = (k) => 1 + 2.7 * Math.pow(Math.min(1, k) - 1, 3) + 1.7 * Math.pow(Math.min(1, k) - 1, 2); // se pasa un poco y vuelve
 const suave = (k) => { const x = Math.min(1, Math.max(0, k)); return 1 - Math.pow(1 - x, 3); };
@@ -32,8 +35,9 @@ const PERIODO_TOSTADA = 520, DORADO = 0.57, PERIODO_TORRE = 2200, AMPLITUD_TORRE
 const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2) + 1) / 2;
 const posTorre = (ms) => Math.sin((ms / PERIODO_TORRE) * Math.PI * 2 - Math.PI / 2) * AMPLITUD_TORRE;
 const COLOR_PAN = [new THREE.Color('#e7cf9a'), new THREE.Color('#b9742e'), new THREE.Color('#1c120c')];
-const PULSAR = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'globo', 'cronometro', 'torre', 'diana', 'semaforo'];
-const ELEGIR = { tarta: 5, trileros: 3, simon: 4, topos: 5, colores: 4 };
+const PULSAR = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'globo', 'cronometro', 'torre', 'diana', 'semaforo', ...PULSAR2];
+const ELEGIR = { tarta: 5, trileros: 3, simon: 4, topos: 5, colores: 4, ...ELEGIR2 };
+const UNA_VEZ = ['huevo', 'tostada', 'cronometro', 'aparcar', 'paracaidas', 'salto'];
 export const COLORES_TRAMPA = [['ROJO', '#e0393a'], ['AZUL', '#3a7ee8'], ['AMARILLO', '#f0c53a'], ['VERDE', '#3fb85a']];
 const PER_DIANA = [1500, 1900];
 const posDiana = (ms, [a, b]) => [Math.sin((ms / PER_DIANA[0]) * Math.PI * 2 + a) * 0.95, Math.sin((ms / PER_DIANA[1]) * Math.PI * 2 + b) * 0.95];
@@ -47,6 +51,7 @@ export class Fiesta {
   constructor(o) {
     Object.assign(this, o);
     this.esc = new Escenario(this.lienzo3d);
+    this.esc.extra = JUEGOS2C; this.esc.acentos = Object.fromEntries(Object.entries(META2).map(([k, m]) => [k, m.color]));
     this.esc.alTic = (t, dt) => this.tic3d(t, dt);
     this.cx = this.lienzoHud.getContext('2d');
     this.d = null; this.imgs = new Map();
@@ -58,6 +63,7 @@ export class Fiesta {
 
   get activo() { return !!this.d; }
   get juego() { return this.d && MINIJUEGOS[this.d.juego]; }
+  get j2() { return this.d && JUEGOS2C[this.d.juego]; }
   jug(id) { return this.d?.jugadores.find((j) => j.id === id); }
   indice(id) { return this.d?.jugadores.findIndex((j) => j.id === id) ?? -1; }
   color(id) { return COLORES_JUGADOR[this.indice(id)] || TINTA; }
@@ -111,19 +117,21 @@ export class Fiesta {
           cambios: ev.cambios, inicio: ev.inicio, msEnsenar: ev.msEnsenar, secuencia: ev.secuencia, msColor: ev.msColor, visible: ev.visible,
           fases: ev.fases, topos: ev.topos, luces: ev.luces, preguntas: ev.preguntas, msPregunta: ev.msPregunta, msEntre: ev.msEntre, msAntes: ev.msAntes });
         E.orbita = false;
+        for (const k of ['picantes', 'picadas', 'ruedas', 'msRonda', 'msElegir', 'msBloqueo', 'msVisible']) if (ev[k] != null) d[k] = ev[k];
         d.jugadores.forEach((j) => { d.dardos[j.id] = { desde: t, n: 0, total: 0 }; d.puntos[j.id] = 0; });
         if (d.juego === 'semaforo') d.jugadores.forEach((j) => m(j.id)?.poner('patinar', ts));
         d.jugadores.forEach((j) => { d.torre[j.id] = { desde: t, fin: false }; });
         if (d.juego === 'patos') E.ponerCosasLago?.(ev.cosas);
+        this.j2?.alEmpezar?.(this, d);
         this.boton.hidden = !PULSAR.includes(d.juego);
-        this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR', diana: 'LANZAR', semaforo: 'CORRER' }[d.juego] || 'PULSAR';
+        this.boton.textContent = { croqueta: 'PASAR', globo: 'HINCHAR', torre: 'SOLTAR', espagueti: 'TIRAR', mantequilla: 'PULSAR', diana: 'LANZAR', semaforo: 'CORRER', ...BOTON2 }[d.juego] || 'PULSAR';
         break;
       case 'ya': d.ya = t; E.sacudir(0.15); break;
       case 'marcador': d.pulsos = ev.pulsos || {}; if (ev.pos != null) d.pos = ev.pos; break;
       case 'meta': d.meta[ev.jugador] = t; m(ev.jugador)?.poner('celebrar', ts); break;
       case 'falso': d.falso[ev.jugador] = t; m(ev.jugador)?.poner('caer', ts); break;
       case 'parado':
-        d.parado[ev.jugador] = { valor: ev.valor, t };
+        d.parado[ev.jugador] = { valor: ev.valor, t, ms: ev.ms };
         m(ev.jugador)?.poner(d.juego === 'cronometro' ? 'pulsar' : 'contento', ts);
         if (d.juego === 'cronometro') E.pulsado(this.indice(ev.jugador)); else m(ev.jugador)?.saltar(ts);
         break;
@@ -157,13 +165,14 @@ export class Fiesta {
         if (ev.jugador === this.yo()) { d.mis = ev.avance; E.sacudir(0.25); }
         break;
       case 'respuesta':
-        d.respuestas[ev.jugador] = { ...(d.respuestas[ev.jugador] || {}), [ev.i]: { ok: ev.ok, t } };
+        d.respuestas[ev.jugador] = { ...(d.respuestas[ev.jugador] || {}), [ev.i]: { ok: ev.ok, t, k: ev.k } };
         d.puntos[ev.jugador] = ev.total;
         if (ev.ok) m(ev.jugador)?.saltar(ts); else m(ev.jugador)?.poner('llorar', ts);
         setTimeout(() => { if (this.d === d && d.fase === 'juego') m(ev.jugador)?.poner('mirar', E.reloj.elapsedTime); }, 700);
         break;
       case 'fin':
-        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
+        this.j2?.finEvento?.(this, ev);
+        Object.assign(d, { fase: 'fin', tf: t, orden: ev.orden, puestos: ev.puestos, detalle: ev.detalle || {}, premio: ev.premio || {}, premioTipo: ev.premioTipo, texto: ev.texto, explota: ev.explota, real: ev.real, contenido: ev.contenido, eleccionFin: ev.eleccion, posFin: ev.pos, bueno: ev.bueno });
         this.boton.hidden = true;
         this.revelar();
         clearTimeout(this.tPodio); this.tPodio = setTimeout(() => { if (this.d === d) { d.podio = true; this.esc.montarPodio(d.orden, d.puestos); } }, 2600);
@@ -171,6 +180,7 @@ export class Fiesta {
         break;
       default: break;
     }
+    if (ev.fase !== 'fin' && ev.fase !== 'juego') this.j2?.evento?.(this, ev);
   }
 
   cerrar() {
@@ -190,21 +200,24 @@ export class Fiesta {
     if (!d || d.fase !== 'juego' || !PULSAR.includes(d.juego)) return;
     const t = performance.now();
     if (t - (this.ultPulso || 0) < 62) return; // el servidor no cuenta más rápido
-    if (['huevo', 'tostada', 'cronometro'].includes(d.juego) && (d.parado[yo] || d.falso[yo] || d.yaPulse)) return;
+    if (UNA_VEZ.includes(d.juego) && (d.parado[yo] || d.falso[yo] || d.yaPulse)) return;
+    if (this.j2?.puedePulsar && !this.j2.puedePulsar(this, d, yo, t)) return;
     if (d.juego === 'croqueta' && d.quien !== yo) return;
     if (d.juego === 'mantequilla' && d.meta[yo]) return;
     if (d.juego === 'globo' && d.falso[yo]) return;
     if (d.juego === 'torre' && (d.torre[yo]?.fin || t - d.torre[yo].desde < 250)) return;
     if (d.juego === 'diana' && ((d.dardos[yo]?.n || 0) >= 3 || t - (d.dardos[yo]?.desde || 0) < 300 || d.dardoEnviado > t - 300)) return;
     if (d.juego === 'semaforo' && d.meta[yo]) return;
+    const antes = this.ultPulso || 0;
     this.ultPulso = t;
-    if (['huevo', 'tostada', 'cronometro'].includes(d.juego)) d.yaPulse = true;
-    if (['mantequilla', 'patos', 'espagueti', 'globo'].includes(d.juego)) d.mis++;
+    if (UNA_VEZ.includes(d.juego)) d.yaPulse = true;
+    if (['mantequilla', 'patos', 'espagueti', 'globo'].includes(d.juego) || (ES_MACHACAR2(d.juego) && (d.juego !== 'caracoles' || t - antes >= 150))) d.mis++;
     if (d.juego === 'semaforo') { if (luzSemaforo(d.luces, t - d.tj)) d.mis = Math.max(d.mis, d.pulsos[yo] || 0) + 1; }
     d.pulsoVis = t;
     this.esc.pulsoMio?.(this.indice(yo), d.juego);
     if (d.juego === 'torre') this.red.fiesta('pulsar', Math.round(t - d.torre[yo].desde));
     else if (d.juego === 'diana') { d.dardoEnviado = t; this.red.fiesta('pulsar', Math.round(t - d.dardos[yo].desde)); }
+    else if (this.j2?.valorPulso) this.red.fiesta('pulsar', this.j2.valorPulso(this, d, yo, t));
     else this.red.fiesta('pulsar');
     this.boton.classList.remove('golpe'); void this.boton.offsetWidth; this.boton.classList.add('golpe');
   }
@@ -223,7 +236,26 @@ export class Fiesta {
     }
     if (d.juego === 'topos') { this.esc.mazo?.(k); }
     if (!ELEGIR[d.juego]) return;
+    if (this.j2?.puedeElegir && !this.j2.puedeElegir(this, d, yo, k)) return;
     this.red.fiesta('elegir', k);
+  }
+  /** Concursos (17-32): la pregunta que toca ahora (se queda a la vista, ya resuelta, hasta la siguiente). */
+  infoPregunta() {
+    const d = this.d; if (!d?.preguntas || d.fase !== 'juego') return { i: -1 };
+    const ms = performance.now() - d.tj - (d.msAntes || 900), i = Math.floor(ms / (d.msEntre || 4000));
+    if (ms < 0) return { i: -1, antes: true };
+    if (i >= d.preguntas.length) return { i: -1 };
+    const dentro = ms - i * (d.msEntre || 4000);
+    return { i, dentro, revelada: dentro > (d.msPregunta || 3000) };
+  }
+  preguntaActual2() { const q = this.infoPregunta(); return q.i >= 0 && !q.revelada ? q.i : -1; }
+  ayuda(t, color = TINTA, tam = 30) { const c = this.cx, pulso = this.d.pulsoVis && performance.now() - this.d.pulsoVis < 110 ? 1.04 : 1; c.save(); c.translate(480, 500); c.scale(pulso, pulso); this.titular(t, 0, 0, tam, color); c.restore(); }
+  nombrePj(id) { return CATALOGO[id]?.nombre || id; }
+  avatarPj(id, x, y, tam) {
+    const c = this.cx, i = this.img(id);
+    c.save(); c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.fillStyle = '#221b17'; c.fill(); c.clip();
+    if (i.complete && i.naturalWidth) c.drawImage(i, x - tam / 2, y - tam / 2 - tam * 0.06, tam, tam * (i.naturalHeight / i.naturalWidth));
+    c.restore(); c.lineWidth = 1.5; c.strokeStyle = 'rgba(242,230,214,.35)'; c.beginPath(); c.arc(x, y, tam / 2, 0, Math.PI * 2); c.stroke();
   }
   msMezcla() { const d = this.d; return (d.msEnsenar || 0) + (d.cambios || []).reduce((s, c) => s + c[2], 0); }
   msSimon() { const d = this.d; return (d.secuencia?.length || 5) * (d.msColor || 650) + 700; }
@@ -252,6 +284,13 @@ export class Fiesta {
     if (d.juego === 'trileros') { const k = this.esc.cubileteBajo(ndc); if (k >= 0) this.elegir(k); return; }
     if (d.juego === 'simon' || d.juego === 'colores') { const k = this.esc.panelBajo(ndc); if (k >= 0) this.elegir(k); return; }
     if (d.juego === 'topos') { const k = this.esc.hoyoBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (d.juego === 'puertas') { const k = this.esc.panelBajo(ndc); if (k >= 0) this.elegir(k); return; }
+    if (ES_QUIZ(d.juego)) {
+      const i = this.preguntaActual2(); if (i < 0) return;
+      const v = this.aVirtual({ x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height });
+      const k = rectOpciones(d.preguntas[i].opc.length).findIndex((q) => v.x >= q.x && v.x <= q.x + q.w && v.y >= q.y && v.y <= q.y + q.h);
+      if (k >= 0) this.elegir(k); return;
+    }
     this.pulsar();
   }
 
@@ -357,7 +396,7 @@ export class Fiesta {
         if (this.panelPulsado && ahora - this.panelPulsado.t < 260) E.encenderPanel(this.panelPulsado.k, 1.4 - (ahora - this.panelPulsado.t) / 260);
         break;
       }
-      default: break;
+      default: this.j2?.tic?.(this, d, t, ahora); break;
     }
   }
 
@@ -378,7 +417,7 @@ export class Fiesta {
       case 'simon': for (let k = 0; k < 4; k++) E.encenderPanel(k, Math.floor(t * 1.5) % 4 === k ? Math.sin(((t * 1.5) % 1) * Math.PI) : 0); break;
       case 'tostada': d.jugadores.forEach((j, i) => { const pan = E.cosas['pan' + i]; if (pan) { const n = nivelTostada(t * 1000 + i * 300); pan.material.color.copy(n < DORADO ? COLOR_PAN[0].clone().lerp(COLOR_PAN[1], n / DORADO) : COLOR_PAN[1].clone().lerp(COLOR_PAN[2], (n - DORADO) / (1 - DORADO))); } }); break;
       case 'huevo': { const h = E.cosas.huevo; if (h) h.rotation.z = Math.sin(t * 28) * 0.05; break; }
-      default: break;
+      default: this.j2?.demo?.(this, t); break;
     }
   }
 
@@ -407,6 +446,7 @@ export class Fiesta {
       });
       Object.entries(d.eleccionFin || {}).forEach(([id, k]) => { if (d.contenido?.[k] === 'nata') m(id)?.poner('caer', t); });
     }
+    this.j2?.revelar?.(this, d);
     if (d.juego === 'espagueti' && d.equipos) {
       const pierden = (d.posFin ?? 0) <= 0 ? d.equipos[1] : d.equipos[0];
       pierden.forEach((id, k) => { const mu = m(id); if (mu) { mu.raiz.position.set((k - 0.5) * 1.2, 0.05, 0.3); mu.poner('caer', t); } });
@@ -545,9 +585,9 @@ export class Fiesta {
     this.mando(m.control, X + 18, 334, k);
     c.restore();
     // premios
-    const premio = d.juego === 'espagueti' ? 'Ganadores devuelven 1 ficha · perdedores roban 1' : '1º devuelve 2 fichas · 2º devuelve 1 · 4º roba 1';
+    const premio = this.textoPremios?.(d) || (d.equipos ? 'Ganadores devuelven 1 ficha · perdedores roban 1' : '1º devuelve 2 fichas · 2º devuelve 1 · 4º roba 1');
     this.texto(premio, VX, 412, 14, AMBAR, 'left', 700);
-    if (d.juego === 'espagueti' && d.equipos) {
+    if (d.equipos) {
       const t = d.equipos.map((eq) => eq.map((id) => this.nombre(id)).join(' y ')).join('  contra  ');
       this.texto(t, 926, 412, 14, TINTA, 'right', 700);
     }
@@ -746,7 +786,7 @@ export class Fiesta {
         ayuda(i < 0 ? 'Atento…' : r ? (r.ok ? '¡Bien!' : 'Era otro color') : m.ayuda, r ? (r.ok ? AMBAR : '#e0533f') : TINTA, 24);
         break;
       }
-      default: break;
+      default: this.j2?.hud?.(this, d, yo, ahora); break;
     }
   }
 
@@ -754,7 +794,7 @@ export class Fiesta {
     const d = this.d, k = (ahora - d.tf) / 1000, yo = this.yo(), c = this.cx;
     if (k < 2.6) {
       c.save(); c.globalAlpha = suave(k / 0.25); c.translate(480, 110); const z = 1.15 - 0.15 * suave(k / 0.4); c.scale(z, z);
-      this.titular(d.juego === 'patos' ? `Había ${d.real} patos` : d.juego === 'trileros' ? `Estaba en el ${d.bueno + 1}` : 'Tiempo', 0, 0, 60, TINTA); c.restore();
+      this.titular(d.juego === 'patos' ? `Había ${d.real} patos` : d.juego === 'trileros' ? `Estaba en el ${d.bueno + 1}` : this.j2?.finTitulo?.() || 'Tiempo', 0, 0, 60, TINTA); c.restore();
       this.etiquetas((id) => d.detalle[id] || '');
       return;
     }
@@ -773,7 +813,7 @@ export class Fiesta {
       this.texto(this.nombre(id), 292, y, 17, TINTA, 'left', 700);
       this.texto(d.detalle[id] || '', 470, y, 15, SUAVE, 'left', 500);
       const n = d.premio[id] || 0;
-      this.texto(PREMIO_TEXTO(n), 754, y, 15, n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
+      this.texto(d.premioTipo === 'casillas' ? (n > 0 ? `avanza ${n}` : 'no avanza') : PREMIO_TEXTO(n), 754, y, 15, n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
     });
   }
 }

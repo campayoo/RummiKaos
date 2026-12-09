@@ -2,6 +2,24 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.7.0] - 2026-12-09
+
+### Añadido
+- **30 personajes nuevos (80 en total)**, con tres grupos nuevos en el catálogo:
+  - Animales: Saltarín, Don Tocino, Croac, Frac, Melenas, Lechera, Modorro y Queso Gris.
+  - Oficios: Monsieur Gratín, Manguera, Órbita, Capitana Ancla, Sabueso, Certificada y Abracadabra.
+  - De la barra: Cortado, Espumosa, Puntería, As de Oros, Doña Infusión, Tic-Tac y Agitado.
+  - Y más comida: Rajita, Tropi, Brava, Rellena, Gemelas, Fresquito, Don Ajo y La Cuajada.
+- **16 minijuegos nuevos (32 en total)**: Cohete de gaseosa, Comilona de churros, Carrera de caracoles, Regata de barreños (2 contra 2), Pesca rápida, Aparca el carrito, Paracaídas, Bolos de botellas, Salto de rana, La ruleta, Tres puertas, Cuentas de taberna, ¿De quién es la sombra?, ¿Cuántas fichas?, Mayor o menor y ¿Quién falta?
+
+### Cambiado
+- Los 50 personajes de antes, mejorados:
+  - ojos con iris, pupila, brillo y pestañas;
+  - una boca que va con su carácter (risa, dientes, boca de «o»…);
+  - cuerpos de distinta altura y anchura;
+  - ropa con textura de tela, costuras y cuello.
+- Retratos nuevos para todos.
+
 ## [1.6.1] - 2026-12-03
 
 ### Arreglado
