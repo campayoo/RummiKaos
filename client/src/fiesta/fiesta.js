@@ -533,7 +533,7 @@ export class Fiesta {
       const ancho = 170, u = Math.min(1, k / tBaraja), e = 1 - Math.pow(1 - u, 4), off = e * (d.tira.length - 4) * ancho;
       d.tira.forEach((cl, i) => { const x = 480 + i * ancho - off; if (x > -300 && x < 1260) this.carta(cl, x, 280, 0.85 + Math.max(0, 1 - Math.abs(x - 480) / 300) * 0.2, u >= 1 && Math.abs(x - 480) < 4); });
       c.fillStyle = AMBAR; c.fillRect(478, 150, 4, 16); c.fillRect(478, 394, 4, 16);
-      this.texto(`FIN DE LA RONDA ${d.ronda}`, 480, 70, 14, SUAVE, 'center', 700);
+      this.texto(this.textoPremios?.(d) ? `ISLA FIESTA · RONDA ${d.ronda}` : `FIN DE LA RONDA ${d.ronda}`, 480, 70, 14, SUAVE, 'center', 700);
       this.titular('Minijuego', 480, 110, 44);
       return;
     }
@@ -813,7 +813,7 @@ export class Fiesta {
       this.texto(this.nombre(id), 292, y, 17, TINTA, 'left', 700);
       this.texto(d.detalle[id] || '', 470, y, 15, SUAVE, 'left', 500);
       const n = d.premio[id] || 0;
-      this.texto(d.premioTipo === 'casillas' ? (n > 0 ? `avanza ${n}` : 'no avanza') : PREMIO_TEXTO(n), 754, y, 15, n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
+      this.texto(d.premioTipo === 'dados' ? `tira ${n} dado${n === 1 ? '' : 's'}` : PREMIO_TEXTO(n), 754, y, 15, d.premioTipo === 'dados' ? (n >= 3 ? '#7cc48a' : n === 2 ? AMBAR : SUAVE) : n < 0 ? '#7cc48a' : n > 0 ? '#e0533f' : SUAVE, 'right', 700);
     });
   }
 }

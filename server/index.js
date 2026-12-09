@@ -58,6 +58,7 @@ io.on('connection', (socket) => {
     try { fn(args[0], resp); } catch (e) { console.error(`Error en "${evento}":`, e); resp({ error: 'Error interno.' }); }
   });
   const enPartida = () => sala && sala.partida && yo;
+  const datos_modo = (d) => (d && ['rummikub', 'isla'].includes(d.modo) ? d.modo : undefined);
 
   on('crear', (datos, resp) => {
     if (sala) return resp({ error: 'Ya estás en una sala.' });
@@ -99,11 +100,17 @@ io.on('connection', (socket) => {
 
   on('empezar', (_d, resp) => {
     if (!sala || !yo) return resp({ error: 'No estás en una sala.' });
-    const err = salas.empezar(sala, yo.id);
+    const err = salas.empezar(sala, yo.id, datos_modo(_d));
     resp(err ? { error: err } : { ok: true });
     salas.enviarSala(sala);
   }, 5);
 
+  on('modo', (m, resp) => {
+    if (!sala || !yo || sala.partida || sala.anfitrion !== yo.id || !['rummikub', 'isla'].includes(m)) return resp({ error: 'No se puede cambiar el modo.' });
+    sala.modo = m; resp({ ok: true }); salas.enviarSala(sala);
+  }, 2);
+  // Isla Fiesta: tirar los dados cuando te toca
+  on('isla', (d, resp) => { if (enPartida() && sala.partida.modo === 'isla' && d?.accion === 'tirar') resp({ ok: sala.partida.tirar(yo.id) }); else resp({ error: 'Ahora no.' }); });
   on('jugar', (mesa, resp) => {
     if (!enPartida() || !mesaValida(mesa)) return resp({ error: 'Jugada no válida.' });
     resp({ ok: sala.partida.jugar(yo.id, mesa) });

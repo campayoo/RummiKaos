@@ -39,6 +39,8 @@ export class Red {
   olvidar() { this.sesion = null; this.enSala = false; }
 
   empezar() { return this.pedir('empezar'); }
+  modo(m) { return this.pedir('modo', m); }
+  isla(accion) { return this.pedir('isla', { accion }); }
   jugar(mesa) { return this.pedir('jugar', mesa); }
   robar() { return this.pedir('robar'); }
   esconder(id) { return this.pedir('esconder', id); }

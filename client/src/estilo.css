@@ -602,3 +602,51 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .fiesta-pulsa.listo { width: auto; height: 60px; padding: 0 30px; border-radius: 30px; top: max(20px, env(safe-area-inset-top)); bottom: auto; right: max(20px, env(safe-area-inset-right)); background: var(--amarillo); color: #1a1310; font: 800 26px var(--display); letter-spacing: .08em; animation: listo-late 1.4s ease-in-out infinite; }
 @keyframes listo-late { 50% { box-shadow: 0 0 0 10px rgba(227, 163, 59, .18), 0 12px 30px rgba(0, 0, 0, .5); } }
 @media (prefers-reduced-motion: reduce) { .fiesta-pulsa.listo { animation: none; } }
+
+/* ---------- Sala: elegir modo ---------- */
+.modos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 4px; }
+.modo { text-align: left; background: rgba(242, 230, 214, .04); border: 1px solid var(--linea); border-radius: 14px; padding: 12px 14px; color: var(--tinta); display: flex; flex-direction: column; gap: 4px; transition: border-color .15s, background .15s; }
+.modo b { font: 800 19px var(--display); letter-spacing: .02em; }
+.modo span { font-size: 13px; color: var(--suave); line-height: 1.35; }
+.modo[aria-checked="true"] { border-color: var(--amarillo); background: rgba(227, 163, 59, .12); box-shadow: inset 0 0 0 1px var(--amarillo); }
+.modo:disabled { cursor: default; opacity: .75; }
+@media (max-width: 560px) { .modos { grid-template-columns: 1fr; } }
+
+/* ---------- Isla Fiesta ---------- */
+#isla-3d { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: auto; }
+.pantalla.isla { padding: 0; }
+.isla-nombres { position: fixed; inset: 0; pointer-events: none !important; }
+.isla-nombres span { position: absolute; transform: translate(-50%, -100%); font: 700 12px var(--texto); background: rgba(18, 14, 12, .78); border-radius: 999px; padding: 3px 9px 3px 7px; white-space: nowrap; display: flex; align-items: center; gap: 5px; }
+.isla-nombres span i { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.isla-nombres span.yo { border: 1.5px solid var(--amarillo); }
+.isla-ronda { position: absolute; left: max(12px, env(safe-area-inset-left)); top: max(12px, env(safe-area-inset-top)); width: 240px; display: flex; flex-direction: column; gap: 2px; }
+.isla-ronda b { font: 800 22px var(--display); }
+.isla-pausa { right: max(12px, env(safe-area-inset-right)); }
+.isla-pista { position: absolute; left: 50%; transform: translateX(-50%); top: max(16px, env(safe-area-inset-top)); width: min(620px, 52vw); height: 46px; background: var(--panel); border: var(--borde); border-radius: 999px; box-shadow: var(--sombra-c); }
+.isla-pista .tramo { position: absolute; top: 20px; height: 6px; border-radius: 3px; opacity: .85; }
+.isla-pista .ficha-pista { position: absolute; top: 5px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; overflow: hidden; border: 2.5px solid; background: #221b17; transition: left .3s ease-out; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+.isla-pista .ficha-pista img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25) translateY(6%); }
+.isla-pista .faro-pista { position: absolute; right: 8px; top: 8px; font: 800 13px var(--display); color: var(--amarillo); }
+.isla-jugadores { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 74px); width: 240px; display: flex; flex-direction: column; gap: 2px; }
+.isla-jugadores .jug { display: grid; grid-template-columns: 40px 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; border-left: 3px solid transparent; }
+.isla-jugadores .jug.turno { background: rgba(227, 163, 59, .14); border-left-color: var(--amarillo); }
+.isla-jugadores img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #221b17; }
+.isla-jugadores .nom { display: flex; flex-direction: column; font-weight: 700; font-size: 14px; line-height: 1.15; }
+.isla-jugadores .nom small { font-weight: 500; color: var(--suave); font-size: 12px; }
+.isla-jugadores .dd { display: flex; gap: 3px; }
+.isla-jugadores .dd i { width: 13px; height: 13px; border-radius: 3px; background: #fbf8f2; box-shadow: inset 0 -2px 0 rgba(0,0,0,.2); }
+.isla-mensaje { position: absolute; left: 50%; top: calc(max(16px, env(safe-area-inset-top)) + 64px); transform: translateX(-50%) translateY(-8px); background: var(--panel); border: 1px solid var(--linea-fuerte); border-radius: 14px; padding: 10px 20px; font: 700 18px var(--texto); text-align: center; max-width: min(560px, 80vw); opacity: 0; transition: opacity .25s, transform .25s; pointer-events: none !important; box-shadow: var(--sombra); }
+.isla-mensaje.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+.isla-mensaje b { font: 800 22px var(--display); display: block; letter-spacing: .02em; }
+.isla-abajo { position: absolute; left: 0; right: 0; bottom: max(16px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: flex-end; gap: 12px; pointer-events: none !important; }
+.isla-abajo > * { pointer-events: auto; }
+#btn-vista-isla { position: absolute; left: max(12px, env(safe-area-inset-left)); bottom: 0; }
+.isla-tirar { position: relative; overflow: hidden; height: 74px; padding: 0 38px; border-radius: 37px; font: 800 28px var(--display); letter-spacing: .06em; display: flex; align-items: center; gap: 14px; box-shadow: 0 0 0 6px rgba(227,163,59,.18), 0 14px 30px rgba(0,0,0,.5); animation: listo-late 1.4s ease-in-out infinite; }
+.isla-tirar i { position: absolute; left: 0; bottom: 0; height: 5px; background: rgba(26, 19, 16, .45); }
+@media (max-width: 760px) {
+  .isla-pista { top: auto; bottom: calc(max(16px, env(safe-area-inset-bottom)) + 88px); width: 92vw; }
+  .isla-jugadores { width: 190px; } .isla-ronda { width: 190px; }
+  .isla-jugadores .jug { grid-template-columns: 32px 1fr auto; } .isla-jugadores img { width: 32px; height: 32px; }
+  #btn-vista-isla { display: none; }
+}
+.pantalla.capa { z-index: 35; }

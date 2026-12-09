@@ -2,6 +2,18 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.8.0] - 2026-12-09
+
+### Añadido
+- **Isla Fiesta**, el modo tablero (como el de las fiestas de consola), para jugar online:
+  - El anfitrión elige el modo en la sala.
+  - Cada ronda empieza con un minijuego de los 32. El 1º tira 3 dados, el 2º tira 2 y el 3º y el 4º tiran 1.
+  - Un camino de 52 casillas por cuatro zonas (el Muelle, el Mercado, la Taberna y el Faro), con casillas de +3, −3, dado extra, cambio de sitio, tormenta, barco y tobogán.
+  - La isla en 3D, con la cámara siguiendo al que tira, los dados girando sobre su cabeza y una pista con la cara de cada uno.
+  - Gana el primero que llega al faro, o el que vaya más lejos tras 12 rondas.
+- Pestaña «Isla Fiesta» en la guía del juego.
+- 3 pruebas nuevas (46 en total).
+
 ## [1.7.0] - 2026-12-09
 
 ### Añadido

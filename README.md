@@ -67,6 +67,17 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 | **Acabados** | Jugar suma puntos de taberna (2 por partida, 5 si ganas, 1 por minijuego ganado y 1 por pillar a un tramposo). Con ellos se desbloquean acabados para cualquier personaje: noche (4), cromo (10), oro (20) y neón (35). Se eligen en el catálogo y los demás te ven con él. |
 | **Eventos** | De vez en cuando: terremoto (todos pasan una ficha a la izquierda), apagón, el gato, ronda relámpago y baile. |
 
+## Isla Fiesta: el modo tablero
+
+El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.
+
+- **Cada ronda empieza con un minijuego.** Según el puesto, tiras más dados: el 1º tira 3, el 2º tira 2, el 3º y el 4º tiran 1. En los de parejas, los que ganan tiran 2.
+- **Luego, por orden, cada uno tira y avanza** por un camino de 52 casillas que cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
+- **Las casillas hacen cosas:** +3, −3, dado extra, cambiarte el sitio con el de delante, tormenta (los demás retroceden 2), barco (un atajo) y tobogán (resbalas hacia atrás).
+- **Gana el primero que llega al faro**, o el que vaya más lejos tras 12 rondas.
+
+La isla es 3D, con su mar, palmeras, puestos del mercado y el faro con la luz girando. La cámara sigue al que tira y los dados giran sobre su cabeza hasta que pulsa.
+
 ## Los minijuegos
 
 Treinta y dos, todos para cuatro a la vez y con los personajes de la partida. No se repite ninguno hasta que han salido todos.
@@ -167,7 +178,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 43 pruebas de reglas, partidas completas entre bots, los 32 minijuegos, la pantalla de «¡Listo!» y validación |
+| Pruebas | `node --test`: 46 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:
@@ -187,11 +198,13 @@ client/
     mundo.js            escena, cámara, calidad gráfica, clics
     escena/             la taberna, las fichas 3D y la pelea
     fiesta/             minijuegos: escenarios 3D y rótulos
+    isla/               la Isla Fiesta: la isla 3D y su pantalla
     personajes/         catálogo, animaciones y acabado
 server/
   partida.js            una partida de principio a fin
   fiesta.js             los minijuegos 1 a 16 (y el sistema de la fiesta)
   fiesta2.js            los minijuegos 17 a 32
+  isla.js · isla_mapa.js  la Isla Fiesta: reglas y tablero
   reglas.js · bots.js · caos.js · salas.js · validar.js
   test/                 pruebas con node --test
 herramientas/escultura/ el escultor de personajes

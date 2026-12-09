@@ -94,11 +94,30 @@
       <div class="codigo-fila"><div id="codigo-sala" class="codigo-grande"></div><button id="btn-copiar-codigo" class="b b-claro">Copiar enlace</button></div>
       <p class="sub">Tus amigos abren <b id="dir-red"></b> (en el mismo wifi) y entran con este código, o con el enlace que copia el botón.</p>
       <ul id="lista-sala" class="lista-sala"></ul>
+      <div class="modos" role="radiogroup" aria-label="Modo de juego">
+        <button class="modo" data-modo="rummikub" role="radio" aria-checked="true"><b>Rummikub con trampas</b><span>Fichas, mangas y acusaciones. Minijuego al acabar cada ronda.</span></button>
+        <button class="modo" data-modo="isla" role="radio" aria-checked="false"><b>Isla Fiesta</b><span>Tablero con dados: minijuego cada ronda y quien gana tira más dados. El primero en llegar al faro gana.</span></button>
+      </div>
       <div class="fila">
         <button id="btn-salir-sala" class="b b-claro">Salir</button>
         <button id="btn-empezar" class="b b-coral b-grande">EMPEZAR</button>
       </div>
       <p id="msg-sala" class="msg" role="alert"></p>
+    </div>
+  </section>
+
+  <!-- ============ ISLA FIESTA (tablero con dados, ver src/isla/) ============ -->
+  <section id="p-isla" class="pantalla hud isla">
+    <canvas id="isla-3d" aria-label="La isla en 3D"></canvas>
+    <div id="isla-nombres" class="isla-nombres" aria-hidden="true"></div>
+    <div id="isla-ronda" class="panel mini isla-ronda"><span class="etiqueta" id="isla-ronda-txt">RONDA 1</span><b id="isla-zona">El Muelle</b></div>
+    <div id="isla-pista" class="isla-pista" aria-label="Lo que le queda a cada uno para llegar al faro"></div>
+    <button id="btn-pausa-isla" class="b b-claro boton-pausa isla-pausa" aria-label="Menú de pausa">☰</button>
+    <div id="isla-jugadores" class="panel mini isla-jugadores"></div>
+    <div id="isla-mensaje" class="isla-mensaje" aria-live="polite"></div>
+    <div class="isla-abajo">
+      <button id="btn-vista-isla" class="b b-claro">Ver toda la isla <kbd>V</kbd></button>
+      <button id="btn-tirar" class="b b-amarillo isla-tirar" hidden><span id="txt-tirar">TIRAR DADOS</span><kbd>Espacio</kbd><i id="barra-tirar"></i></button>
     </div>
   </section>
 
@@ -203,6 +222,7 @@
         <button role="tab" class="pestana" data-pest="jugadas" aria-selected="false">Jugadas</button>
         <button role="tab" class="pestana" data-pest="trampas" aria-selected="false">Trampas</button>
         <button role="tab" class="pestana" data-pest="minijuegos" aria-selected="false">Minijuegos</button>
+        <button role="tab" class="pestana" data-pest="isla" aria-selected="false">Isla Fiesta</button>
         <button role="tab" class="pestana" data-pest="controles" aria-selected="false">Controles</button>
       </div>
       <div class="pest" id="pest-objetivo">
@@ -243,7 +263,30 @@
           <li><b>Caza topos</b>: dale a los topos con 1 a 5. ¡A los gatos no!</li>
           <li><b>Luz roja, luz verde</b>: corre solo en verde; en rojo, quieto.</li>
           <li><b>Colores trampa</b>: elige el color de la tinta, no lo que pone.</li>
+          <li><b>Cohete de gaseosa</b>: agita la botella sin parar; la más agitada llega más alto.</li>
+          <li><b>Comilona de churros</b>: come machacando, pero para cuando salga la guindilla.</li>
+          <li><b>Carrera de caracoles</b>: pulsa con ritmo; demasiado rápido y resbala.</li>
+          <li><b>Regata de barreños</b>: 2 contra 2 remando hasta la otra orilla.</li>
+          <li><b>Pesca rápida</b>: tira de la caña en cuanto se hunda el corcho.</li>
+          <li><b>Aparca el carrito</b>: frena lo más cerca de la pared sin chocar.</li>
+          <li><b>Paracaídas</b>: ábrelo lo más tarde posible sin estamparte.</li>
+          <li><b>Bolos de botellas</b>: dos tiradas con la flecha que va y viene.</li>
+          <li><b>Salto de rana</b>: bate justo antes de la línea; si la pisas, nulo.</li>
+          <li><b>La ruleta</b>: párala y que la suerte decida.</li>
+          <li><b>Tres puertas</b>: 1 punto, 3 puntos… o una trampa.</li>
+          <li><b>Cuentas de taberna</b>: la cuenta buena entre cuatro, rápido.</li>
+          <li><b>¿De quién es la sombra?</b>: adivina qué cliente es.</li>
+          <li><b>¿Cuántas fichas?</b>: se ven un momento; ¿cuántas había?</li>
+          <li><b>Mayor o menor</b>: ¿la siguiente carta será mayor o menor?</li>
+          <li><b>¿Quién falta?</b>: cinco clientes posan; uno se va.</li>
         </ol>
+      </div>
+      <div class="pest" id="pest-isla" hidden>
+        <p>El otro modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.</p>
+        <p><b>Cada ronda</b> empieza con uno de los 32 minijuegos. Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1 (en los de parejas, los que ganan tiran 2). Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
+        <p><b>El camino</b> cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro. Gana el primero que llegue al faro (o el que vaya más lejos tras 12 rondas).</p>
+        <p><b>Las casillas</b>: verde +3 · roja −3 · amarilla, otro dado · morada, te cambias con el de delante · naranja, tormenta: los demás retroceden 2 · turquesa, barco: atajo hacia delante · rosa, tobogán: resbalas hacia atrás.</p>
+        <p>Pulsa <b>V</b> para ver toda la isla o seguir al que juega.</p>
       </div>
       <div class="pest" id="pest-controles" hidden>
         <table class="tabla-controles">

@@ -1,6 +1,7 @@
 // salas.js — Salas con código de 4 letras, jugadores humanos y bots, reconexión.
 import { randomBytes, randomInt } from 'node:crypto';
 import { Partida } from './partida.js';
+import { Isla } from './isla.js';
 import { turnoBot, miradaBot } from './bots.js';
 import { botFiesta } from './fiesta.js';
 import { LISTA_PERSONAJES } from './validar.js';
@@ -26,7 +27,7 @@ export class Salas {
 
   crear() {
     const codigo = this.nuevoCodigo();
-    const sala = { codigo, jugadores: [], anfitrion: null, partida: null, creada: Date.now(), botTimer: null };
+    const sala = { codigo, jugadores: [], anfitrion: null, partida: null, creada: Date.now(), botTimer: null, modo: 'rummikub' };
     this.salas.set(codigo, sala);
     return sala;
   }
@@ -72,7 +73,7 @@ export class Salas {
     this.enviarSala(sala);
   }
 
-  empezar(sala, quienId) {
+  empezar(sala, quienId, modo = sala.modo) {
     if (sala.partida) return 'La partida ya ha empezado.';
     if (sala.anfitrion !== quienId) return 'Solo el anfitrión puede empezar.';
     // rellenar con bots
@@ -83,7 +84,9 @@ export class Salas {
       const personaje = libres.splice(randomInt(libres.length), 1)[0] || 'platano';
       sala.jugadores.push({ id: randomBytes(8).toString('hex'), secreto: null, nombre: (CATALOGO[personaje]?.nombre || 'Bot').slice(0, 16), personaje, acabado: ['original', 'original', 'noche', 'cromo', 'oro', 'neon'][randomInt(6)], bot: true, socketId: null });
     }
-    sala.partida = new Partida(sala.jugadores.map(({ id, nombre, personaje, acabado, bot }) => ({ id, nombre, personaje, acabado, bot })), {
+    sala.modo = modo === 'isla' ? 'isla' : 'rummikub';
+    const Clase = sala.modo === 'isla' ? Isla : Partida;
+    sala.partida = new Clase(sala.jugadores.map(({ id, nombre, personaje, acabado, bot }) => ({ id, nombre, personaje, acabado, bot })), {
       avisar: (ev) => this.io.to(sala.codigo).emit('evento', ev),
       privado: (id, ev) => { const j = sala.jugadores.find((x) => x.id === id); if (j && j.socketId) this.io.to(j.socketId).emit('evento', ev); },
       cambio: () => { this.enviarEstado(sala); this.programarBot(sala); }
@@ -95,7 +98,7 @@ export class Salas {
 
   programarBot(sala) {
     const p = sala.partida;
-    if (!p || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.parado) return;
+    if (!p || p.modo === 'isla' || p.fase !== 'jugando' || !p.actual.bot || sala.botTimer || p.parado) return;
     sala.botTimer = setTimeout(() => {
       sala.botTimer = null;
       if (p.parado) return; // al acabar el minijuego, cambio() vuelve a programarlo
@@ -107,7 +110,7 @@ export class Salas {
   ticRapido() {
     for (const sala of this.salas.values()) {
       const p = sala.partida;
-      if (!p || (!p.fiesta && !p.ultima)) continue;
+      if (!p || (!p.fiesta && !p.ultima && p.modo !== 'isla')) continue;
       try {
         if (p.fiesta) for (const j of p.jugadores) if (j.bot) botFiesta(p, j);
         p.ticRapido();
@@ -128,7 +131,7 @@ export class Salas {
     const t = Date.now();
     for (const sala of this.salas.values()) {
       const p = sala.partida;
-      if (!p || p.fase !== 'jugando') continue;
+      if (!p || p.fase !== 'jugando' || p.modo === 'isla') continue;
       for (const j of p.jugadores) if (j.bot) j.mirada = miradaBot(p, j, t);
       this.io.to(sala.codigo).volatile.emit('miradas', p.jugadores.map((j) => [j.id, +j.mirada.yaw.toFixed(3), +j.mirada.pitch.toFixed(3), +j.mirada.lean.toFixed(2)]));
     }
@@ -138,7 +141,7 @@ export class Salas {
     this.io.to(sala.codigo).emit('sala', {
       codigo: sala.codigo,
       anfitrion: sala.anfitrion,
-      empezada: !!sala.partida,
+      empezada: !!sala.partida, modo: sala.modo,
       jugadores: sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado || 'original', bot: j.bot, conectado: !!j.socketId || j.bot }))
     });
   }

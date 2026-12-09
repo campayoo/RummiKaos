@@ -5,6 +5,7 @@ import { Mundo } from './mundo.js';
 import { htmlFicha } from './tablero.js';
 import { Tablero3D } from './tablero3d.js';
 import { Fiesta } from './fiesta/fiesta.js';
+import { crearIsla } from './isla/isla_ui.js';
 import { generarRetratos } from './personajes/retratos3d.js';
 import { CATALOGO, CLAVES, GRUPOS, ACABADOS } from './personajes/catalogo.js';
 import { progreso, sumar, desbloqueado, siguiente, acabadoDe, ponerAcabado } from './personajes/progreso.js';
@@ -20,7 +21,7 @@ const EMOTE_NOMBRE = { saludar: 'Saludar', reir: 'Reírse', aplaudir: 'Aplaudir'
 
 const red = new Red();
 const mundo = new Mundo($('mundo'));
-if (location.search.includes('debug')) window.__mundo = mundo;
+if (location.search.includes('debug')) { window.__mundo = mundo; window.__red = red; }
 let estado = null;
 let sala = null;
 let pantallaAnterior = 'p-menu';
@@ -35,7 +36,7 @@ function ir(id) {
   actual = id;
   document.body.classList.toggle('en-mesa', id === 'p-tablero');
   if (id !== 'p-tablero' && cerrarMesa3D) cerrarMesa3D();
-  const debajo = CAPAS.includes(id) ? (estado ? 'p-juego' : 'p-menu') : null; // la capa se ve encima de lo que había
+  const debajo = CAPAS.includes(id) ? (estado ? (estado.modo === 'isla' ? 'p-isla' : 'p-juego') : 'p-menu') : null; // la capa se ve encima de lo que había
   document.querySelectorAll('.pantalla').forEach((p) => p.classList.toggle('activa', p.id === id || p.id === debajo || (id === 'p-tablero' && p.id === 'p-juego')));
   const foco = document.querySelector(`#${id} [autofocus], #${id} .b-grande, #${id} .pestana`);
   if (CAPAS.includes(id) && foco) foco.focus({ preventScroll: true });
@@ -253,10 +254,12 @@ red.on('sala', (s) => {
     const a = document.createElement('span'); a.className = 'anfitrion'; a.textContent = j.id === s.anfitrion ? 'ANFITRIÓN' : (j.bot ? 'BOT' : CATALOGO[j.personaje]?.nombre || '');
     d.append(n, a); li.append(img, d); ul.appendChild(li);
   }
+  document.querySelectorAll('.modo').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.modo === (s.modo || 'rummikub'))); b.disabled = s.anfitrion !== red.id; });
   $('btn-empezar').disabled = s.anfitrion !== red.id;
   $('btn-empezar').textContent = s.anfitrion === red.id ? 'EMPEZAR' : 'ESPERANDO AL ANFITRIÓN…';
   if (!s.empezada) mundo.colocarJugadores(s.jugadores.concat(Array.from({ length: Math.max(0, 4 - s.jugadores.length) }, (_, i) => ({ id: 'hueco' + i, personaje: ['rosco', 'guindilla', 'calcetin'][i] || 'cactus' }))).slice(0, 4), red.id);
 });
+document.querySelectorAll('.modo').forEach((b) => { b.onclick = () => red.modo(b.dataset.modo).catch((e) => { $('msg-sala').textContent = e.message; }); });
 $('btn-empezar').onclick = async () => { try { await red.empezar(); } catch (e) { $('msg-sala').textContent = e.message; } };
 // en el propio ordenador del servidor, «localhost» no le sirve a nadie más: se usa la IP de la red local
 let origenRed = location.origin;
@@ -285,9 +288,17 @@ cerrarMesa3D = () => tablero.cerrar();
 function cerrarTablero() { tablero.cerrar(); ir('p-juego'); mundo.quiereArriba = false; }
 const tableroAbierto = () => $('p-tablero').classList.contains('activa');
 
+let isla = null;
 red.on('estado', (e) => {
   const primera = !estado;
   estado = e;
+  if (e.modo === 'isla') {
+    if (!isla) { isla = crearIsla({ red, retrato, modelo: (p) => CATALOGO[p]?.modelo || 'platano', narrar }); mundo.pausar(true); if (location.search.includes('debug')) window.__isla = isla; }
+    isla.estado(e);
+    if (primera) ir('p-isla');
+    if (e.fase === 'terminada') mostrarFin();
+    return;
+  }
   mundo.colocarJugadores(e.jugadores, red.id);
   for (const id of [...seleccion]) if (!e.mano.some((f) => f.id === id)) seleccion.delete(id);
   mundo.pintar(e);
@@ -379,6 +390,7 @@ red.on('evento', (ev) => {
     case 'espiado': mostrarFichas(`ESPÍAS A ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 6000); break;
     case 'chivato': mostrarFichas(`LA MANO DE ${nombreDe(ev.objetivo).toUpperCase()}`, ev.fichas, 9000); break;
     case 'fiesta': eventoFiesta(ev); break;
+    case 'isla': isla?.evento(ev); break;
     case 'sorpresa': eventoSorpresa(ev); break;
     case 'pillado-espiando': mundo.emote(ev.objetivo, 'senalar'); mundo.animo(ev.jugador, 'pillado', 2); narrar(ev.texto); if (ev.jugador === red.id) destello('Te han visto', '#e0533f'); break;
     case 'emote': mundo.emote(ev.jugador, ev.emote); break;
@@ -396,7 +408,7 @@ let finPremiado = null;
 function mostrarFin() {
   const e = estado;
   if (finPremiado !== e.ganador + e.jugadores.map((j) => j.id).join()) { finPremiado = e.ganador + e.jugadores.map((j) => j.id).join(); premiar('partida'); if (e.ganador === red.id) premiar('victoria'); }
-  for (const j of e.jugadores) mundo.animo(j.id, j.id === e.ganador ? 'gana' : 'llora', 6);
+  if (e.modo !== 'isla') for (const j of e.jugadores) mundo.animo(j.id, j.id === e.ganador ? 'gana' : 'llora', 6);
   $('titulo-fin').textContent = e.ganador === red.id ? '¡HAS GANADO!' : `GANA ${nombreDe(e.ganador).toUpperCase()}`;
   const orden = (e.resultado || []).slice().sort((a, b) => b.puntos - a.puntos);
   const podio = $('podio-fin'); podio.replaceChildren();
@@ -411,11 +423,12 @@ function mostrarFin() {
   });
   const ol = $('lista-fin');
   ol.replaceChildren();
-  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${r.puntos === 0 ? 'sin fichas' : `${r.puntos} puntos`}`; ol.appendChild(li); });
-  setTimeout(() => ir('p-fin'), 2500);
+  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${e.modo === 'isla' ? (r.puntos >= 51 ? 'llegó al faro' : `casilla ${r.puntos}`) : r.puntos === 0 ? 'sin fichas' : `${r.puntos} puntos`}`; ol.appendChild(li); });
+  setTimeout(() => ir('p-fin'), e.modo === 'isla' ? 4200 : 2500);
 }
 $('btn-volver-menu').onclick = () => { red.olvidar(); location.reload(); };
 $('btn-pausa').onclick = () => abrirCapa('p-pausa');
+$('btn-pausa-isla').onclick = () => abrirCapa('p-pausa');
 $('btn-seguir').onclick = cerrarCapa;
 $('btn-guia-pausa').onclick = () => abrirCapa('p-guia');
 $('btn-ajustes-pausa').onclick = () => abrirCapa('p-ajustes');
@@ -509,6 +522,7 @@ addEventListener('keydown', (e) => {
   if (!estado) return;
   if (fiesta.activo && fiesta.tecla(k, e)) return; // durante el minijuego, el teclado es para el minijuego
   if (CAPAS.includes(actual)) return; // con la pausa abierta, el teclado no mueve la partida
+  if (estado.modo === 'isla') { if (k === 'escape') abrirCapa('p-pausa'); else isla?.tecla(k, e); return; }
   if (k === 'escape') { const abierto = PANELES.some((id) => !$(id).hidden); if (abierto) cerrarPaneles(); else if (!tableroAbierto()) abrirCapa('p-pausa'); }
   if (k === 'v') { if ($('p-tablero').classList.contains('activa')) { cerrarTablero(); } else abrirTablero(); }
   if (k === 'd') $('btn-robar').click();
@@ -578,17 +592,19 @@ const fiesta = new Fiesta({
   jugadores: () => estado?.jugadores || [],
   yo: () => red.id,
   modelo: (p) => CATALOGO[p]?.modelo || 'platano',
-  alAbrir: () => { cerrarPaneles(); if (tableroAbierto()) cerrarTablero(); mundo.pausar?.(true); },
-  alCerrar: () => { mundo.pausar?.(false); }
+  alAbrir: () => { cerrarPaneles(); if (tableroAbierto()) cerrarTablero(); mundo.pausar?.(true); isla?.pausar(true); },
+  alCerrar: () => { if (estado?.modo === 'isla') isla?.pausar(false); else mundo.pausar?.(false); }
 });
 if (location.search.includes('debug')) window.__fiesta = fiesta;
+document.body.appendChild($('fiesta')); // la capa del minijuego se ve encima de cualquier pantalla (también en la isla)
+fiesta.textoPremios = (d) => (estado?.modo === 'isla' ? (d.equipos ? 'Los que ganen tiran 2 dados · los que pierdan, 1' : '1º tira 3 dados · 2º tira 2 · 3º y 4º tiran 1') : null);
 function eventoFiesta(ev) {
   fiesta.evento(ev);
   if (ev.fase === 'presentacion') narrar(ev.texto);
   if (ev.fase === 'fin') {
     narrar(ev.texto);
     if (ev.puestos[ev.orden.indexOf(red.id)] === 1) premiar('minijuego');
-    ev.orden.forEach((id, i) => mundo.animo(id, ev.puestos[i] === 1 ? 'gana' : i === ev.orden.length - 1 ? 'llora' : 'juega', 3));
+    if (estado?.modo !== 'isla') ev.orden.forEach((id, i) => mundo.animo(id, ev.puestos[i] === 1 ? 'gana' : i === ev.orden.length - 1 ? 'llora' : 'juega', 3));
   }
 }
 // si la fiesta acaba (o te reconectas sin ella), se cierra la capa

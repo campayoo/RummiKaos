@@ -1,6 +1,6 @@
 {
   "name": "rummikaos",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "private": true,
   "description": "RummiKaos: Rummikub online en 3D con trampas, minijuegos cada ronda y peleas en la taberna. Para jugar con amigos o contra bots.",
   "author": "Pablo Campayo Viñes (https://github.com/campayoo)",
@@ -31,7 +31,7 @@
     "servidor": "node server/index.js",
     "dev:servidor": "node --watch server/index.js",
     "dev:cliente": "vite",
-    "test": "node --test server/test/reglas.test.js server/test/partida.test.js",
+    "test": "node --test server/test/reglas.test.js server/test/partida.test.js server/test/isla.test.js",
     "personajes": "node herramientas/escultura/chibi/generar.mjs"
   },
   "dependencies": {

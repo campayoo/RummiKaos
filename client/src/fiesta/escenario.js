@@ -22,6 +22,7 @@ const bola = (r, mat) => malla(new THREE.SphereGeometry(r, 28, 18), mat);
 const cilindro = (r1, r2, h, mat, n = 40) => malla(new THREE.CylinderGeometry(r1, r2, h, n), mat);
 const luzMat = (color, i = 2.2) => new THREE.MeshStandardMaterial({ color: '#000', emissive: color, emissiveIntensity: i });
 export { std, malla, caja, bola, cilindro, luzMat };
+export { Muneco, Chispas, cargar as cargarModelo, clonar as clonarModelo, acabado as acabadoModelo };
 
 const texSombra = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 64;
