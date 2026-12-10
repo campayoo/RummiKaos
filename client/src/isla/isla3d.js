@@ -19,10 +19,21 @@ const lerpAng = (a, b, k) => { let d = ((b - a + Math.PI) % (Math.PI * 2)) - Mat
 // ---- el trazado: una curva que cruza la isla del muelle (sur) al faro (norte)
 const PUNTOS = [[-9, 11.5], [-5, 12.6], [-1, 12], [3, 11.6], [7, 10.4], [10.6, 7.4], [11.6, 3.4], [10.4, -0.4], [7.2, -1.8], [4, -0.6], [1, 1.6], [-2.4, 3], [-6.4, 2.6], [-9.8, 0.2], [-11, -3.8], [-9, -7.6], [-5.2, -9.2], [-1.4, -8.4], [2.2, -9.6], [4.2, -12.6]];
 const ALTURA_FARO = V(4.6, 0, -13.4);
-/** Altura del terreno en (x, z): la isla es casi plana y sube hacia el faro. */
+// el camino en 2D, muestreado fino, para saber lo lejos que queda cada punto del terreno
+const CAMINO2D = new THREE.CatmullRomCurve3(PUNTOS.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'catmullrom', 0.4).getSpacedPoints(260);
+export function distCamino(x, z) { let d = Infinity; for (const p of CAMINO2D) { const e = (p.x - x) ** 2 + (p.z - z) ** 2; if (e < d) d = e; } return Math.sqrt(d); }
+export const VOLCAN = { x: -6.6, z: -15.6, r: 4.4, alto: 5.6 };
+/**
+ * Altura del terreno en (x, z). La isla tiene tres alturas, como los tableros de fiesta de consola:
+ * la playa del muelle (sur), la meseta del mercado y la taberna (centro) y el alto del faro (norte).
+ * Lejos del camino los cambios de nivel son acantilados; por donde pasa el camino, rampas suaves.
+ */
 export function alturaIsla(x, z) {
-  const d = Math.hypot(x - ALTURA_FARO.x, z - ALTURA_FARO.z);
-  return 0.55 + 1.3 * (1 - suave(0, 7, d)) + 0.06 * Math.sin(x * 0.7) * Math.cos(z * 0.6);
+  const acant = 1.7 * suave(6.4, 5.7, z) + 2.0 * suave(-5.7, -6.4, z);
+  const rampa = 1.7 * suave(8.4, 3.8, z) + 2.0 * suave(-3.4, -8.4, z);
+  const k = 1 - suave(1.3, 3.4, distCamino(x, z));
+  const faro = 0.9 * (1 - suave(0, 5, Math.hypot(x - ALTURA_FARO.x, z - ALTURA_FARO.z)));
+  return 0.55 + acant + (rampa - acant) * k + faro + 0.07 * Math.sin(x * 0.7) * Math.cos(z * 0.6);
 }
 function bordeIsla(a) { return 17.2 + 1.3 * Math.sin(a * 3 + 0.5) + 0.9 * Math.cos(a * 5 + 1.3) + 0.5 * Math.sin(a * 9); }
 
@@ -122,7 +133,7 @@ export class Isla3D {
     s.environment = new THREE.PMREMGenerator(this.r).fromScene(new RoomEnvironment(), 0.04).texture; s.environmentIntensity = 0.35;
     s.add(new THREE.HemisphereLight('#ffe9d2', '#2f5a6a', 1.1));
     const sol = new THREE.DirectionalLight('#ffd7a8', 2.6); sol.position.set(-22, 30, 18); sol.castShadow = true;
-    sol.shadow.mapSize.set(1536, 1536); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sol.shadow.bias = -0.0005;
+    sol.shadow.mapSize.set(1536, 1536); Object.assign(sol.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 90 }); sol.shadow.bias = -0.0005; sol.shadow.normalBias = 0.03;
     s.add(sol, sol.target); this.sol = sol; sol.castShadow = this.nivel !== 'baja';
     // el mar
     // el mar: las olas las mueve la tarjeta gráfica (antes se movían vértice a vértice en el procesador y daba tirones)
@@ -142,16 +153,20 @@ export class Isla3D {
     const orilla = new THREE.Mesh(new THREE.ShapeGeometry(contorno(1.07)), new THREE.MeshBasicMaterial({ color: '#bfe6e0', transparent: true, opacity: 0.55 })); orilla.rotation.x = -Math.PI / 2; orilla.position.y = 0.03; s.add(orilla);
     // hierba con relieve (sube hacia el faro)
     // hierba: una rejilla con relieve (sube hacia el faro), recortada con la forma de la isla
-    const rej = new THREE.PlaneGeometry(36, 36, 72, 72); rej.rotateX(-Math.PI / 2);
+    const rej = new THREE.PlaneGeometry(36, 36, 110, 110); rej.rotateX(-Math.PI / 2);
     const pr = rej.attributes.position, colores = [];
     for (let i = 0; i < pr.count; i++) {
       const x = pr.getX(i), z = pr.getZ(i), a = Math.atan2(z, x), r = Math.hypot(x, z), borde = bordeIsla(a) * 0.9;
-      pr.setY(i, r < borde ? alturaIsla(x, z) : 0.35 - (r - borde) * 0.5);
-      const c = new THREE.Color(r < borde - 0.6 ? '#6aa84a' : '#a8b860').lerp(new THREE.Color('#4f8f3a'), 0.25 + 0.25 * Math.sin(x * 0.9) * Math.cos(z * 0.7));
+      const h = r < borde ? alturaIsla(x, z) : Math.min(alturaIsla(x, z), 0.35) - (r - borde) * 0.9;
+      pr.setY(i, h);
+      const pend = r < borde ? Math.abs(alturaIsla(x, z + 0.25) - alturaIsla(x, z - 0.25)) + Math.abs(alturaIsla(x + 0.25, z) - alturaIsla(x - 0.25, z)) : 1;
+      const nivel = h > 3.2 ? '#5a9640' : h > 1.6 ? '#68a648' : '#7bb454';
+      const c = new THREE.Color(r < borde - 0.6 ? nivel : '#a8b860').lerp(new THREE.Color('#4f8f3a'), 0.2 + 0.2 * Math.sin(x * 0.9) * Math.cos(z * 0.7));
+      if (pend > 0.28) c.lerp(new THREE.Color(Math.sin(h * 7) > 0 ? '#93785a' : '#7a5f45'), Math.min(1, (pend - 0.28) * 2.5)); // roca en los acantilados
       colores.push(c.r, c.g, c.b);
     }
     rej.setAttribute('color', new THREE.Float32BufferAttribute(colores, 3)); rej.computeVertexNormals();
-    const hierba = malla(rej, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), false);
+    const hierba = malla(rej, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }), true); // los acantilados dan sombra
     // se tira lo que queda fuera de la isla con un recorte por alfa en el contorno
     hierba.material.alphaMap = lienzo(256, 256, (g) => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.beginPath(); for (let k = 0; k <= 96; k++) { const a = (k / 96) * Math.PI * 2, r = (bordeIsla(a) * 0.92) / 36 * 256; const x = 128 + Math.cos(a) * r, y = 128 + Math.sin(a) * r; k ? g.lineTo(x, y) : g.moveTo(x, y); } g.fill(); });
     hierba.material.alphaTest = 0.5; s.add(hierba);
@@ -168,7 +183,7 @@ export class Isla3D {
   camino() {
     const s = this.scene;
     const curva = new THREE.CatmullRomCurve3(PUNTOS.map(([x, z]) => V(x, 0, z)), false, 'catmullrom', 0.4);
-    this.puntos = curva.getSpacedPoints(META).map((p) => V(p.x, alturaIsla(p.x, p.z) + 0.1, p.z));
+    this.puntos = curva.getSpacedPoints(META).map((p) => { let h = alturaIsla(p.x, p.z); for (let a = 0; a < 6; a++) h = Math.max(h, alturaIsla(p.x + Math.cos(a) * 0.65, p.z + Math.sin(a) * 0.65)); return V(p.x, h + 0.1, p.z); });
     // un sendero de arena bajo las casillas (una cinta plana que sigue el terreno)
     const fina = new THREE.CatmullRomCurve3(this.puntos).getSpacedPoints(META * 6), vs = [], idx = [];
     fina.forEach((p, k) => {
@@ -184,9 +199,9 @@ export class Isla3D {
       const tipo = CASILLAS[i], grande = tipo === 'salida' || tipo === 'meta';
       const g = new THREE.Group(); g.position.copy(p);
       const r = grande ? 0.9 : 0.62;
-      const base = malla(new THREE.CylinderGeometry(r, r + 0.06, 0.2, 32), (this.matBase ??= {})[tipo] ??= std(new THREE.Color(COLOR_CASILLA[tipo]).multiplyScalar(0.62), 0.6)); g.add(base);
+      const base = malla(new THREE.CylinderGeometry(r, r + 0.08, 0.7, 32), (this.matBase ??= {})[tipo] ??= std(new THREE.Color(COLOR_CASILLA[tipo]).multiplyScalar(0.62), 0.6)); g.add(base);
       const tapa = new THREE.Mesh(new THREE.CircleGeometry(r - 0.02, 40), new THREE.MeshStandardMaterial({ map: iconoCasilla(tipo, i), roughness: 0.5, emissive: '#000' }));
-      tapa.rotation.x = -Math.PI / 2; tapa.position.y = 0.105; tapa.receiveShadow = true;
+      base.position.y = -0.25; tapa.rotation.x = -Math.PI / 2; tapa.position.y = 0.105; tapa.receiveShadow = true;
       // que el dibujo mire hacia la siguiente casilla
       const sig = this.puntos[Math.min(META, i + 1)], ant = this.puntos[Math.max(0, i - 1)];
       void sig; void ant; // el dibujo, derecho para la cámara (que mira la isla desde el sur)
@@ -259,15 +274,38 @@ export class Isla3D {
     const haz = new THREE.Mesh(new THREE.ConeGeometry(1.4, 12, 20, 1, true), new THREE.MeshBasicMaterial({ color: '#fff3c0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }));
     haz.rotation.z = Math.PI / 2; haz.position.set(6, 0, 0); const giro = new THREE.Group(); giro.position.y = 6.5; giro.userData.vivo = true; giro.add(haz); faro.add(giro); this.hazFaro = giro;
     const luzFaro = new THREE.PointLight('#ffe08a', 12, 14); luzFaro.position.set(0, 6.5, 0); faro.add(luzFaro);
+    // ---- el volcán, al fondo: una montaña con cráter que echa humo
+    {
+      const perfil = []; const R = VOLCAN.r, A = VOLCAN.alto;
+      for (let k = 0; k <= 24; k++) { const u = k / 24; perfil.push(new THREE.Vector2(R * (1 - u) ** 1.25 + 0.95 * u, A * Math.sin(u * Math.PI / 2) ** 1.1)); }
+      perfil.push(new THREE.Vector2(0.7, A - 0.7), new THREE.Vector2(0.01, A - 0.75));
+      const g = new THREE.LatheGeometry(perfil, 48); const pv = g.attributes.position, col = [];
+      for (let i = 0; i < pv.count; i++) {
+        const x = pv.getX(i), y = pv.getY(i), z = pv.getZ(i), r = Math.hypot(x, z);
+        const ruido = 1 + 0.12 * Math.sin(Math.atan2(z, x) * 7 + y) + 0.06 * Math.sin(y * 3.1 + x);
+        if (r > 0.9) { pv.setX(i, x * ruido); pv.setZ(i, z * ruido); }
+        const u = y / A, c = new THREE.Color(u < 0.28 ? '#5f9c44' : u < 0.42 ? '#7c8a4a' : '#8a6a52').lerp(new THREE.Color('#5a4438'), Math.max(0, u - 0.6) * 1.6);
+        col.push(c.r, c.g, c.b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals();
+      const monte = malla(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true }));
+      monte.position.set(VOLCAN.x, alturaIsla(VOLCAN.x, VOLCAN.z) - 0.6, VOLCAN.z); monte.userData.vivo = true; s.add(monte); // vivo: que no se fusione (perdería sus colores)
+      const lava = new THREE.Mesh(new THREE.CircleGeometry(0.72, 24), new THREE.MeshStandardMaterial({ color: '#000', emissive: '#ff7a2a', emissiveIntensity: 2.4 }));
+      lava.rotation.x = -Math.PI / 2; lava.position.set(VOLCAN.x, monte.position.y + VOLCAN.alto - 0.55, VOLCAN.z); s.add(lava);
+      const humo = new THREE.Group(); humo.userData.vivo = true; s.add(humo); this.humo = humo;
+      const matHumo = new THREE.MeshStandardMaterial({ color: '#e8e2da', roughness: 1, transparent: true, opacity: 0.7, depthWrite: false });
+      for (let k = 0; k < 9; k++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.6, 1), matHumo.clone()); b.userData.fase = k / 9; humo.add(b); }
+      humo.position.copy(lava.position);
+    }
     // ---- palmeras y rocas, lejos del camino
     let semilla = 7; const az = () => ((semilla = (semilla * 16807) % 2147483647) / 2147483647);
     const tronco = std('#9a7448', 0.9), hoja = std('#3f8a3a', 0.7, 0, { side: THREE.DoubleSide }), roca = std('#8a8478', 0.95);
     let n = 0;
     for (let k = 0; k < 500 && n < 28; k++) {
       const a = az() * Math.PI * 2, r = 3 + az() * 13, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (r > bordeIsla(a) * 0.84 || !lejos(x, z, 2.9) || Math.hypot(x + 4.6, z + 2.8) < 4.4 || Math.hypot(x - ALTURA_FARO.x, z - ALTURA_FARO.z) < 3) continue;
+      if (r > bordeIsla(a) * 0.84 || !lejos(x, z, 2.9) || Math.hypot(x - VOLCAN.x, z - VOLCAN.z) < VOLCAN.r + 0.8 || Math.hypot(x + 4.6, z + 2.8) < 4.4 || Math.hypot(x - ALTURA_FARO.x, z - ALTURA_FARO.z) < 3) continue;
       n++;
-      const p = new THREE.Group(); p.position.set(x, suelo(x, z), z); p.rotation.y = az() * 6; s.add(p);
+      const p = new THREE.Group(); p.position.set(x, suelo(x, z) - 0.05, z); p.rotation.y = az() * 6; s.add(p);
       if (n % 5 === 0) { const rr = malla(new THREE.DodecahedronGeometry(0.5 + az() * 0.5, 0), roca); rr.scale.y = 0.6; p.add(rr); continue; }
       const alto = 2.6 + az() * 1.6, inc = 0.25 + az() * 0.2;
       for (let q = 0; q < 6; q++) { const t = malla(new THREE.CylinderGeometry(0.13 - q * 0.01, 0.15 - q * 0.01, alto / 6 + 0.05, 8), tronco); t.position.set(inc * (q / 6) ** 2 * 1.6, (q + 0.5) * (alto / 6), 0); p.add(t); }
@@ -333,19 +371,50 @@ export class Isla3D {
   /** El jugador se mueve: salta de casilla en casilla (o vuela en barco, o resbala). */
   mover(id, desde, hasta, como, ms) {
     const f = this.fichas.get(id); if (!f) return;
-    const pasos = [], dir = Math.sign(hasta - desde);
-    if (como === 'barco' || como === 'tobogan' || como === 'cambio') pasos.push({ a: hasta, dur: como === 'barco' ? 1.6 : 1.1, tipo: como });
-    else if (como === 'viento' || como === 'rayo') { pasos.push({ a: hasta, dur: 0.7, tipo: 'resbalar' }); if (como === 'rayo') this.rayo(id); }
-    else for (let k = desde + dir; dir && (dir > 0 ? k <= hasta : k >= hasta); k += dir) pasos.push({ a: k, dur: Math.min(0.3, (ms / 1000) / Math.max(1, Math.abs(hasta - desde))), tipo: 'salto' });
+    const pasos = [], dir = Math.sign(hasta - desde), n = Math.abs(hasta - desde), atras = dir < 0 && como !== 'cambio';
+    // retroceder siempre empieza con un golpe: se encoge, se marea y sale un «−3» rojo
+    if (atras) { pasos.push({ a: desde, dur: 0.5, tipo: 'golpe' }); this.numero(id, `−${n}`, '#ff6a5a'); }
+    else if (dir > 0 && como !== 'andar' && como !== 'cambio') this.numero(id, `+${n}`, '#7be07b');
+    if (como === 'barco' || como === 'tobogan' || como === 'cambio') pasos.push({ a: hasta, dur: como === 'barco' ? 1.6 : 1.2, tipo: como });
+    else if (como === 'viento' || como === 'rayo') { pasos.push({ a: hasta, dur: 0.9, tipo: 'resbalar' }); if (como === 'rayo') this.rayo(id); }
+    else for (let k = desde + dir; dir && (dir > 0 ? k <= hasta : k >= hasta); k += dir) pasos.push({ a: k, dur: Math.min(0.3, (ms / 1000) / Math.max(1, n)), tipo: atras ? 'atras' : 'salto', quedan: dir > 0 && como === 'andar' ? Math.abs(hasta - k) : null });
+    if (atras) pasos.push({ a: hasta, dur: 1.1, tipo: 'mareo' });
     f.anim.push(...pasos);
-    void ms;
+  }
+  /** Un número que sube y se desvanece encima de un jugador («+3», «−2»…). */
+  numero(id, texto, color) {
+    const f = this.fichas.get(id); if (!f?.m) return;
+    const sp = cartelTexto(texto, { color, fondo: 'rgba(20,14,12,.78)', tam: 84, ancho: 256 }); sp.scale.set(1.6, 0.8, 1); this.scene.add(sp);
+    this.efecto(1500, (q) => { const c = f.m.cabezaMundo(); sp.position.copy(c).add(V(0, 1.5 + q * 1.0, 0)); sp.material.opacity = q < 0.75 ? 1 : 1 - (q - 0.75) * 4; const z = q < 0.15 ? 0.4 + q / 0.15 * 0.8 : 1.2 - Math.min(0.2, (q - 0.15) * 2); sp.scale.set(1.6 * z, 0.8 * z, 1); }, () => this.scene.remove(sp));
+  }
+  /** Cuántas casillas le quedan: un círculo con el número encima de la cabeza, que baja a cada salto. */
+  contador(f, n) {
+    if (f.cont?.n === n) return;
+    if (f.cont) this.scene.remove(f.cont);
+    f.cont = null; if (n == null || n <= 0) return;
+    const tex = lienzo(128, 128, (g) => { g.fillStyle = '#fbf8f2'; g.beginPath(); g.arc(64, 64, 54, 0, Math.PI * 2); g.fill(); g.lineWidth = 8; g.strokeStyle = '#1a1310'; g.stroke(); g.fillStyle = '#1a1310'; g.font = `800 72px ${FUENTE}`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(n), 64, 70); });
+    f.cont = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false })); f.cont.scale.setScalar(0.95); f.cont.renderOrder = 11; f.cont.n = n; f.cont.t0 = performance.now(); this.scene.add(f.cont);
+  }
+  /** Polvo al caer: bolitas que se abren y se desvanecen. */
+  polvo(p, n = 6) {
+    const mat = (this.matPolvo ??= new THREE.MeshStandardMaterial({ color: '#f1e3c6', roughness: 1, transparent: true, depthWrite: false }));
+    const bolas = []; for (let k = 0; k < n; k++) { const b = new THREE.Mesh((this.geoPolvo ??= new THREE.IcosahedronGeometry(0.16, 0)), mat.clone()); const a = (k / n) * Math.PI * 2 + Math.random(); b.userData.d = V(Math.cos(a), 0.35 + Math.random() * 0.3, Math.sin(a)); b.position.copy(p); this.scene.add(b); bolas.push(b); }
+    this.efecto(650, (q) => bolas.forEach((b) => { b.position.copy(p).addScaledVector(b.userData.d, q * 0.9); b.scale.setScalar(0.6 + q * 1.4); b.material.opacity = 0.85 * (1 - q); }), () => bolas.forEach((b) => this.scene.remove(b)));
+  }
+  /** Estrellitas dando vueltas alrededor de la cabeza (mareo). */
+  estrellas(f, dur = 1300) {
+    const g = new THREE.Group(); this.scene.add(g);
+    const forma = new THREE.Shape(); for (let k = 0; k < 10; k++) { const r = k % 2 ? 0.1 : 0.24, a = (k / 10) * Math.PI * 2 + Math.PI / 2; k ? forma.lineTo(Math.cos(a) * r, Math.sin(a) * r) : forma.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const geo = new THREE.ShapeGeometry(forma), mat = new THREE.MeshBasicMaterial({ color: '#ffd84a', side: THREE.DoubleSide, transparent: true, depthTest: false });
+    for (let k = 0; k < 4; k++) { const e = new THREE.Mesh(geo, mat); e.renderOrder = 9; g.add(e); }
+    this.efecto(dur, (q) => { const c = f.m.cabezaMundo(); g.position.copy(c).add(V(0, 0.55, 0)); g.children.forEach((e, k) => { const a = q * Math.PI * 5 + (k / 4) * Math.PI * 2; e.position.set(Math.cos(a) * 0.5, Math.sin(a * 2) * 0.06, Math.sin(a) * 0.5); e.lookAt(this.cam.position); }); mat.opacity = q > 0.8 ? (1 - q) * 5 : 1; }, () => this.scene.remove(g));
   }
   /** Los dados encima de la cabeza: girando mientras espera, y luego enseñan lo que han sacado. */
   dadosGirando(id, n) {
     this.quitarDados();
     const f = this.fichas.get(id); if (!f) return;
     for (let k = 0; k < n; k++) {
-      const d = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.62, 0.62, 4, 0.1), texDado.map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.06 })));
+      const d = new THREE.Mesh(new RoundedBoxGeometry(0.56, 0.56, 0.56, 4, 0.1), texDado.map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.3, emissive: '#ffffff', emissiveIntensity: 0.06 })));
       d.castShadow = true; d.renderOrder = 5;
       d.userData = { k, n, valor: null, giro: V(4 + Math.random() * 4, 3 + Math.random() * 4, 2 + Math.random() * 3) };
       this.scene.add(d); this.dados.push(d);
@@ -359,9 +428,9 @@ export class Isla3D {
     if (this.dadosDe !== id || this.dados.length !== valores.length) this.dadosGirando(id, valores.length);
     const ahora = performance.now();
     this.dados.forEach((d, k) => { Object.assign(d.userData, { valor: valores[k], tPara: ahora, de: d.position.clone() }); });
-    this.chispas.explosion(this.fichas.get(id).m.cabezaMundo().add(V(0, 1.2, 0)), 24, 3);
+    this.chispas.explosion(this.fichas.get(id).m.cabezaMundo().add(V(0, 1.4, 0)), 18, 2.2);
     clearTimeout(this.tDados);
-    this.tDados = setTimeout(() => { if (this.dadosDe === id) { this.quitarDados(); this.dadosDe = null; } }, 2700);
+    this.tDados = setTimeout(() => { if (this.dadosDe === id) { this.quitarDados(); this.dadosDe = null; } }, 1500);
   }
   /** Una casilla «hace algo»: brilla y suelta chispas de su color. */
   efectoCasilla(i, que) {
@@ -458,6 +527,7 @@ export class Isla3D {
     this.uMar.value = t;
     this.barcas?.forEach((b, k) => { b.rotation.z = Math.sin(t * 1.1 + k) * 0.05; b.position.y = 0.05 + Math.sin(t * 1.3 + k * 2) * 0.06; });
     if (this.hazFaro) this.hazFaro.rotation.y = t * 0.8;
+    this.humo?.children.forEach((b) => { const u = (t * 0.12 + b.userData.fase) % 1; b.position.set(Math.sin(u * 5 + b.userData.fase * 9) * 0.5 + u * 1.6, u * 5, Math.cos(u * 4) * 0.3); b.scale.setScalar(0.5 + u * 1.8); b.material.opacity = 0.7 * Math.sin(u * Math.PI); });
     // casillas que brillan
     for (const c of this.casillas) { const b = c.brillo ? Math.max(0, 1 - (ahora - c.brillo) / 1500) : 0; c.tapa.material.emissive.setRGB(b * 0.6, b * 0.5, b * 0.3); c.g.position.y = this.puntos[this.casillas.indexOf(c)].y + Math.sin(b * Math.PI) * 0.12; }
     // los jugadores
@@ -467,43 +537,65 @@ export class Isla3D {
       if (a) {
         a.t0 ??= t; a.de ??= m.raiz.position.clone();
         const q = Math.min(1, (t - a.t0) / a.dur), destino = (f.pos = a.a, this.sitio(id, a.a));
-        const p = a.de.clone().lerp(destino, a.tipo === 'resbalar' ? 1 - (1 - q) ** 2 : q);
-        const alto = a.tipo === 'salto' ? 0.55 : a.tipo === 'barco' ? 3.2 : a.tipo === 'cambio' ? 2.2 : a.tipo === 'tobogan' ? 1.2 : 0;
+        if (a.q0 == null) {
+          a.q0 = 1;
+          if (a.tipo === 'golpe') { this.polvo(m.raiz.position.clone(), 8); this.chispas.explosion(m.cabezaMundo(), 14, 2); }
+          if (a.tipo === 'mareo') this.estrellas(f, a.dur * 1000 + 200);
+          if (a.tipo === 'tobogan' || a.tipo === 'resbalar') this.estrellas(f, (a.dur + 0.9) * 1000);
+          this.contador(f, a.quedan == null ? null : a.quedan + 1);
+        }
+        const p = a.de.clone().lerp(destino, a.tipo === 'resbalar' ? 1 - (1 - q) ** 2 : a.tipo === 'golpe' || a.tipo === 'mareo' ? 0 : q);
+        const alto = a.tipo === 'salto' ? 0.55 : a.tipo === 'atras' ? 0.32 : a.tipo === 'barco' ? 3.2 : a.tipo === 'cambio' ? 2.2 : a.tipo === 'tobogan' ? 1.4 : a.tipo === 'resbalar' ? 0.25 : 0;
         p.y += Math.sin(q * Math.PI) * alto;
+        // aplastarse al aterrizar y estirarse en el aire; el golpe es un «chof» con temblor
+        let sx = 1, sy = 1;
+        if (a.tipo === 'salto' || a.tipo === 'atras') { const s1 = Math.sin(q * Math.PI); sy = 1 + s1 * 0.12 - (q > 0.85 ? (q - 0.85) * 1.6 : 0); sx = 1 / Math.sqrt(sy); }
+        if (a.tipo === 'golpe') { const s1 = Math.sin(q * Math.PI); sy = 1 - s1 * 0.35; sx = 1 + s1 * 0.25; p.x += Math.sin(q * 60) * 0.06 * (1 - q); }
+        m.raiz.scale.set(1.45 * sx, 1.45 * sy, 1.45 * sx);
         m.raiz.position.copy(p);
         const dx = destino.x - a.de.x, dz = destino.z - a.de.z;
-        if (Math.hypot(dx, dz) > 0.01 && a.tipo !== 'resbalar') f.mirando = Math.atan2(dx, dz);
-        m.poner(a.tipo === 'resbalar' || a.tipo === 'tobogan' ? 'caer' : a.tipo === 'barco' ? 'contento' : 'quieto', t);
-        if (q >= 1) { f.anim.shift(); if (a.tipo === 'salto') this.chispas.explosion(destino.clone().add(V(0, 0.1, 0)), 3, 0.8); if (!f.anim.length) { m.poner('quieto', t); f.mirando = Math.atan2(this.cam.position.x - p.x, this.cam.position.z - p.z); } }
+        // al retroceder sigue mirando hacia delante (va de espaldas, como empujado)
+        if (Math.hypot(dx, dz) > 0.01 && !['resbalar', 'atras', 'golpe', 'mareo'].includes(a.tipo)) f.mirando = Math.atan2(dx, dz);
+        if (a.tipo === 'atras' && Math.hypot(dx, dz) > 0.01) f.mirando = Math.atan2(-dx, -dz);
+        if (a.tipo === 'tobogan' || a.tipo === 'resbalar') f.mirando += dt * 14 * (1 - q); // da vueltas como una peonza
+        if (a.tipo === 'mareo') f.mirando = f.mirandoBase + Math.sin(q * Math.PI * 4) * 0.5 * (1 - q);
+        m.poner(a.tipo === 'resbalar' || a.tipo === 'tobogan' || a.tipo === 'golpe' ? 'caer' : a.tipo === 'barco' ? 'contento' : 'quieto', t);
+        if (q >= 1) {
+          f.anim.shift();
+          if (a.tipo === 'salto') this.chispas.explosion(destino.clone().add(V(0, 0.1, 0)), 3, 0.8);
+          if (a.quedan != null) this.contador(f, a.quedan);
+          if (a.tipo === 'atras') this.polvo(destino.clone().add(V(0, 0.05, 0)), 4);
+          if (a.tipo === 'tobogan' || a.tipo === 'resbalar' || a.tipo === 'barco') this.polvo(destino.clone().add(V(0, 0.05, 0)), 9);
+          if (f.anim[0]?.tipo === 'mareo') f.mirandoBase = Math.atan2(this.cam.position.x - p.x, this.cam.position.z - p.z);
+          if (!f.anim.length) { this.contador(f, null); m.raiz.scale.setScalar(1.45); m.poner('quieto', t); f.mirando = Math.atan2(this.cam.position.x - p.x, this.cam.position.z - p.z); }
+        }
       }
       m.raiz.rotation.y = lerpAng(m.raiz.rotation.y, f.mirando, 0.18);
       m.update(t);
+      if (f.cont) { f.cont.position.copy(m.cabezaMundo()).add(V(0, 1.35, 0)); const z = Math.min(1, (ahora - f.cont.t0) / 140); f.cont.scale.setScalar(0.95 * (0.6 + 0.4 * z) * (1 + (1 - z) * 0.4)); }
     }
     // los dados: girando sobre la cabeza mientras espera; al tirar, vuelan delante de la cámara, en grande
     const fd = this.dadosDe && this.fichas.get(this.dadosDe);
     if (fd?.m) {
       const cab = fd.m.cabezaMundo(), n = this.dados.length;
-      const delante = V(0, 0, -1).applyQuaternion(this.cam.quaternion), derecha = V(1, 0, 0).applyQuaternion(this.cam.quaternion), arriba = V(0, 1, 0).applyQuaternion(this.cam.quaternion);
+      const derecha = V(1, 0, 0).applyQuaternion(this.cam.quaternion);
       this.dados.forEach((d, k) => {
         const u = d.userData, x = (k - (n - 1) / 2);
         if (u.valor == null) {
-          d.position.copy(cab).addScaledVector(derecha, x * 0.85).add(V(0, 1.35 + Math.sin(t * 5 + k) * 0.12, 0));
+          d.position.copy(cab).addScaledVector(derecha, x * 0.8).add(V(0, 1.3 + Math.sin(t * 5 + k) * 0.1, 0));
           d.rotation.x += dt * u.giro.x; d.rotation.y += dt * u.giro.y; d.rotation.z += dt * u.giro.z;
           d.scale.setScalar(1);
         } else {
-          const q = Math.min(1, (ahora - u.tPara) / 520);
-          const meta = this.cam.position.clone().addScaledVector(delante, 4.2).addScaledVector(derecha, x * 1.0).addScaledVector(arriba, 1.25 - (1 - q) * 0.6);
-          const salto = Math.sin(q * Math.PI) * 0.9;
-          d.position.lerpVectors(u.de, meta, 1 - (1 - q) ** 3).addScaledVector(arriba, salto);
-          d.scale.setScalar(1 + q * 0.35);
-          if (q < 1) { d.rotation.x += dt * 14; d.rotation.y += dt * 11; }
-          else {
-            const [rx, ry] = GIRO_CARA[u.valor];
-            const cara = this.cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')));
-            d.quaternion.slerp(cara, 0.3);
-            const rebote = Math.max(0, 1 - (ahora - u.tPara - 520) / 350);
-            d.scale.setScalar(1.35 + Math.sin(rebote * Math.PI) * 0.18);
-          }
+          // el golpe: el dado da un saltito, frena y se queda enseñando su número a la cámara, encima de la cabeza
+          const q = Math.min(1, (ahora - u.tPara) / 420);
+          const meta = cab.clone().addScaledVector(derecha, x * 0.8).add(V(0, 1.45, 0));
+          d.position.copy(meta).add(V(0, Math.sin(q * Math.PI) * 0.55, 0));
+          if (q < 1) { d.rotation.x += dt * 16 * (1 - q); d.rotation.y += dt * 12 * (1 - q); }
+          const [rx, ry] = GIRO_CARA[u.valor];
+          const cara = this.cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')));
+          d.quaternion.slerp(cara, q < 1 ? 0.12 : 0.35);
+          const rebote = Math.max(0, 1 - (ahora - u.tPara - 420) / 300);
+          d.scale.setScalar(1 + Math.sin(Math.min(1, rebote) * Math.PI) * 0.22 * (q >= 1 ? 1 : 0));
         }
       });
     }
@@ -516,7 +608,8 @@ export class Isla3D {
       // mira la isla desde fuera hacia dentro, un poco de lado, para ver hacia dónde va
       const fuera = V(obj.x, 0, obj.z); if (fuera.length() < 1) fuera.set(0, 0, 1); fuera.normalize();
       pos = obj.clone().add(fuera.multiplyScalar(9.5 * this.zoom)).add(V(0, 8.5 * this.zoom, 0));
-    } else { obj = V(0, 0, -1.2); pos = V(0, 29 * this.zoom, 25 * this.zoom); }
+    } else if (this.camModo === 'fija' && this.__fija) { pos = V(...this.__fija[0]); obj = V(...this.__fija[1]); } // solo para pruebas
+    else { obj = V(0, 0.8, -3); pos = V(0, 25 * this.zoom, 27 * this.zoom); }
     const k = 1 - Math.exp(-dt * 3.2); this.camObj.lerp(obj, k * 1.2); this.camPos.lerp(pos, k);
     this.cam.position.copy(this.camPos); this.cam.lookAt(this.camObj);
     this.angCam = Math.atan2(this.cam.position.x - this.camObj.x, this.cam.position.z - this.camObj.z);

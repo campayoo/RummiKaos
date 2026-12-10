@@ -71,9 +71,9 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 
 El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.
 
-1. **Votación.** Salen tres minijuegos y cada uno vota el suyo. Si hay empate, decide una ruleta.
+1. **Votación.** Salen tres minijuegos y cada uno vota el suyo. Gana el más votado; solo si hay empate gira una ruleta entre los tres.
 2. **Minijuego.** Según el puesto, tiras más dados: el 1º tira 3, el 2º tira 2, el 3º y el 4º tiran 1. Si empatáis, mismo puesto y mismos dados.
-3. **Tiradas.** Por orden, cada uno tira (los dados salen en grande) y avanza por un camino de 52 casillas que cruza cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
+3. **Tiradas.** Por orden, cada uno tira (los dados salen en grande) y avanza por un camino de 52 casillas que sube por la isla (playa, meseta y el alto del faro) cruzando cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
 4. **Duelos.** Si caes en la casilla de otro jugador, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3.
 5. **Eventos.** Cada 3 rondas pasa algo para todos: ola gigante, viento a favor, tiburón, remolino, lluvia de dados o día de regalos.
 

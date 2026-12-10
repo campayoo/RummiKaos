@@ -16,7 +16,7 @@ import {
 
 export const MS_ESPERA_DADO = 15000; // si no tiras, se tira solo
 export const MS_VOTACION = 10000;
-const MS_PASO = 300, MS_DADO = 1500, MS_CASILLA = 1700, MS_ENTRE = 700, MS_RULETA = 3200, PREMIO_DUELO = 3;
+const MS_PASO = 300, MS_DADO = 1500, MS_CASILLA = 1700, MS_ENTRE = 700, MS_RULETA = 3600, MS_GANA = 1500, MS_GOLPE = 1600, PREMIO_DUELO = 3;
 
 export class Isla {
   constructor(jugadores, opciones) {
@@ -65,10 +65,13 @@ export class Isla {
     v.cerrada = true;
     const cuenta = [0, 0, 0]; Object.values(v.votos).forEach((k) => { cuenta[k] += 1; });
     const max = Math.max(...cuenta), empatados = [0, 1, 2].filter((k) => cuenta[k] === max);
-    const k = empatados[Math.floor(this.rng() * empatados.length)], juego = v.opciones[k];
+    const empate = empatados.length > 1;
+    // sin empate gana el más votado, sin más. Con empate, la ruleta pasa por las tres cartas y se para en una de las empatadas
+    const k = empate ? empatados[Math.floor(this.rng() * empatados.length)] : empatados[0], juego = v.opciones[k];
+    const ms = empate ? MS_RULETA : MS_GANA;
     this.jugadosFiesta.push(juego);
-    this.avisar({ tipo: 'isla', fase: 'elegido', k, juego, cuenta, empate: empatados.length > 1, ms: MS_RULETA });
-    this.en(MS_RULETA, () => { this.voto = null; this.etapa = 'fiesta'; empezarFiesta(this, juego, null, `Ronda ${this.ronda}: ¡a jugar!`); });
+    this.avisar({ tipo: 'isla', fase: 'elegido', k, juego, cuenta, empate, empatados, ms });
+    this.en(ms, () => { this.voto = null; this.etapa = 'fiesta'; empezarFiesta(this, juego, null, `Ronda ${this.ronda}: ¡a jugar!`, true); });
     this.cambio();
   }
 
@@ -150,9 +153,11 @@ export class Isla {
     const desde = j.pos, hasta = Math.max(0, Math.min(META, desde + n));
     j.pos = hasta;
     const pasos = Math.abs(hasta - desde);
+    // retroceder lleva su animación (golpe al empezar y mareo al acabar): se le da ese tiempo
+    const extra = hasta < desde && como !== 'cambio' ? MS_GOLPE : 0;
     this.avisar({ tipo: 'isla', fase: 'mover', jugador: j.id, desde, hasta, como, ms: pasos * MS_PASO + 200, zona: zonaDe(hasta).id });
     this.cambio();
-    this.en(pasos * MS_PASO + 350, () => {
+    this.en(pasos * MS_PASO + 350 + extra, () => {
       if (j.pos >= META) return this.llegar(j);
       luego();
     });

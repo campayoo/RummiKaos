@@ -118,8 +118,8 @@
     <div id="isla-tirada" class="isla-tirada" aria-live="polite"></div>
     <div id="isla-voto" class="isla-voto panel" hidden>
       <span class="etiqueta" id="voto-ronda">RONDA 1</span>
-      <h2>¿A qué jugamos?</h2>
-      <p class="sub">Vota con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> o tocando. Si hay empate, decide la ruleta.</p>
+      <h2 id="voto-titulo">¿A qué jugamos?</h2>
+      <p class="sub">Vota con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> o tocando. Gana el más votado; solo si hay empate gira la ruleta.</p>
       <div id="voto-cartas" class="voto-cartas"></div>
       <div class="voto-barra"><i id="voto-tiempo"></i></div>
     </div>
@@ -294,7 +294,7 @@
       </div>
       <div class="pest" id="pest-isla" hidden>
         <p>El otro modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.</p>
-        <p><b>Cada ronda</b>: se vota entre tres minijuegos (empate = ruleta). Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1; si empatáis, mismos dados. Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
+        <p><b>Cada ronda</b>: se vota entre tres minijuegos; gana el más votado y solo si hay empate gira la ruleta. Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1; si empatáis, mismos dados. Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
         <p><b>Duelos</b>: si caes donde hay otro, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3. <b>Eventos</b> cada 3 rondas: ola gigante, viento, tiburón, remolino, lluvia de dados o regalos.</p>
         <p><b>Las casillas</b>: verde +3 · roja −3 · amarilla, otro dado · morada, te cambias con el de delante · naranja, tormenta · turquesa, barco · rosa, tobogán · regalo, un objeto.</p>
         <p><b>Objetos</b> (hasta 3; úsalos antes de tirar con los botones o con 1, 2, 3): dado extra, dados trucados, trampa y rayo.</p>

@@ -44,6 +44,23 @@ test('votación: el minijuego más votado es el que se juega', () => {
   p.votar(a, 2); p.votar(b, 2); p.votar(c, 0); p.votar(d, 1);
   const el = ev.find((e) => e.tipo === 'isla' && e.fase === 'elegido');
   assert.equal(el.k, 2); assert.equal(el.juego, p.voto.opciones[2]);
+  assert.equal(el.empate, false, 'sin empate no hay ruleta');
+  assert.equal(ev.filter((e) => e.tipo === 'isla' && e.fase === 'elegido').length, 1, 'se elige una sola vez');
+  correr(40);
+  const pres = ev.find((e) => e.tipo === 'fiesta' && e.fase === 'presentacion');
+  assert.equal(pres.juego, el.juego); assert.equal(pres.votado, true, 'la fiesta no vuelve a barajar');
+});
+
+test('votación con empate: la ruleta elige entre los empatados', () => {
+  for (let r = 0; r < 20; r++) {
+    const { p, ev, correr } = nueva();
+    let k = 0; while (!p.voto && k++ < 100) correr(1);
+    for (const j of p.jugadores) j.bot = false;
+    const [a, b, c, d] = p.jugadores.map((j) => j.id);
+    p.votar(a, 0); p.votar(b, 0); p.votar(c, 2); p.votar(d, 2);
+    const el = ev.find((e) => e.tipo === 'isla' && e.fase === 'elegido');
+    assert.equal(el.empate, true); assert.ok([0, 2].includes(el.k));
+  }
 });
 
 test('objetos: el rayo hace retroceder 4 al primero y la trampa al que cae en ella', () => {

@@ -34,6 +34,8 @@ import { JUEGOS2, MINIJUEGOS2, MS_PULSO } from './fiesta2.js';
 
 export const MINIJUEGOS1 = ['mantequilla', 'huevo', 'tostada', 'croqueta', 'patos', 'espagueti', 'tarta', 'trileros', 'globo', 'cronometro', 'simon', 'torre', 'diana', 'topos', 'semaforo', 'colores'];
 export const MINIJUEGOS = [...MINIJUEGOS1, ...MINIJUEGOS2];
+// si el minijuego ya se votó (Isla Fiesta), no vuelve a salir la baraja: solo el título
+export const MS_PRESENTACION_VOTADO = 1600;
 export const MS_PRESENTACION = 4200, MS_INSTRUCCIONES = 16000, MS_CUENTA = 3000;
 export const MS_RESULTADOS = 7000;
 export const PREMIO_POR_PUESTO = [-2, -1, 0, 1]; // negativo: fichas que devuelves al pozo; positivo: las que robas
@@ -80,13 +82,13 @@ export const nivelTostada = (ms) => (Math.sin(ms / PERIODO_TOSTADA - Math.PI / 2
 
 /** Empieza la fiesta de fin de ronda. */
 /** Empieza un minijuego. `ids`: quién juega (todos, o solo dos en los duelos de la Isla Fiesta). */
-export function empezarFiesta(p, juego = null, ids = null, texto = null) {
+export function empezarFiesta(p, juego = null, ids = null, texto = null, votado = false) {
   const t = p.ahora();
   ids ??= p.jugadores.map((j) => j.id);
   juego ??= elegirJuego(p);
-  p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + MS_PRESENTACION, ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0, listos: {} };
+  p.fiesta = { juego, fase: 'presentacion', ronda: p.ronda, inicio: t, finFase: t + (votado ? MS_PRESENTACION_VOTADO : MS_PRESENTACION), ids, pulsos: Object.fromEntries(ids.map((id) => [id, 0])), ultimoPulso: {}, marcador: 0, listos: {} };
   if ((juego === 'espagueti' || JUEGOS2[juego]?.equipos) && ids.length >= 4) { const m = ids.slice().sort(() => p.rng() - 0.5); p.fiesta.equipos = [m.slice(0, 2), m.slice(2)]; }
-  p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: MS_PRESENTACION, equipos: p.fiesta.equipos || null, ids: ids.length < p.jugadores.length ? ids : null, texto: texto || `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
+  p.avisar({ tipo: 'fiesta', fase: 'presentacion', juego, ronda: p.ronda, ms: votado ? MS_PRESENTACION_VOTADO : MS_PRESENTACION, votado, equipos: p.fiesta.equipos || null, ids: ids.length < p.jugadores.length ? ids : null, texto: texto || `¡Fin de la ronda ${p.ronda}! Hora de minijuego.` });
   p.cambio();
 }
 

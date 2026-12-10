@@ -2,6 +2,16 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.10.0] - 2026-12-10
+
+### Cambiado
+- **La votación elige una sola vez.** Gana el minijuego más votado y se juega directamente. Solo si hay empate gira la ruleta, entre las tres cartas, y se para en una de las empatadas. Cada carta enseña sus votos.
+- **Sin segunda baraja.** Si el minijuego ya se ha votado, la presentación va directa al título.
+- **La isla ya no es plana.** Tiene tres alturas (la playa del muelle, la meseta del mercado y la taberna, y el alto del faro), con acantilados de roca que dan sombra, rampas por donde pasa el camino y un volcán humeante al fondo.
+- **Los dados, como en las fiestas de consola:** se quedan encima de la cabeza del que tira y enseñan su número ahí. El marcador de la tirada es más pequeño.
+- **Al avanzar**, un círculo encima de la cabeza cuenta las casillas que quedan.
+- **Al retroceder**, el personaje se aplasta del golpe, sale un «−3» rojo, retrocede a saltitos de espaldas levantando polvo y acaba mareado con estrellitas. El tobogán y el rayo lo hacen girar como una peonza.
+
 ## [1.9.0] - 2026-12-09
 
 ### Añadido

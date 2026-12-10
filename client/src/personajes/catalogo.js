@@ -18,6 +18,7 @@ export const CATALOGO = {
   cobra: { nombre: 'La Cobra', bio: 'Crupier de casino de toda la vida. Nunca parpadea. Nunca pierde.', modelo: 'cobra', grupo: 'noche' },
   dado: { nombre: 'Seis', bio: 'Dado veterano de mil partidas. Jura que siempre le sale un seis.', modelo: 'dado', grupo: 'raros' },
   crt: { nombre: 'CRT', bio: 'Salió de una recreativa de 1987 y se acuerda de todas las partidas.', modelo: 'crt', grupo: 'raros' },
+  chumchum: { nombre: 'Chum Chum', bio: 'Se mueve a toda velocidad. Si le miras fijo, se le cae una ficha.', modelo: 'chumchum', grupo: 'noche' },
   mapache: { nombre: 'Rata de Bar', bio: 'Si te falta una ficha, mírale las manos. Y la manga. Y la capucha.', modelo: 'mapache', grupo: 'noche' },
   catrin: { nombre: 'El Catrín', bio: 'Ya jugaba aquí antes de que existiera el juego. Y no piensa irse.', modelo: 'catrin', grupo: 'noche' },
   limon: { nombre: 'Agrio', bio: 'Nunca sonríe. Ni cuando gana. Sobre todo cuando gana.', modelo: 'limon', grupo: 'huerta' },

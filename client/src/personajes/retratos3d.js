@@ -10,7 +10,7 @@ const VERSION = 'v11';
 const ACENTO = {
   platano: '#e3a33b', cactus: '#d9483b', tostada: '#3a9a91', aguacate: '#c98a3a', pato: '#3f8fd6', ficha: '#e3a33b', croqueta: '#7d62c4',
   gelatina: '#c45b7d', brocoli: '#c9a24a', rosco: '#3f8fd6', calcetin: '#55a866', guindilla: '#d9483b',
-  gorila: '#8a8e96', cannoli: '#b0303a', cobra: '#3a9a5a', dado: '#c9c2b4', crt: '#4fd08a', mapache: '#3a6a52', catrin: '#c9a24a',
+  gorila: '#8a8e96', cannoli: '#b0303a', cobra: '#3a9a5a', dado: '#c9c2b4', crt: '#4fd08a', chumchum: '#ff7eb6', mapache: '#3a6a52', catrin: '#c9a24a',
   limon: '#c9b830', berenjena: '#9a5ab8', boleto: '#4a8a6a', pizza: '#d8442e', churro: '#5aa0b8', magdalena: '#5aa0d8', buho: '#c9862a', gata: '#3a9a5a', lata: '#c8242e', bombilla: '#e8b04a',
   zanahoria: '#d8702a', tomate: '#c8242e', cebolla: '#9a6ab8', fresa: '#2f6a8a', hamburguesa: '#5aa83a', huevo: '#ffb21e', sushi: '#ff7a5a', queso: '#7a4ad8', helado: '#7ac8e8', piruleta: '#ff5a8a', galleta: '#3a6aa8', palomitas: '#d8242e', tiburon: '#3a6a9a', lobo: '#2fd8c8', zorro: '#c9862a', oso: '#7a2a24', despertador: '#c9a24a', domino: '#5aa0d8', vela: '#ffb23a', bola8: '#3a5a8a', maceta: '#4a9a3a'
 };

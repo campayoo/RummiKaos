@@ -531,7 +531,7 @@ export class Fiesta {
   // 1) La ruleta de cartas y el título (mientras se monta el escenario detrás)
   presentacion(ahora) {
     const d = this.d, m = this.juego, k = (ahora - d.t0) / 1000;
-    const tBaraja = 2.3;
+    const tBaraja = d.votado ? -0.5 : 2.3; // votado en la isla: directo al título, sin volver a barajar
     const c = this.cx;
     if (k < tBaraja + 0.5) {
       this.fondo(AMBAR, k);

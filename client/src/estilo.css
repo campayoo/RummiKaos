@@ -663,15 +663,15 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .ficha.arrastre-manga { position: fixed; left: 0; top: 0; z-index: 99; pointer-events: none; }
 
 /* la tirada de dados de la Isla Fiesta, en grande */
-.isla-tirada { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none !important; opacity: 0; }
+.isla-tirada { position: absolute; left: 50%; top: 17%; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none !important; opacity: 0; }
 .isla-tirada.on { opacity: 1; }
-.isla-tirada.fuera { opacity: 0; transform: translate(-50%, -70%) scale(.8); transition: opacity .35s, transform .35s; }
-.isla-tirada small { font: 700 14px var(--texto); letter-spacing: .14em; text-transform: uppercase; background: rgba(18,14,12,.8); border: 1.5px solid var(--color, var(--amarillo)); border-radius: 999px; padding: 4px 14px; }
-.isla-tirada .valores { display: flex; align-items: center; gap: 12px; }
-.isla-tirada .valores b, .isla-tirada .total { font: 800 64px/1 var(--display); color: #1a1310; background: #fbf8f2; width: 84px; height: 84px; display: grid; place-items: center; border-radius: 18px; box-shadow: 0 10px 0 #cbbfa8, 0 18px 30px rgba(0,0,0,.45); opacity: 0; animation: dado-pop .45s cubic-bezier(.3, 1.8, .5, 1) forwards; }
+.isla-tirada.fuera { opacity: 0; transform: translate(-50%, -80%) scale(.85); transition: opacity .35s, transform .35s; }
+.isla-tirada small { font: 700 12px var(--texto); letter-spacing: .12em; text-transform: uppercase; background: rgba(18,14,12,.8); border: 1.5px solid var(--color, var(--amarillo)); border-radius: 999px; padding: 3px 12px; }
+.isla-tirada .valores { display: flex; align-items: center; gap: 8px; }
+.isla-tirada .valores b, .isla-tirada .total { font: 800 30px/1 var(--display); color: #1a1310; background: #fbf8f2; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 10px; box-shadow: 0 5px 0 #cbbfa8, 0 10px 18px rgba(0,0,0,.4); opacity: 0; animation: dado-pop .4s cubic-bezier(.3, 1.8, .5, 1) forwards; }
 .isla-tirada .valores b.seis { color: #c8242e; }
-.isla-tirada .total { display: flex; align-items: center; width: auto; padding: 0 22px; height: 96px; font-size: 84px; background: var(--amarillo); box-shadow: 0 10px 0 #a8741f, 0 0 0 8px rgba(227,163,59,.25), 0 18px 34px rgba(0,0,0,.5); margin-left: 8px; }
-.isla-tirada .total::before { content: '='; font-size: 40px; margin-right: 10px; opacity: .6; }
+.isla-tirada .total { display: flex; align-items: center; width: auto; padding: 0 14px; height: 48px; font-size: 38px; background: var(--amarillo); box-shadow: 0 5px 0 #a8741f, 0 10px 20px rgba(0,0,0,.45); margin-left: 4px; }
+.isla-tirada .total::before { content: '='; font-size: 22px; margin-right: 6px; opacity: .6; }
 @keyframes dado-pop { 0% { opacity: 0; transform: translateY(30px) scale(.3) rotate(-20deg); } 100% { opacity: 1; transform: none; } }
 
 /* ---------- Isla Fiesta: votación del minijuego ---------- */
@@ -714,3 +714,5 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .isla-objetos button:active { transform: translateY(4px); box-shadow: 0 2px 0 #7a2050; }
 .isla-jugadores .obj { display: flex; gap: 3px; margin-top: 2px; }
 .isla-jugadores .obj i { font: 800 10px var(--display); font-style: normal; color: #fff; background: #c84a8a; border-radius: 5px; padding: 1px 5px; }
+.voto-carta .cuenta { position: absolute; right: 12px; bottom: 12px; font: 800 14px var(--display); color: var(--color); animation: dado-pop .3s cubic-bezier(.3, 1.8, .5, 1); }
+.voto-carta.elegida .cuenta { color: #fff; }

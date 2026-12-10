@@ -11,6 +11,7 @@ const $ = (id) => document.getElementById(id);
 
 export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = () => {} }) {
   const isla = new Isla3D($('isla-3d'), { modelo });
+  if (location.search.includes('debug')) window.__isla3d = isla;
   let e = null, tMsg = 0, turno = null, montada = false;
   const nombre = (id) => (id === red.id ? 'Tú' : e?.jugadores.find((j) => j.id === id)?.nombre || '¿?');
   const color = (id) => COLORES_JUGADOR[Math.max(0, e?.jugadores.findIndex((j) => j.id === id))];
@@ -107,12 +108,12 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
     const quien = document.createElement('small'); quien.textContent = ev.jugador === red.id ? (ev.extra ? 'Tu dado extra' : 'Tu tirada') : (ev.extra ? `Dado extra de ${nombre(ev.jugador)}` : `Tirada de ${nombre(ev.jugador)}`);
     c.appendChild(quien);
     const fila = document.createElement('div'); fila.className = 'valores';
-    ev.valores.forEach((v, k) => { const b = document.createElement('b'); b.textContent = v; b.style.animationDelay = `${560 + k * 140}ms`; if (v === 6) b.className = 'seis'; fila.appendChild(b); });
-    if (ev.valores.length > 1) { const t = document.createElement('span'); t.className = 'total'; t.textContent = ev.total; t.style.animationDelay = `${620 + ev.valores.length * 140}ms`; fila.appendChild(t); }
+    ev.valores.forEach((v, k) => { const b = document.createElement('b'); b.textContent = v; b.style.animationDelay = `${420 + k * 120}ms`; if (v === 6) b.className = 'seis'; fila.appendChild(b); });
+    if (ev.valores.length > 1) { const t = document.createElement('span'); t.className = 'total'; t.textContent = ev.total; t.style.animationDelay = `${480 + ev.valores.length * 120}ms`; fila.appendChild(t); }
     c.appendChild(fila);
     c.style.setProperty('--color', color(ev.jugador));
     void c.offsetWidth; c.classList.add('on');
-    tTirada = setTimeout(() => c.classList.add('fuera'), 2300);
+    tTirada = setTimeout(() => c.classList.add('fuera'), 1700);
   }
 
   function usar(k) {
@@ -125,6 +126,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
   function pintarVoto(v) {
     voto = { ...v, votos: v.votos || {} };
     $('voto-ronda').textContent = `RONDA ${e?.ronda || 1} · ELIGE EL MINIJUEGO`;
+    $('voto-titulo').textContent = '¿A qué jugamos?';
     const c = $('voto-cartas'); c.replaceChildren(); c.classList.remove('cerrada');
     v.opciones.forEach((j, k) => {
       const m = MINIJUEGOS[j] || {};
@@ -152,19 +154,23 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
     ponerVoto(red.id, k);
     red.isla('votar', k).catch(() => {});
   }
-  function ruleta(k, ms) {
+  // Cierra la votación. Sin empate: la carta ganadora se ilumina y ya está.
+  // Con empate: la luz recorre las tres cartas, frena y se para en la elegida.
+  function cerrarVoto(ev) {
     if (!voto) return; voto.cerrada = true;
+    const { k, empate, ms = 1500 } = ev;
     const c = $('voto-cartas'), cartas = [...c.children]; c.classList.add('cerrada');
-    // la luz pasa de carta en carta, cada vez más despacio, y se para en la elegida
-    const pasos = [];
-    let t = 0, paso = 70; const vueltas = 7 + k + (3 - (7 % 3));
-    for (let i = 0; i <= vueltas; i++) { pasos.push([t, i % 3]); t += paso; paso *= 1.17; }
-    const ultimo = pasos[pasos.length - 1][1];
-    if (ultimo !== k) pasos.push([t, k]);
-    pasos.forEach(([cuando, i]) => setTimeout(() => cartas.forEach((x, n) => x.classList.toggle('foco', n === i)), cuando));
-    const tFin = pasos[pasos.length - 1][0] + 120;
-    setTimeout(() => { cartas.forEach((x, n) => { x.classList.remove('foco'); x.classList.toggle('elegida', n === k); }); }, tFin);
-    setTimeout(() => { $('isla-voto').hidden = true; voto = null; }, Math.max(tFin + 900, (ms || 3200) - 150));
+    cartas.forEach((x, n) => { const cu = ev.cuenta?.[n] ?? 0; x.querySelector('.cuenta')?.remove(); const s = document.createElement('span'); s.className = 'cuenta'; s.textContent = cu === 1 ? '1 voto' : `${cu} votos`; x.appendChild(s); });
+    $('voto-titulo').textContent = empate ? '¡Empate! Decide la ruleta' : '¡Elegido!';
+    const fijar = () => cartas.forEach((x, n) => { x.classList.remove('foco'); x.classList.toggle('elegida', n === k); });
+    if (!empate) { fijar(); setTimeout(() => { $('isla-voto').hidden = true; voto = null; }, ms - 100); return; }
+    const pasos = []; let t = 250, paso = 70;
+    while (paso < 330) { pasos.push(t); t += paso; paso *= 1.14; }
+    // que la última posición caiga justo en la elegida
+    const total = pasos.length, inicio = ((k - (total - 1)) % 3 + 3) % 3;
+    pasos.forEach((cuando, i) => setTimeout(() => cartas.forEach((x, n) => x.classList.toggle('foco', n === (inicio + i) % 3)), cuando));
+    setTimeout(fijar, t);
+    setTimeout(() => { $('isla-voto').hidden = true; voto = null; }, Math.max(t + 900, ms - 100));
   }
 
   // ---- banners grandes (duelo, eventos)
@@ -240,7 +246,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
           break;
         case 'votacion': isla.vista(); pintarVoto(ev); narrar('Elegid el minijuego.'); break;
         case 'voto': if (voto) { voto.votos[ev.jugador] = ev.k; ponerVoto(ev.jugador, ev.k); } break;
-        case 'elegido': ruleta(ev.k, ev.ms); narrar(`Se juega: ${MINIJUEGOS[ev.juego]?.nombre || ev.juego}${ev.empate ? ' (desempata la ruleta)' : ''}.`); break;
+        case 'elegido': cerrarVoto(ev); narrar(`Se juega: ${MINIJUEGOS[ev.juego]?.nombre || ev.juego}${ev.empate ? ' (desempata la ruleta)' : ''}.`); break;
         case 'objeto':
           mensaje(OBJETOS[ev.que]?.nombre || 'Objeto', ev.texto, 2400);
           isla.efectoObjeto(ev.jugador, ev.que, ev.casilla);
