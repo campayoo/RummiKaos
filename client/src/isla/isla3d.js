@@ -393,6 +393,8 @@ export class Isla3D {
       f.m = new Muneco(obj, COLORES_JUGADOR[i]); f.m.raiz.scale.setScalar(1.45);
       f.m.raiz.position.copy(this.sitio(j.id, f.pos));
       this.scene.add(f.m.raiz);
+      // entrada: caen del cielo, uno detrás de otro, y botan al llegar
+      if (!f.pos) f.anim.push({ a: f.pos, dur: 0.75, tipo: 'caida', espera: 0.35 + i * 0.28 });
     }
   }
   /** Dónde se pone un jugador en su casilla (si hay varios, se reparten). */
@@ -418,7 +420,46 @@ export class Isla3D {
     else if (como === 'viento' || como === 'rayo') { pasos.push({ a: hasta, dur: 0.9, tipo: 'resbalar' }); if (como === 'rayo') this.rayo(id); }
     else for (let k = desde + dir; dir && (dir > 0 ? k <= hasta : k >= hasta); k += dir) pasos.push({ a: k, dur: Math.min(0.3, (ms / 1000) / Math.max(1, n)), tipo: atras ? 'atras' : 'salto', quedan: dir > 0 && como === 'andar' ? Math.abs(hasta - k) : null });
     if (atras) pasos.push({ a: hasta, dur: 1.1, tipo: 'mareo' });
+    // a prueba de atascos: si había mucho pendiente (la pestaña estuvo en segundo plano), se salta lo viejo
+    if (f.anim.length > 10 || document.hidden) this.saltarAnim(id);
     f.anim.push(...pasos);
+    if (document.hidden) this.saltarAnim(id);
+  }
+  /** Termina de golpe todo lo pendiente de un jugador y lo deja en su sitio (nada se queda a medias). */
+  saltarAnim(id) {
+    const f = this.fichas.get(id); if (!f) return;
+    const ult = f.anim[f.anim.length - 1]; if (ult) f.pos = ult.a;
+    f.anim.length = 0; this.contador(f, null);
+    if (f.m) { f.m.raiz.scale.setScalar(1.45); f.m.raiz.position.copy(this.sitio(id, f.pos)); f.m.poner('quieto', this.reloj.elapsedTime); }
+    if (this.barcoDe === id) this.quitarBarco();
+  }
+  /** Al volver a la pestaña: todo en su sitio, sin cola de animaciones vieja. */
+  ponerAlDia() { for (const id of this.fichas.keys()) this.saltarAnim(id); this.efectos?.forEach((ef) => { try { ef.cada?.(1); ef.fin?.(); } catch { /* nada */ } }); this.efectos = []; this.reloj.getDelta(); }
+  /** Un barquito bajo el jugador mientras va en barco. */
+  ponerBarco(id) {
+    this.quitarBarco();
+    const b = new THREE.Group();
+    const casco = malla(new THREE.CylinderGeometry(0.55, 0.4, 0.3, 16, 1, false, 0, Math.PI), std('#b8483a', 0.6)); casco.rotation.z = Math.PI; casco.scale.set(1.5, 1, 0.75); casco.position.y = 0.05; b.add(casco);
+    const borde = malla(new THREE.BoxGeometry(1.6, 0.06, 0.08), std('#f2ece2', 0.5)); borde.position.y = 0.2; b.add(borde);
+    const mastil = malla(new THREE.CylinderGeometry(0.03, 0.03, 1.3, 6), std('#5a3a20', 0.9)); mastil.position.set(-0.25, 0.75, 0); b.add(mastil);
+    const v = new THREE.Shape(); v.moveTo(0, 0); v.lineTo(0, 1.05); v.lineTo(0.7, 0.05);
+    const vela = malla(new THREE.ShapeGeometry(v), std('#f6efe2', 0.8, 0, { side: THREE.DoubleSide })); vela.position.set(-0.22, 0.2, 0); vela.rotation.y = Math.PI / 2; b.add(vela);
+    this.scene.add(b); this.barco = b; this.barcoDe = id;
+  }
+  quitarBarco() { if (this.barco) { this.scene.remove(this.barco); this.polvo(this.barco.position.clone(), 10); } this.barco = null; this.barcoDe = null; }
+  /** Onda que se abre desde una casilla al caer en ella. */
+  onda(p, color, r0 = 0.5, r1 = 1.6, ms = 600) {
+    const o = new THREE.Mesh(new THREE.RingGeometry(0.85, 1, 40), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+    o.rotation.x = -Math.PI / 2; o.position.copy(p).add(V(0, 0.14, 0)); this.scene.add(o);
+    this.efecto(ms, (q) => { const r = r0 + (r1 - r0) * (1 - (1 - q) ** 2); o.scale.setScalar(r); o.material.opacity = 0.9 * (1 - q); }, () => { this.scene.remove(o); o.geometry.dispose(); o.material.dispose(); });
+  }
+  /** Confeti que cae sobre un punto (al llegar al faro). */
+  confeti(p, n = 70) {
+    const cols = ['#e0533f', '#e8b830', '#3aa8d8', '#7ad06a', '#e85a9a', '#ffffff'], piezas = [];
+    const geo = (this.geoConfeti ??= new THREE.PlaneGeometry(0.12, 0.07));
+    for (let k = 0; k < n; k++) { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: cols[k % cols.length], side: THREE.DoubleSide })); m.position.copy(p).add(V((Math.random() - 0.5) * 3, 4 + Math.random() * 3, (Math.random() - 0.5) * 3)); m.userData.v = V((Math.random() - 0.5) * 1.2, -1.2 - Math.random(), (Math.random() - 0.5) * 1.2); m.userData.g = V(Math.random() * 8, Math.random() * 8, 0); this.scene.add(m); piezas.push(m); }
+    let ult = performance.now();
+    this.efecto(4200, () => { const ahora = performance.now(), dt = Math.min(0.05, (ahora - ult) / 1000); ult = ahora; for (const m of piezas) { m.position.addScaledVector(m.userData.v, dt); m.position.x += Math.sin(ahora / 300 + m.id) * dt * 0.6; m.rotation.x += m.userData.g.x * dt; m.rotation.y += m.userData.g.y * dt; } }, () => piezas.forEach((m) => { this.scene.remove(m); m.material.dispose(); }));
   }
   /** Un número que sube y se desvanece encima de un jugador («+3», «−2»…). */
   numero(id, texto, color) {
@@ -480,6 +521,7 @@ export class Isla3D {
   }
   fuegos() {
     const p = this.puntos[META];
+    this.confeti(p.clone());
     for (let k = 0; k < 6; k++) setTimeout(() => this.chispas.explosion(p.clone().add(V((Math.random() - 0.5) * 6, 5 + Math.random() * 3, (Math.random() - 0.5) * 4)), 50, 5), k * 380);
   }
   animo(id, estado, s = 1.6) { const f = this.fichas.get(id); if (!f?.m) return; f.m.poner(estado, this.reloj.elapsedTime); clearTimeout(f.tAnimo); f.tAnimo = setTimeout(() => f.m.poner('quieto', this.reloj.elapsedTime), s * 1000); }
@@ -554,6 +596,7 @@ export class Isla3D {
 
   // ================================================================ la cámara
   seguir(id) { this.camModo = 'seguir'; this.camId = id; }
+  turno(id) { this.turnoDe = id; if (this.anillo) this.anillo.visible = !!id; }
   vista() { this.camModo = 'vista'; }
   alternarVista() { this.camModo = this.camModo === 'vista' ? (this.camId ? 'seguir' : 'vista') : 'vista'; return this.camModo; }
 
@@ -580,20 +623,28 @@ export class Isla3D {
       if (a) {
         a.t0 ??= t; a.de ??= m.raiz.position.clone();
         const q = Math.min(1, (t - a.t0) / a.dur), destino = (f.pos = a.a, this.sitio(id, a.a));
+        if (a.espera > 0) { a.espera -= dt; m.raiz.visible = false; m.update(t); continue; }
+        m.raiz.visible = true;
         if (a.q0 == null) {
           a.q0 = 1;
+          if (a.tipo === 'barco') this.ponerBarco(id);
+          if (a.tipo === 'cambio') { this.polvo(m.raiz.position.clone(), 10); this.chispas.explosion(m.cabezaMundo(), 20, 3); }
           if (a.tipo === 'golpe') { this.polvo(m.raiz.position.clone(), 8); this.chispas.explosion(m.cabezaMundo(), 14, 2); }
           if (a.tipo === 'mareo') this.estrellas(f, a.dur * 1000 + 200);
           if (a.tipo === 'tobogan' || a.tipo === 'resbalar') this.estrellas(f, (a.dur + 0.9) * 1000);
           this.contador(f, a.quedan == null ? null : a.quedan + 1);
         }
-        const p = a.de.clone().lerp(destino, a.tipo === 'resbalar' ? 1 - (1 - q) ** 2 : a.tipo === 'golpe' || a.tipo === 'mareo' ? 0 : q);
+        const p = a.de.clone().lerp(destino, a.tipo === 'resbalar' ? 1 - (1 - q) ** 2 : a.tipo === 'golpe' || a.tipo === 'mareo' || a.tipo === 'caida' ? 0 : a.tipo === 'barco' || a.tipo === 'cambio' ? q * q * (3 - 2 * q) : q);
+        if (a.tipo === 'caida') { const u = Math.min(1, q / 0.7); p.y += (1 - u * u) * 7 + (q > 0.7 ? Math.sin((q - 0.7) / 0.3 * Math.PI) * 0.35 : 0); }
         const alto = a.tipo === 'salto' ? 0.55 : a.tipo === 'atras' ? 0.32 : a.tipo === 'barco' ? 3.2 : a.tipo === 'cambio' ? 2.2 : a.tipo === 'tobogan' ? 1.4 : a.tipo === 'resbalar' ? 0.25 : 0;
         p.y += Math.sin(q * Math.PI) * alto;
         // aplastarse al aterrizar y estirarse en el aire; el golpe es un «chof» con temblor
         let sx = 1, sy = 1;
         if (a.tipo === 'salto' || a.tipo === 'atras') { const s1 = Math.sin(q * Math.PI); sy = 1 + s1 * 0.12 - (q > 0.85 ? (q - 0.85) * 1.6 : 0); sx = 1 / Math.sqrt(sy); }
         if (a.tipo === 'golpe') { const s1 = Math.sin(q * Math.PI); sy = 1 - s1 * 0.35; sx = 1 + s1 * 0.25; p.x += Math.sin(q * 60) * 0.06 * (1 - q); }
+        if (a.tipo === 'caida' && q > 0.68 && q < 0.85) { const s1 = Math.sin((q - 0.68) / 0.17 * Math.PI); sy = 1 - s1 * 0.3; sx = 1 + s1 * 0.2; }
+        if (a.tipo === 'cambio') { const s1 = Math.sin(q * Math.PI); sx = sy = 1 - s1 * 0.5; f.mirando += dt * 20 * s1; }
+        if (this.barcoDe === id && this.barco) { this.barco.position.copy(p).add(V(0, -0.2, 0)); this.barco.rotation.y = f.mirando - Math.PI / 2; this.barco.rotation.z = Math.sin(t * 6) * 0.08; }
         m.raiz.scale.set(1.45 * sx, 1.45 * sy, 1.45 * sx);
         m.raiz.position.copy(p);
         const dx = destino.x - a.de.x, dz = destino.z - a.de.z;
@@ -608,12 +659,21 @@ export class Isla3D {
           if (a.tipo === 'salto') this.chispas.explosion(destino.clone().add(V(0, 0.1, 0)), 3, 0.8);
           if (a.quedan != null) this.contador(f, a.quedan);
           if (a.tipo === 'atras') this.polvo(destino.clone().add(V(0, 0.05, 0)), 4);
-          if (a.tipo === 'tobogan' || a.tipo === 'resbalar' || a.tipo === 'barco') this.polvo(destino.clone().add(V(0, 0.05, 0)), 9);
+          if (a.tipo === 'tobogan' || a.tipo === 'resbalar') this.polvo(destino.clone().add(V(0, 0.05, 0)), 9);
+          if (a.tipo === 'barco') this.quitarBarco();
+          if (a.tipo === 'caida') { this.polvo(destino.clone().add(V(0, 0.05, 0)), 10); this.onda(destino, '#ffffff', 0.4, 1.4); }
+          if (a.tipo === 'cambio') { this.polvo(destino.clone().add(V(0, 0.05, 0)), 10); this.chispas.explosion(destino.clone().add(V(0, 0.8, 0)), 20, 3); }
+          if (!f.anim.length && ['salto', 'barco', 'tobogan', 'resbalar', 'cambio'].includes(a.tipo)) { const c = this.casillas[a.a]; if (c) this.onda(this.puntos[a.a], COLOR_CASILLA[c.tipo] || '#ffffff'); }
           if (f.anim[0]?.tipo === 'mareo') f.mirandoBase = Math.atan2(this.cam.position.x - p.x, this.cam.position.z - p.z);
           if (!f.anim.length) { this.contador(f, null); m.raiz.scale.setScalar(1.45); m.poner('quieto', t); f.mirando = Math.atan2(this.cam.position.x - p.x, this.cam.position.z - p.z); }
         }
       }
       m.raiz.rotation.y = lerpAng(m.raiz.rotation.y, f.mirando, 0.18);
+      if (id === this.turnoDe) {
+        if (!this.anillo) { this.anillo = new THREE.Mesh(new THREE.RingGeometry(0.46, 0.6, 40), new THREE.MeshBasicMaterial({ color: '#ffd25a', transparent: true, depthWrite: false, side: THREE.DoubleSide })); this.anillo.rotation.x = -Math.PI / 2; this.anillo.renderOrder = 3; this.scene.add(this.anillo); }
+        this.anillo.visible = m.raiz.visible; this.anillo.position.set(m.raiz.position.x, this.puntos[Math.max(0, Math.min(META, Math.round(f.pos)))].y + 0.13, m.raiz.position.z);
+        const lat = 1 + Math.sin(t * 5) * 0.08; this.anillo.scale.setScalar(lat); this.anillo.material.opacity = 0.65 + Math.sin(t * 5) * 0.25;
+      }
       m.update(t);
       if (f.cont) { f.cont.position.copy(m.cabezaMundo()).add(V(0, 1.35, 0)); const z = Math.min(1, (ahora - f.cont.t0) / 140); f.cont.scale.setScalar(0.95 * (0.6 + 0.4 * z) * (1 + (1 - z) * 0.4)); }
     }

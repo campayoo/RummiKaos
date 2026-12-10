@@ -2,6 +2,32 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.12.0] - 2026-12-10
+
+### Añadido
+- **Sección «Isla Fiesta» en la web de documentación**, con su entrada en el menú:
+  - capturas;
+  - cómo se juega una ronda;
+  - la tabla de casillas;
+  - objetos, duelos y eventos;
+  - cómo se gana y cómo se elige el modo.
+- La documentación del código también recoge la Isla Fiesta: carpetas y los mensajes `modo` e `isla`.
+- Prueba nueva: con cuatro humanos que no tocan nada, la Isla Fiesta llega sola hasta el final (52 pruebas).
+
+### Cambiado
+- **Animaciones de la isla:**
+  - Al empezar, los personajes caen del cielo y botan.
+  - Un anillo dorado marca de quién es el turno.
+  - Al caer en una casilla sale una onda de su color.
+  - El atajo del barco lleva un barquito de verdad.
+  - El cambio de sitio hace girar a los dos jugadores, con una nube de polvo.
+  - Al llegar al faro, confeti.
+- **La pantalla de la isla:** las caras de la pista de arriba avanzan al mismo ritmo que los personajes, y los mensajes entran con un saltito.
+
+### Arreglado
+- **Si la pestaña se queda en segundo plano**, las animaciones pendientes ya no se acumulan: al volver, todo está en su sitio.
+- **Al volver la conexión**, se quita el aviso de «conexión perdida» y sale «Conectado de nuevo».
+
 ## [1.11.0] - 2026-12-10
 
 ### Cambiado

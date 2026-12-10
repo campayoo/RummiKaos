@@ -624,7 +624,7 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .isla-pausa { right: max(12px, env(safe-area-inset-right)); }
 .isla-pista { position: absolute; left: 50%; transform: translateX(-50%); top: max(16px, env(safe-area-inset-top)); width: min(620px, 52vw); height: 46px; background: var(--panel); border: var(--borde); border-radius: 999px; box-shadow: var(--sombra-c); }
 .isla-pista .tramo { position: absolute; top: 20px; height: 6px; border-radius: 3px; opacity: .85; }
-.isla-pista .ficha-pista { position: absolute; top: 5px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; overflow: hidden; border: 2.5px solid; background: #221b17; transition: left .3s ease-out; box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+.isla-pista .ficha-pista { position: absolute; top: 5px; width: 34px; height: 34px; margin-left: -17px; border-radius: 50%; overflow: hidden; border: 2.5px solid; background: #221b17; transition: left .6s cubic-bezier(.4, 0, .3, 1); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
 .isla-pista .ficha-pista img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.25) translateY(6%); }
 .isla-pista .faro-pista { position: absolute; right: 8px; top: 8px; font: 800 13px var(--display); color: var(--amarillo); }
 .isla-jugadores { position: absolute; left: max(12px, env(safe-area-inset-left)); top: calc(max(12px, env(safe-area-inset-top)) + 74px); width: 240px; display: flex; flex-direction: column; gap: 2px; }
@@ -716,3 +716,10 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .isla-jugadores .obj i { font: 800 10px var(--display); font-style: normal; color: #fff; background: #c84a8a; border-radius: 5px; padding: 1px 5px; }
 .voto-carta .cuenta { position: absolute; right: 12px; bottom: 12px; font: 800 14px var(--display); color: var(--color); animation: dado-pop .3s cubic-bezier(.3, 1.8, .5, 1); }
 .voto-carta.elegida .cuenta { color: #fff; }
+
+/* mensajes de la isla: entran con un saltito */
+.isla-mensaje.pop { animation: msg-pop .42s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes msg-pop { 0% { transform: translateX(-50%) translateY(-14px) scale(.82); } 100% { transform: translateX(-50%) translateY(0) scale(1); } }
+.isla-jugadores .jug { transition: background .3s, border-color .3s, transform .3s; }
+.isla-jugadores .jug.turno { transform: translateX(4px); }
+@media (prefers-reduced-motion: reduce) { .isla-mensaje.pop { animation: none; } .isla-pista .ficha-pista { transition: none; } }

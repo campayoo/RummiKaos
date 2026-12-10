@@ -69,6 +69,8 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 
 ## Isla Fiesta: el modo tablero
 
+![La isla: el camino de casillas sube del muelle al faro](docs/img/isla.jpg)
+
 El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.
 
 1. **Votación.** Salen tres minijuegos y cada uno vota el suyo. Gana el más votado; solo si hay empate gira una ruleta entre los tres.
@@ -183,7 +185,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 50 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
+| Pruebas | `node --test`: 52 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:

@@ -247,3 +247,6 @@ nav { background: inherit; }
 .destacados p { margin: 0 16px 16px; font-size: .95rem; line-height: 1.5; opacity: .85; }
 @media (max-width: 1000px) { .destacados { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .destacados { grid-template-columns: minmax(0, 1fr); } }
+
+/* Isla Fiesta: las casillas de la tabla */
+.casilla { display: inline-grid; place-items: center; width: 34px; height: 34px; margin-right: 8px; border-radius: 50%; background: var(--c); color: #fff; font: 800 15px var(--display); border: 3px solid rgba(0, 0, 0, .18); vertical-align: middle; text-shadow: 0 1px 0 rgba(0, 0, 0, .3); }

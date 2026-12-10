@@ -21,7 +21,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
     m.replaceChildren();
     const b = document.createElement('b'); b.textContent = titulo; m.appendChild(b);
     if (texto) m.appendChild(document.createTextNode(texto));
-    m.classList.add('on'); clearTimeout(tMsg); tMsg = setTimeout(() => m.classList.remove('on'), ms);
+    m.classList.remove('on', 'pop'); void m.offsetWidth; m.classList.add('on', 'pop'); clearTimeout(tMsg); tMsg = setTimeout(() => m.classList.remove('on'), ms);
   }
 
   // ---- la pista de arriba: del muelle al faro, con la cara de cada uno
@@ -194,6 +194,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
   $('btn-tirar').onclick = tirar;
   $('btn-vista-isla').onclick = () => { const m = isla.alternarVista(); $('btn-vista-isla').firstChild.textContent = m === 'vista' ? 'Seguir al que juega ' : 'Ver toda la isla '; };
 
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && montada) { try { isla.ponerAlDia(); if (e) isla.sincronizar(e.jugadores); } catch { /* nada */ } } });
   return {
     isla,
     estado(nuevo) {
@@ -208,13 +209,13 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
     evento(ev) {
       switch (ev.fase) {
         case 'tiradas': {
-          isla.vista();
+          isla.vista(); isla.turno(null);
           const quien = ev.cola[0];
           mensaje('¡A tirar los dados!', quien === red.id ? `Has ganado el minijuego: tiras ${ev.dados[quien]} dados.` : `${nombre(quien)} ganó el minijuego: tira ${ev.dados[quien]} dado${ev.dados[quien] > 1 ? 's' : ''}.`, 2400);
           break;
         }
         case 'turno':
-          turno = ev.jugador; isla.seguir(ev.jugador); isla.dadosGirando(ev.jugador, ev.dados);
+          turno = ev.jugador; isla.seguir(ev.jugador); isla.turno(ev.jugador); isla.dadosGirando(ev.jugador, ev.dados);
           finEspera = performance.now() + ev.ms; totalEspera = ev.ms;
           if (ev.jugador === red.id) mensaje('¡Te toca!', `Pulsa Espacio o el botón para tirar ${ev.dados} dado${ev.dados > 1 ? 's' : ''}.`, 2400);
           narrar(`Turno de ${nombre(ev.jugador)}.`);
@@ -229,6 +230,8 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
         case 'mover':
           isla.mover(ev.jugador, ev.desde, ev.hasta, ev.como, ev.ms);
           if (ev.como !== 'viento') isla.seguir(ev.jugador);
+          // la cara de la pista de arriba avanza al mismo ritmo que el personaje
+          { const f = $('isla-pista').querySelector(`[data-id="${ev.jugador}"]`); if (f) f.style.transitionDuration = `${Math.max(300, (ev.ms || 600) + (ev.hasta < ev.desde ? 1600 : 0))}ms`; }
           if (e) { const j = e.jugadores.find((x) => x.id === ev.jugador); if (j) j.pos = ev.hasta; pintarPista(); pintarJugadores(); }
           if (ev.zona && e && zonaDe(ev.desde).id !== ev.zona && ev.hasta > ev.desde) setTimeout(() => mensaje(zonaDe(ev.hasta).nombre, ev.jugador === red.id ? 'Entras en una zona nueva.' : `${nombre(ev.jugador)} entra en una zona nueva.`, 1800), ev.ms);
           break;
@@ -244,7 +247,7 @@ export function crearIsla({ red, retrato, modelo, narrar = () => {}, avisar = ()
           isla.seguir(ev.jugador); isla.fuegos(); isla.animo(ev.jugador, 'celebrar', 6);
           mensaje(ev.jugador === red.id ? '¡Has llegado al faro!' : `¡${nombre(ev.jugador)} llega al faro!`, '', 3500);
           break;
-        case 'votacion': isla.vista(); pintarVoto(ev); narrar('Elegid el minijuego.'); break;
+        case 'votacion': isla.vista(); isla.turno(null); pintarVoto(ev); narrar('Elegid el minijuego.'); break;
         case 'voto': if (voto) { voto.votos[ev.jugador] = ev.k; ponerVoto(ev.jugador, ev.k); } break;
         case 'elegido': cerrarVoto(ev); narrar(`Se juega: ${MINIJUEGOS[ev.juego]?.nombre || ev.juego}${ev.empate ? ' (desempata la ruleta)' : ''}.`); break;
         case 'objeto':

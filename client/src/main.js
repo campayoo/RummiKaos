@@ -579,12 +579,14 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------------- Arranque ----------------
+let conexionPerdida = false;
 red.on('connect', async () => {
+  if (conexionPerdida) { conexionPerdida = false; document.querySelectorAll('#avisos .aviso.mal').forEach((d) => d.remove()); avisar('Conectado de nuevo.', 'bien', 2000); }
   if (red.sesion && !red.enSala) {
     try { await red.reconectar(); narrar('Has vuelto a la partida.'); } catch { red.olvidar(); }
   }
 });
-red.on('disconnect', () => { narrar('Conexión perdida… reconectando.'); avisar('Se ha perdido la conexión. Reconectando…', 'mal', 5000); });
+red.on('disconnect', () => { conexionPerdida = true; narrar('Conexión perdida… reconectando.'); avisar('Se ha perdido la conexión. Reconectando…', 'mal', 5000); });
 
 // ---------------- Fichas vistas (espiar / chivato) ----------------
 let tVistas;

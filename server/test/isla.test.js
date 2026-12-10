@@ -94,3 +94,13 @@ test('eventos: la ola gigante hace retroceder a todos menos al último', () => {
   p.evento('ola');
   assert.deepEqual(p.jugadores.map((j) => j.pos), [10, 13, 18, 23]);
 });
+
+test('a prueba de atascos: con cuatro humanos que no tocan nada, la partida avanza sola hasta el final', () => {
+  const { p } = nueva();
+  for (const j of p.jugadores) j.bot = false;
+  let t = 0; const ahora = p.ahora; p.ahora = () => t;
+  let k = 0; while (p.fase === 'jugando' && k++ < 400000) { t += 100; p.ticRapido(); }
+  void ahora;
+  assert.equal(p.fase, 'terminada', `se quedó en la ronda ${p.ronda}, etapa ${p.etapa}`);
+  assert.ok(p.ganador);
+});
