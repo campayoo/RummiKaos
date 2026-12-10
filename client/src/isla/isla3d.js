@@ -313,6 +313,45 @@ export class Isla3D {
       for (let q = 0; q < 7; q++) { const h = malla(new THREE.ConeGeometry(0.28, 1.8, 4), hoja); h.scale.set(1, 1, 0.25); h.position.copy(copa); h.rotation.set(0, (q / 7) * Math.PI * 2, 1.15); h.translateY(0.8); p.add(h); }
       for (let q = 0; q < 3; q++) { const c = malla(new THREE.SphereGeometry(0.11, 8, 6), std('#6a4a2a', 0.7)); c.position.copy(copa).add(V(Math.cos(q * 2) * 0.15, -0.12, Math.sin(q * 2) * 0.15)); p.add(c); }
     }
+    // ---- cascada: el agua cae del alto del faro a una charca en la meseta
+    {
+      const X = 3.6, Z = -6.05, arriba = alturaIsla(X, Z - 0.6) + 0.05, abajo = alturaIsla(X, Z + 1.4);
+      const texAgua = lienzo(64, 256, (g) => { g.fillStyle = '#5ab8e0'; g.fillRect(0, 0, 64, 256); for (let k = 0; k < 40; k++) { g.fillStyle = `rgba(255,255,255,${0.25 + Math.random() * 0.4})`; g.fillRect(Math.random() * 64, Math.random() * 256, 2 + Math.random() * 3, 16 + Math.random() * 40); } });
+      texAgua.wrapS = texAgua.wrapT = THREE.RepeatWrapping;
+      const agua = new THREE.Mesh(new THREE.PlaneGeometry(1.3, arriba - abajo + 0.2, 1, 6), new THREE.MeshStandardMaterial({ map: texAgua, transparent: true, opacity: 0.9, roughness: 0.2, emissive: '#2a6a8a', emissiveIntensity: 0.25 }));
+      agua.position.set(X, (arriba + abajo) / 2, Z + 0.05); agua.rotation.x = -0.12; this.scene.add(agua); this.cascada = texAgua;
+      const charca = new THREE.Mesh(new THREE.CircleGeometry(1.25, 32), new THREE.MeshStandardMaterial({ color: '#4aa8d0', roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.92 }));
+      charca.rotation.x = -Math.PI / 2; charca.position.set(X, abajo + 0.04, Z + 1.35); this.scene.add(charca);
+      const espuma = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.12, 8, 24), new THREE.MeshStandardMaterial({ color: '#f2fbff', roughness: 0.6, transparent: true, opacity: 0.85 }));
+      espuma.rotation.x = -Math.PI / 2; espuma.position.set(X, abajo + 0.08, Z + 0.75); espuma.scale.set(1.1, 0.6, 1); this.scene.add(espuma); this.espuma = espuma;
+      for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2, x = X + Math.cos(a) * 1.35, z = Z + 1.35 + Math.sin(a) * 1.35; if (z < Z + 0.4) continue; const r = malla(new THREE.DodecahedronGeometry(0.22 + (k % 3) * 0.08, 0), std('#8a8478', 0.95)); r.position.set(x, alturaIsla(x, z) + 0.05, z); r.scale.y = 0.65; s.add(r); }
+    }
+    // ---- rocas al pie y en el borde de los acantilados, y flores por la hierba
+    {
+      const roca2 = std('#8f8576', 0.95), flores = ['#f25a7a', '#ffd25a', '#ffffff', '#b98aff', '#ff8a3a'].map((c) => std(c, 0.6)), tallo = std('#3f7a32', 0.8);
+      let semilla2 = 21; const az2 = () => ((semilla2 = (semilla2 * 16807) % 2147483647) / 2147483647);
+      let nr = 0, nf = 0;
+      for (let k = 0; k < 3000 && (nr < 40 || nf < 70); k++) {
+        const a = az2() * Math.PI * 2, r = 2 + az2() * 14.5, x = Math.cos(a) * r, z = Math.sin(a) * r;
+        if (r > bordeIsla(a) * 0.86 || distCamino(x, z) < 1.4 || Math.hypot(x + 4.6, z + 2.8) < 4 || Math.hypot(x - VOLCAN.x, z - VOLCAN.z) < VOLCAN.r + 0.5) continue;
+        const pend = Math.abs(alturaIsla(x, z + 0.4) - alturaIsla(x, z - 0.4));
+        if (pend > 0.5 && nr < 40) { nr++; const rr = malla(new THREE.DodecahedronGeometry(0.25 + az2() * 0.45, 0), roca2); rr.position.set(x, alturaIsla(x, z), z); rr.rotation.set(az2() * 3, az2() * 3, 0); rr.scale.y = 0.7; s.add(rr); }
+        else if (pend < 0.15 && nf < 70) { nf++; const f = new THREE.Group(); f.position.set(x, alturaIsla(x, z), z); s.add(f); for (let q = 0; q < 3; q++) { const t2 = malla(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 4), tallo, false); const dx = (az2() - 0.5) * 0.3, dz = (az2() - 0.5) * 0.3; t2.position.set(dx, 0.11, dz); f.add(t2); const fl = malla(new THREE.SphereGeometry(0.06, 8, 6), flores[(nf + q) % flores.length], false); fl.position.set(dx, 0.24, dz); fl.scale.y = 0.6; f.add(fl); } }
+      }
+    }
+    // ---- nubes y gaviotas (se mueven)
+    this.nubes = []; this.gaviotas = [];
+    const matNube = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1, transparent: true, opacity: 0.92 });
+    for (let k = 0; k < 7; k++) {
+      const n = new THREE.Group(); for (let q = 0; q < 5; q++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(1 + Math.random() * 0.8, 1), matNube); b.position.set((q - 2) * 1.3, Math.random() * 0.6, (Math.random() - 0.5) * 1.2); b.scale.y = 0.6; n.add(b); }
+      n.position.set(-40 + k * 13, 13 + Math.random() * 5, -30 + Math.random() * 40); n.userData.v = 0.3 + Math.random() * 0.4; this.scene.add(n); this.nubes.push(n);
+    }
+    const matAve = new THREE.MeshBasicMaterial({ color: '#f6f2ea', side: THREE.DoubleSide });
+    for (let k = 0; k < 4; k++) {
+      const g = new THREE.Group();
+      for (const sgn of [-1, 1]) { const ala = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.14), matAve); ala.position.x = sgn * 0.25; g.add(ala); g.userData[sgn] = ala; }
+      g.userData.fase = k * 1.7; g.userData.r = 10 + k * 3; g.userData.h = 7 + k; this.scene.add(g); this.gaviotas.push(g);
+    }
     // ---- los carteles de las zonas
     this.carteles = ZONAS.map((z) => { const c = cartelTexto(z.nombre, { color: '#fff', fondo: 'rgba(20,14,12,.6)', tam: 52 }); const p = this.puntos[Math.min(META, z.desde + 2)]; c.position.copy(p).add(V(0, 2.8, 0)); c.scale.set(3.6, 0.9, 1); s.add(c); return c; });
   }
@@ -527,6 +566,10 @@ export class Isla3D {
     this.uMar.value = t;
     this.barcas?.forEach((b, k) => { b.rotation.z = Math.sin(t * 1.1 + k) * 0.05; b.position.y = 0.05 + Math.sin(t * 1.3 + k * 2) * 0.06; });
     if (this.hazFaro) this.hazFaro.rotation.y = t * 0.8;
+    if (this.cascada) this.cascada.offset.y = (t * 1.2) % 1;
+    if (this.espuma) this.espuma.scale.set(1.1 + Math.sin(t * 6) * 0.06, 0.6 + Math.cos(t * 5) * 0.05, 1);
+    this.nubes?.forEach((n) => { n.position.x += dt * n.userData.v; if (n.position.x > 55) n.position.x = -55; });
+    this.gaviotas?.forEach((g) => { const u = g.userData, a = t * 0.25 + u.fase; g.position.set(Math.cos(a) * u.r, u.h + Math.sin(t + u.fase) * 0.4, Math.sin(a) * u.r - 2); g.rotation.y = -a; const b = Math.sin(t * 7 + u.fase) * 0.5; u[-1].rotation.z = b; u[1].rotation.z = -b; u[-1].position.y = Math.sin(b) * 0.1; u[1].position.y = Math.sin(b) * 0.1; });
     this.humo?.children.forEach((b) => { const u = (t * 0.12 + b.userData.fase) % 1; b.position.set(Math.sin(u * 5 + b.userData.fase * 9) * 0.5 + u * 1.6, u * 5, Math.cos(u * 4) * 0.3); b.scale.setScalar(0.5 + u * 1.8); b.material.opacity = 0.7 * Math.sin(u * Math.PI); });
     // casillas que brillan
     for (const c of this.casillas) { const b = c.brillo ? Math.max(0, 1 - (ahora - c.brillo) / 1500) : 0; c.tapa.material.emissive.setRGB(b * 0.6, b * 0.5, b * 0.3); c.g.position.y = this.puntos[this.casillas.indexOf(c)].y + Math.sin(b * Math.PI) * 0.12; }

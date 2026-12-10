@@ -771,7 +771,7 @@ const cache = new Map(); // nombre -> promesa de geometría
 // el Animador gira unos huesos «fantasma» y cada fotograma se copian a los huesos del modelo (sincronizar).
 const modelosCargados = new Map();
 function cargarModelo(id) {
-  if (!modelosCargados.has(id)) modelosCargados.set(id, new GLTFLoader().loadAsync(`/models/${id}.glb?v=8`));
+  if (!modelosCargados.has(id)) modelosCargados.set(id, new GLTFLoader().loadAsync(`/models/${id}.glb?v=9`));
   return modelosCargados.get(id);
 }
 function fichaModelo() { // la ficha que se esconden, a la escala del modelo

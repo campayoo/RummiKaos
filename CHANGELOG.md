@@ -2,6 +2,17 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.11.0] - 2026-12-10
+
+### Cambiado
+- **Personajes rehechos:**
+  - **Gruyère:** ahora es un triángulo de queso con agujeros grandes, chistera, monóculo y pajarita.
+  - **La Cuajada:** una tortilla de patatas redonda a la que le falta una porción, con su interior jugoso.
+  - **Brava:** una patata con salsa brava chorreando, alioli y palillo.
+  - **Don Tocino:** un chaleco de verdad, con botones y corbata.
+  - **Don Oso:** pelo y barriga clara, con un delantal de tabernero de verdad.
+- **La isla, más viva:** cascada del alto del faro a una charca, rocas en los acantilados, flores, nubes que pasan y gaviotas volando.
+
 ## [1.10.0] - 2026-12-10
 
 ### Cambiado

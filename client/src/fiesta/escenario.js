@@ -13,7 +13,7 @@ export const COLORES_FICHA = ['#d83a34', '#2f6fd8', '#e8902a', '#2a2630']; // ro
 const FUENTE = "'Big Shoulders Display', 'Arial Narrow', sans-serif";
 const cargador = new GLTFLoader();
 const modelos = new Map();
-const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=8`)); return modelos.get(id); };
+const cargar = (id) => { if (!modelos.has(id)) modelos.set(id, cargador.loadAsync(`/models/${id}.glb?v=9`)); return modelos.get(id); };
 
 const std = (color, rug = 0.55, metal = 0, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: rug, metalness: metal, ...extra });
 const malla = (geo, mat) => { const m = new THREE.Mesh(geo, typeof mat === 'string' ? std(mat) : mat); m.castShadow = true; m.receiveShadow = true; return m; };
