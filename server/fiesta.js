@@ -490,6 +490,7 @@ function terminarJuego(p) {
   const empatados = equipos ? [] : orden.filter((id, i) => orden.some((o, k) => k !== i && puestos[k] === puestos[i]));
   if (equipos) { equipos.ganan.forEach((id) => { premio[id] = -1; }); equipos.pierden.forEach((id) => { premio[id] = 1; }); }
   else orden.forEach((id, i) => { premio[id] = PREMIO_POR_PUESTO[puestos[i] - 1] ?? 0; });
+  f.puestosDe = Object.fromEntries(orden.map((id, i) => [id, puestos[i]])); // los retos por equipos de la isla necesitan verlos todos
   orden.forEach((id, i) => { const r = aplicarPremio(p, p.jugador(id), premio[id], puestos[i]); if (r !== undefined) premio[id] = r; });
   f.fase = 'fin'; f.finFase = t + MS_RESULTADOS; f.orden = orden;
   const ganador = orden[0];

@@ -255,11 +255,14 @@ red.on('sala', (s) => {
     d.append(n, a); li.append(img, d); ul.appendChild(li);
   }
   document.querySelectorAll('.modo').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.modo === (s.modo || 'rummikub'))); b.disabled = s.anfitrion !== red.id; });
+  $('duraciones').hidden = s.modo !== 'isla';
+  document.querySelectorAll('.duracion').forEach((b) => { b.setAttribute('aria-checked', String(b.dataset.duracion === (s.duracion || 'normal'))); b.disabled = s.anfitrion !== red.id; });
   $('btn-empezar').disabled = s.anfitrion !== red.id;
   $('btn-empezar').textContent = s.anfitrion === red.id ? 'EMPEZAR' : 'ESPERANDO AL ANFITRIÓN…';
   if (!s.empezada) mundo.colocarJugadores(s.jugadores.concat(Array.from({ length: Math.max(0, 4 - s.jugadores.length) }, (_, i) => ({ id: 'hueco' + i, personaje: ['rosco', 'guindilla', 'calcetin'][i] || 'cactus' }))).slice(0, 4), red.id);
 });
 document.querySelectorAll('.modo').forEach((b) => { b.onclick = () => red.modo(b.dataset.modo).catch((e) => { $('msg-sala').textContent = e.message; }); });
+document.querySelectorAll('.duracion').forEach((b) => { b.onclick = () => red.duracion(b.dataset.duracion).catch((e) => { $('msg-sala').textContent = e.message; }); });
 $('btn-empezar').onclick = async () => { try { await red.empezar(); } catch (e) { $('msg-sala').textContent = e.message; } };
 // en el propio ordenador del servidor, «localhost» no le sirve a nadie más: se usa la IP de la red local
 let origenRed = location.origin;
@@ -424,7 +427,7 @@ function mostrarFin() {
   });
   const ol = $('lista-fin');
   ol.replaceChildren();
-  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${e.modo === 'isla' ? (r.puntos >= 51 ? 'llegó al faro' : `casilla ${r.puntos}`) : r.puntos === 0 ? 'sin fichas' : `${r.puntos} puntos`}`; ol.appendChild(li); });
+  orden.forEach((r) => { const li = document.createElement('li'); li.textContent = `${r.id === red.id ? 'Tú' : r.nombre}: ${e.modo === 'isla' ? (r.puntos >= 100 ? 'conquistó el volcán' : `${r.puntos} % del camino`) : r.puntos === 0 ? 'sin fichas' : `${r.puntos} puntos`}`; ol.appendChild(li); });
   setTimeout(() => ir('p-fin'), e.modo === 'isla' ? 4200 : 2500);
 }
 $('btn-volver-menu').onclick = () => { red.olvidar(); location.reload(); };

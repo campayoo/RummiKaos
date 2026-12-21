@@ -69,21 +69,50 @@ La gracia está en lo que no dicen las reglas: puedes **esconder fichas en la ma
 
 ## Isla Fiesta: el modo tablero
 
-![La isla: el camino de casillas sube del muelle al faro](docs/img/isla.jpg)
+![La isla: el pueblo y el puerto al sur, el faro sobre el cabo, los molinos, el río con su puente rojo y el volcán en el centro](docs/img/isla.jpg)
 
-El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.
+El segundo modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala, con su duración: **corta** (8 rondas, un dado más cada ronda), **normal** (12) o **larga** (16).
 
+**La isla.** Unas 117 casillas desde la plaza del pueblo, junto al puerto, hasta la cima del volcán. El camino pasa por las colinas de los molinos, el bosque, el río y la playa, y sube en espiral por el volcán.
+
+**Los cruces.** En dos sitios el camino se divide y cada jugador elige:
+- en las colinas: el atajo de los molinos (corto, con cañón y peligros) o la costa (larga y tranquila);
+- en el río: el puente rojo (corto y arriesgado) o la playa (larga, con tienda y cofres).
+
+**Cada ronda:**
 1. **Votación.** Salen tres minijuegos y cada uno vota el suyo. Gana el más votado; solo si hay empate gira una ruleta entre los tres.
-2. **Minijuego.** Según el puesto, tiras más dados: el 1º tira 3, el 2º tira 2, el 3º y el 4º tiran 1. Si empatáis, mismo puesto y mismos dados.
-3. **Tiradas.** Por orden, cada uno tira (los dados salen en grande) y avanza por un camino de 52 casillas que sube por la isla (playa, meseta y el alto del faro) cruzando cuatro zonas: el Muelle, el Mercado, la Taberna y el Faro.
-4. **Duelos.** Si caes en la casilla de otro jugador, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3.
-5. **Eventos.** Cada 3 rondas pasa algo para todos: ola gigante, viento a favor, tiburón, remolino, lluvia de dados o día de regalos.
+2. **Minijuego.** El 1º tira 3 dados, el 2º tira 2, el 3º y el 4º tiran 1. Si empatáis, mismo puesto y mismos dados.
+3. **Tiradas.** Antes de tirar puedes usar un objeto. Los dados salen encima de la cabeza y un contador marca las casillas que quedan.
+4. **Duelos.** Si caes en la casilla de otro, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3.
 
-**Las casillas:** +3, −3, dado extra, cambio de sitio con el de delante, tormenta (los demás retroceden 2), barco (atajo), tobogán (hacia atrás) y regalo.
+**Retos especiales:**
+- **2 contra 2**: la pareja que queda mejor tira 3 dados cada uno.
+- **Todos contra el líder**: si el líder gana, tira 4; si no, los demás tiran 2.
+- **Última ronda**: dados dobles para todos.
+- **Eventos cada 3 rondas**: ola gigante, viento a favor, tiburón, remolino, lluvia de dados, día de regalos y el volcán que ruge.
 
-**Los objetos** (hasta 3, se ganan en las casillas de regalo y se usan antes de tirar): dado extra, dados trucados (solo 4, 5 y 6), trampa (quien caiga retrocede 5) y rayo (el primero retrocede 4).
+**Las casillas:**
 
-**Gana el primero que llega al faro**, o el que vaya más lejos tras 12 rondas.
+| Casilla | Qué pasa |
+|---|---|
+| +3 / −3 | Supersalto hacia delante o charco hacia atrás |
+| Dado | Tiras otro dado |
+| Cambio | Te cambias el sitio con el de delante |
+| Tormenta | Los demás retroceden 2 |
+| Barco | Atajo de 7 casillas por el mar |
+| Tobogán | Resbalas 6 hacia atrás |
+| Cañón | Te dispara 6 casillas hacia delante |
+| Teletransporte | Apareces en una casilla al azar |
+| Regalo | Un objeto |
+| Tienda | Eliges uno de tres objetos |
+| Cofres | Tres cofres: uno da +5, otro un objeto y otro −3 |
+| Pregunta | Si aciertas +3; si fallas −2 |
+| Apuesta | Cara o cruz contra otro jugador: 3 casillas en juego |
+| Desafío | Para la aguja en la zona verde: si lo clavas, +4 |
+
+**Los objetos** (hasta 3, se usan antes de tirar): dado extra, dados trucados (solo 4, 5 y 6), trampa (quien caiga retrocede 5) y rayo (el primero retrocede 4).
+
+**Cómo se gana.** Hay que llegar a la cima del volcán y superar su desafío (una aguja más rápida). Si fallas, hay erupción y la lava te hace resbalar 5 casillas. Si se acaban las rondas, gana quien esté más cerca de la cima.
 
 ## Los minijuegos
 
@@ -185,7 +214,7 @@ flowchart LR
 | Servidor | Node.js, Express y Socket.IO |
 | Cliente | Three.js y Vite, JavaScript con módulos, sin frameworks |
 | Personajes | Escultor propio por campos de distancias, exportado a glTF con esqueleto |
-| Pruebas | `node --test`: 52 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
+| Pruebas | `node --test`: 57 pruebas de reglas, partidas completas entre bots (también en la Isla Fiesta), los 32 minijuegos, la pantalla de «¡Listo!» y validación |
 | Integración continua | GitHub Actions: pruebas, compilación y publicación de la web |
 
 Algunas decisiones que importan:
@@ -207,13 +236,13 @@ client/
     mundo.js            escena, cámara, calidad gráfica, clics
     escena/             la taberna, las fichas 3D y la pelea
     fiesta/             minijuegos: escenarios 3D y rótulos
-    isla/               la Isla Fiesta: la isla 3D y su pantalla
+    isla/               la Isla Fiesta: el terreno, la isla 3D y su pantalla
     personajes/         catálogo, animaciones y acabado
 server/
   partida.js            una partida de principio a fin
   fiesta.js             los minijuegos 1 a 16 (y el sistema de la fiesta)
   fiesta2.js            los minijuegos 17 a 32
-  isla.js · isla_mapa.js  la Isla Fiesta: reglas y tablero
+  isla.js · isla_mapa.js  la Isla Fiesta: reglas y tablero (un grafo con cruces)
   reglas.js · bots.js · caos.js · salas.js · validar.js
   test/                 pruebas con node --test
 herramientas/escultura/ el escultor de personajes

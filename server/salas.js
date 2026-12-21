@@ -27,7 +27,7 @@ export class Salas {
 
   crear() {
     const codigo = this.nuevoCodigo();
-    const sala = { codigo, jugadores: [], anfitrion: null, partida: null, creada: Date.now(), botTimer: null, modo: 'rummikub' };
+    const sala = { codigo, jugadores: [], anfitrion: null, partida: null, creada: Date.now(), botTimer: null, modo: 'rummikub', duracion: 'normal' };
     this.salas.set(codigo, sala);
     return sala;
   }
@@ -89,7 +89,8 @@ export class Salas {
     sala.partida = new Clase(sala.jugadores.map(({ id, nombre, personaje, acabado, bot }) => ({ id, nombre, personaje, acabado, bot })), {
       avisar: (ev) => this.io.to(sala.codigo).emit('evento', ev),
       privado: (id, ev) => { const j = sala.jugadores.find((x) => x.id === id); if (j && j.socketId) this.io.to(j.socketId).emit('evento', ev); },
-      cambio: () => { this.enviarEstado(sala); this.programarBot(sala); }
+      cambio: () => { this.enviarEstado(sala); this.programarBot(sala); },
+      duracion: sala.duracion
     });
     this.enviarEstado(sala);
     this.programarBot(sala);
@@ -141,7 +142,7 @@ export class Salas {
     this.io.to(sala.codigo).emit('sala', {
       codigo: sala.codigo,
       anfitrion: sala.anfitrion,
-      empezada: !!sala.partida, modo: sala.modo,
+      empezada: !!sala.partida, modo: sala.modo, duracion: sala.duracion,
       jugadores: sala.jugadores.map((j) => ({ id: j.id, nombre: j.nombre, personaje: j.personaje, acabado: j.acabado || 'original', bot: j.bot, conectado: !!j.socketId || j.bot }))
     });
   }

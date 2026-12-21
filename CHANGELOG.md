@@ -2,6 +2,41 @@
 
 Todas las versiones de RummiKaos. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.13.0] - 2026-12-21
+
+### Añadido
+- **Una isla nueva, el doble de grande:**
+  - el pueblo con su plaza, su torre del reloj y el puerto con un crucero;
+  - el faro sobre un cabo con acantilados y un arco de roca;
+  - la colina de los molinos de viento y el bosque del norte;
+  - el río con un puente rojo y otro de madera, y la playa del este;
+  - el volcán en el centro, con su cascada, su cráter de lava y su humo.
+- **117 casillas y dos cruces.** El jugador elige el camino: un atajo arriesgado o un rodeo tranquilo. Retroceder vuelve por donde se vino.
+- **Casillas nuevas:** desafío de reflejos (parar la aguja), tres cofres, pregunta, tienda, apuesta a cara o cruz, cañón y teletransporte.
+- **Retos especiales:**
+  - rondas de 2 contra 2 y de todos contra el líder;
+  - dados dobles en la última ronda;
+  - el desafío del volcán para ganar (si fallas, hay erupción);
+  - un evento nuevo: el volcán ruge.
+- **Duración elegible en la sala:** corta, normal o larga.
+- **Animaciones nuevas:**
+  - supersaltos con estela de estrellas;
+  - el vuelo del cañón con humo;
+  - teletransporte con columna de luz;
+  - el barco que cruza el mar de verdad;
+  - cámara lenta dando vueltas al ganador;
+  - una corona para el que va primero;
+  - celebración por turnos al acabar cada ronda;
+  - temblor de cámara en las erupciones.
+- 5 pruebas nuevas de la isla (57 en total).
+
+### Cambiado
+- **Colores más suaves en toda la isla**, que no cansan la vista: hierba, arena, mar, cielo y casillas en tonos naturales.
+- La interfaz de la isla, sin emojis.
+
+### Arreglado
+- **Los dados enseñaban el 6 cuando salía un 1, y al revés.** Ahora las seis caras están comprobadas una por una.
+
 ## [1.12.0] - 2026-12-10
 
 ### Añadido

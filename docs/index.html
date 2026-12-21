@@ -49,7 +49,7 @@
         <li><b>32</b> minijuegos</li>
         <li><b>2</b> modos de juego</li>
         <li><b>45 s</b> por turno</li>
-        <li><b>52</b> pruebas automáticas</li>
+        <li><b>57</b> pruebas automáticas</li>
       </ul>
     </div>
     <figure class="portada-foto">
@@ -211,49 +211,62 @@ npm start</code></pre>
   <!-- ======================= ISLA FIESTA ======================= -->
   <section id="isla" class="seccion">
     <h2>Isla Fiesta, el segundo modo</h2>
-    <p class="intro">Un tablero con dados por una isla, al estilo de las fiestas de consola. Aquí no hay fichas: se juega un minijuego cada ronda y, según cómo quedes, tiras más o menos dados. Gana el primero que llega al faro.</p>
+    <p class="intro">Un tablero con dados por una isla grande, al estilo de las fiestas de consola. Se juega un minijuego cada ronda y, según cómo quedes, tiras más o menos dados. El camino se divide, hay retos y desafíos, y para ganar hay que conquistar el volcán.</p>
     <div class="galeria">
-      <figure><img src="img/isla.jpg" alt="La isla vista desde arriba: el camino de casillas de colores sube desde el muelle hasta el faro, con la taberna, el mercado y un volcán al fondo" loading="lazy" width="1280" height="720"><figcaption>La isla: 52 casillas del muelle al faro, en tres alturas.</figcaption></figure>
-      <figure><img src="img/isla-voto.jpg" alt="Votación del minijuego con tres cartas y las caras de quien ha votado cada una" loading="lazy" width="1280" height="720"><figcaption>Cada ronda se vota el minijuego entre tres.</figcaption></figure>
+      <figure><img src="img/isla.jpg" alt="La isla vista desde arriba: el pueblo y el puerto al sur, el faro sobre el cabo, los molinos, el río con su puente y el volcán en el centro" loading="lazy" width="1280" height="720"><figcaption>117 casillas del pueblo a la cima del volcán.</figcaption></figure>
+      <figure><img src="img/isla-cruce.jpg" alt="Panel para elegir camino en un cruce, con dos flechas sobre la isla" loading="lazy" width="1280" height="720"><figcaption>En los cruces eliges: atajo o rodeo.</figcaption></figure>
+      <figure><img src="img/isla-desafio.jpg" alt="Desafío de reflejos: una aguja que hay que parar en la zona verde" loading="lazy" width="1280" height="720"><figcaption>El desafío: para la aguja en la zona verde.</figcaption></figure>
       <figure><img src="img/isla-duelo.jpg" alt="Cartel de duelo con las caras de los dos jugadores" loading="lazy" width="1280" height="720"><figcaption>Si caes donde hay otro, duelo 1 contra 1.</figcaption></figure>
-      <figure><img src="img/isla-retroceso.jpg" alt="Un personaje retrocede tres casillas: sale un −3 rojo y levanta polvo" loading="lazy" width="1280" height="720"><figcaption>Las casillas malas se notan: −3, polvo y mareo.</figcaption></figure>
     </div>
 
     <h3 class="sub-titulo">Cómo se juega una ronda</h3>
     <ol class="pasos">
-      <li><h3>Votad el minijuego</h3><p>Salen tres minijuegos que aún no se han jugado. Cada uno vota el suyo con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> o tocando. Gana el más votado; solo si hay empate gira la ruleta.</p></li>
+      <li><h3>Votad el minijuego</h3><p>Salen tres minijuegos y cada uno vota el suyo con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> o tocando. Gana el más votado; solo si hay empate gira la ruleta.</p></li>
       <li><h3>Jugad</h3><p>El minijuego decide los dados: el 1º tira 3, el 2º tira 2 y el 3º y el 4º tiran 1. Si empatáis, mismo puesto y mismos dados.</p></li>
-      <li><h3>Tirad y avanzad</h3><p>Por orden, cada uno tira con <kbd>Espacio</kbd> o el botón. Los dados salen encima de la cabeza y el personaje cuenta las casillas en voz alta: el número que lleva encima baja a cada salto.</p></li>
+      <li><h3>Tirad y avanzad</h3><p>Por orden, cada uno tira con <kbd>Espacio</kbd>. Los dados salen encima de la cabeza y un contador baja a cada salto. En los cruces se elige camino con <kbd>1</kbd> o <kbd>2</kbd>.</p></li>
     </ol>
+
+    <h3 class="sub-titulo">Los dos cruces</h3>
+    <div class="dos">
+      <article class="tarjeta"><h4>En las colinas</h4><p><b>Los molinos</b>: el atajo, con 10 casillas, un cañón, desafíos y charcos. <b>La costa</b>: 17 casillas tranquilas, con regalos, tienda y pregunta.</p></article>
+      <article class="tarjeta"><h4>En el río</h4><p><b>El puente rojo</b>: 7 casillas arriesgadas, con apuesta y tobogán. <b>La playa</b>: 15 casillas con cofres, tienda y regalos.</p></article>
+    </div>
 
     <h3 class="sub-titulo">Las casillas</h3>
     <div class="tabla-caja">
       <table class="tabla">
         <thead><tr><th>Casilla</th><th>Qué pasa</th></tr></thead>
         <tbody>
-          <tr><td><span class="casilla" style="--c:#3aa84a">+3</span> Verde</td><td>Avanzas 3 casillas.</td></tr>
-          <tr><td><span class="casilla" style="--c:#d8453a">−3</span> Roja</td><td>Retrocedes 3.</td></tr>
-          <tr><td><span class="casilla" style="--c:#e8b830">⚂</span> Amarilla</td><td>Tiras otro dado.</td></tr>
-          <tr><td><span class="casilla" style="--c:#8a5ac8">⇅</span> Morada</td><td>Te cambias el sitio con el de delante.</td></tr>
-          <tr><td><span class="casilla" style="--c:#e07a2a">☁</span> Naranja</td><td>Tormenta: los demás retroceden 2.</td></tr>
-          <tr><td><span class="casilla" style="--c:#2ab0c8">⛵</span> Turquesa</td><td>Barco: un atajo hacia delante.</td></tr>
-          <tr><td><span class="casilla" style="--c:#c84a8a">↺</span> Rosa</td><td>Tobogán: resbalas hacia atrás.</td></tr>
-          <tr><td><span class="casilla" style="--c:#e85a9a">🎁</span> Regalo</td><td>Te llevas un objeto (como mucho 3).</td></tr>
+          <tr><td><span class="casilla" style="--c:#5a9566">+3</span> Supersalto</td><td>Avanzas 3 casillas.</td></tr>
+          <tr><td><span class="casilla" style="--c:#b45a50">−3</span> Charco</td><td>Retrocedes 3.</td></tr>
+          <tr><td><span class="casilla" style="--c:#c49a46">⚂</span> Dado</td><td>Tiras otro dado.</td></tr>
+          <tr><td><span class="casilla" style="--c:#7a66a2">⇅</span> Cambio</td><td>Te cambias el sitio con el de delante.</td></tr>
+          <tr><td><span class="casilla" style="--c:#bd7646">☁</span> Tormenta</td><td>Los demás retroceden 2.</td></tr>
+          <tr><td><span class="casilla" style="--c:#4a92a4">⛵</span> Barco</td><td>Atajo de 7 casillas por el mar.</td></tr>
+          <tr><td><span class="casilla" style="--c:#a46288">↺</span> Tobogán</td><td>Resbalas 6 hacia atrás.</td></tr>
+          <tr><td><span class="casilla" style="--c:#5c5c64">●</span> Cañón</td><td>Te dispara 6 casillas hacia delante.</td></tr>
+          <tr><td><span class="casilla" style="--c:#86689f">@</span> Teletransporte</td><td>Apareces en una casilla al azar.</td></tr>
+          <tr><td><span class="casilla" style="--c:#b0667e">+</span> Regalo</td><td>Te llevas un objeto.</td></tr>
+          <tr><td><span class="casilla" style="--c:#c28a48">€</span> Tienda</td><td>Eliges uno de tres objetos.</td></tr>
+          <tr><td><span class="casilla" style="--c:#9c7a46">?</span> Cofres</td><td>Tres cofres: uno da +5, otro un objeto y otro −3.</td></tr>
+          <tr><td><span class="casilla" style="--c:#5a8eb0">?</span> Pregunta</td><td>Si aciertas, +3; si fallas, −2.</td></tr>
+          <tr><td><span class="casilla" style="--c:#4a867c">½</span> Apuesta</td><td>Cara o cruz contra otro jugador: el que gana avanza 3 y el otro retrocede 3.</td></tr>
+          <tr><td><span class="casilla" style="--c:#c26842">◎</span> Desafío</td><td>Para la aguja en la zona verde: si lo clavas, +4.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h3 class="sub-titulo">Objetos, duelos y eventos</h3>
+    <h3 class="sub-titulo">Retos, objetos y eventos</h3>
     <div class="trampas">
-      <article class="tarjeta t-morado"><h4>Objetos</h4><p>Se usan en tu turno, antes de tirar, con los botones o con <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd>. Uno por turno.</p><ul class="eventos"><li><b>Dado extra</b>: tiras uno más.</li><li><b>Dados trucados</b>: solo salen 4, 5 o 6.</li><li><b>Trampa</b>: la dejas en tu casilla; quien caiga retrocede 5.</li><li><b>Rayo</b>: el que va primero retrocede 4.</li></ul></article>
-      <article class="tarjeta t-coral"><h4>Duelos</h4><p>Si terminas en la casilla de otro jugador, jugáis un minijuego 1 contra 1. El que gana avanza 3 y el otro retrocede 3; si empatáis, nadie se mueve. Los demás lo ven como espectadores.</p></article>
-      <article class="tarjeta t-turquesa"><h4>Eventos cada 3 rondas</h4><ul class="eventos"><li><b>Ola gigante</b>: todos retroceden 2, menos el último.</li><li><b>Viento a favor</b>: todos avanzan 2.</li><li><b>Tiburón</b>: el primero retrocede 4.</li><li><b>Remolino</b>: el primero y el último se cambian.</li><li><b>Lluvia de dados</b>: la ronda siguiente, un dado más.</li><li><b>Día de regalos</b>: un objeto para todos.</li></ul></article>
+      <article class="tarjeta t-morado"><h4>Retos especiales</h4><ul class="eventos"><li><b>2 contra 2</b>: la pareja que queda mejor tira 3 dados cada uno; la otra, 1.</li><li><b>Todos contra el líder</b>: si el líder gana el minijuego, tira 4; si no, los demás tiran 2.</li><li><b>Duelos</b>: si caes donde hay otro, minijuego 1 contra 1 (+3 y −3).</li><li><b>Última ronda</b>: dados dobles.</li></ul></article>
+      <article class="tarjeta t-coral"><h4>Objetos</h4><p>Hasta 3. Se usan en tu turno, antes de tirar, uno por turno.</p><ul class="eventos"><li><b>Dado extra</b>: tiras uno más.</li><li><b>Dados trucados</b>: solo salen 4, 5 o 6.</li><li><b>Trampa</b>: quien caiga en tu casilla retrocede 5.</li><li><b>Rayo</b>: el primero retrocede 4.</li></ul></article>
+      <article class="tarjeta t-turquesa"><h4>Eventos cada 3 rondas</h4><ul class="eventos"><li><b>Ola gigante</b>: todos retroceden 2, menos el último.</li><li><b>Viento a favor</b>: todos avanzan 2.</li><li><b>Tiburón</b>: el primero retrocede 4.</li><li><b>Remolino</b>: el primero y el último se cambian.</li><li><b>Lluvia de dados</b>: la ronda siguiente, un dado más.</li><li><b>Día de regalos</b>: un objeto para todos.</li><li><b>El volcán ruge</b>: los que están en el volcán resbalan 3.</li></ul></article>
     </div>
 
     <h3 class="sub-titulo">Cómo se gana y cómo se empieza</h3>
     <div class="dos">
-      <article class="tarjeta"><h4>El faro</h4><p>Gana el primero que llega al faro. Si tras 12 rondas nadie ha llegado, gana el que vaya más lejos. La pista de arriba enseña dónde va cada uno, y <kbd>V</kbd> cambia entre seguir al que juega y ver toda la isla.</p></article>
-      <article class="tarjeta"><h4>Elegir el modo</h4><p>En la sala, el anfitrión elige <b>Rummikub</b> o <b>Isla Fiesta</b> antes de empezar. Los huecos los ocupan bots, que votan, tiran y usan objetos solos. Si alguien se queda sin hacer nada, la partida sigue sola: nunca se queda atascada.</p></article>
+      <article class="tarjeta"><h4>El volcán</h4><p>Al llegar a la cima, el volcán despierta: hay que parar una aguja más rápida en la zona verde. Si lo consigues, ganas; si no, hay erupción y la lava te hace resbalar 5 casillas. Si se acaban las rondas, gana quien esté más cerca de la cima. <kbd>V</kbd> cambia entre seguir al que juega y ver toda la isla.</p></article>
+      <article class="tarjeta"><h4>Elegir el modo y la duración</h4><p>En la sala, el anfitrión elige <b>Rummikub</b> o <b>Isla Fiesta</b> y, para la isla, la duración: <b>corta</b> (8 rondas, un dado más cada ronda), <b>normal</b> (12) o <b>larga</b> (16). Los huecos los ocupan bots, que votan, eligen camino y usan objetos solos. Si alguien no hace nada, la partida sigue sola.</p></article>
     </div>
   </section>
 
@@ -329,7 +342,7 @@ npm start</code></pre>
 │   ├── fiesta.js            el minijuego de cada ronda
 │   ├── fiesta2.js           los 16 minijuegos nuevos
 │   ├── isla.js              la Isla Fiesta: votación, dados, duelos y eventos
-│   ├── isla_mapa.js         las 52 casillas, objetos y eventos
+│   ├── isla_mapa.js         las 117 casillas (un grafo con cruces), objetos, eventos y retos
 │   ├── caos.js              eventos sorpresa
 │   ├── bots.js              los jugadores automáticos
 │   ├── validar.js           todo lo que llega es sospechoso
@@ -348,7 +361,8 @@ npm start</code></pre>
             <tr><td><code>reconectar</code></td><td>Volver a la partida con el secreto guardado</td></tr>
             <tr><td><code>modo</code></td><td>Solo el anfitrión: Rummikub o Isla Fiesta</td></tr>
             <tr><td><code>empezar</code></td><td>Solo el anfitrión; rellena con bots</td></tr>
-            <tr><td><code>isla</code></td><td>En la Isla Fiesta: <code>votar</code> el minijuego, <code>usar</code> un objeto o <code>tirar</code> los dados</td></tr>
+            <tr><td><code>duracion</code></td><td>Solo el anfitrión: corta, normal o larga (Isla Fiesta)</td></tr>
+            <tr><td><code>isla</code></td><td>En la Isla Fiesta: <code>votar</code> el minijuego, <code>usar</code> un objeto, <code>tirar</code> los dados o <code>responder</code> (camino, cofre, objeto, respuesta, cara o cruz, o el desafío)</td></tr>
             <tr><td><code>jugar</code></td><td>Propuesta de cómo queda la mesa</td></tr>
             <tr><td><code>robar</code></td><td>Robar una ficha y pasar</td></tr>
             <tr><td><code>esconder</code> / <code>sacar</code></td><td>Meter o sacar una ficha de la manga</td></tr>

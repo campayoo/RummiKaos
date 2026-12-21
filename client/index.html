@@ -96,7 +96,13 @@
       <ul id="lista-sala" class="lista-sala"></ul>
       <div class="modos" role="radiogroup" aria-label="Modo de juego">
         <button class="modo" data-modo="rummikub" role="radio" aria-checked="true"><b>Rummikub con trampas</b><span>Fichas, mangas y acusaciones. Minijuego al acabar cada ronda.</span></button>
-        <button class="modo" data-modo="isla" role="radio" aria-checked="false"><b>Isla Fiesta</b><span>Tablero con dados: minijuego cada ronda y quien gana tira más dados. El primero en llegar al faro gana.</span></button>
+        <button class="modo" data-modo="isla" role="radio" aria-checked="false"><b>Isla Fiesta</b><span>Tablero con dados por una isla con cruces, retos y desafíos. Quien conquiste el volcán gana.</span></button>
+      </div>
+      <div id="duraciones" class="duraciones" role="radiogroup" aria-label="Duración de la Isla Fiesta" hidden>
+        <span>Duración</span>
+        <button class="duracion" data-duracion="corta" role="radio" aria-checked="false"><b>Corta</b><small>8 rondas</small></button>
+        <button class="duracion" data-duracion="normal" role="radio" aria-checked="true"><b>Normal</b><small>12 rondas</small></button>
+        <button class="duracion" data-duracion="larga" role="radio" aria-checked="false"><b>Larga</b><small>16 rondas</small></button>
       </div>
       <div class="fila">
         <button id="btn-salir-sala" class="b b-claro">Salir</button>
@@ -111,7 +117,7 @@
     <canvas id="isla-3d" aria-label="La isla en 3D"></canvas>
     <div id="isla-nombres" class="isla-nombres" aria-hidden="true"></div>
     <div id="isla-ronda" class="panel mini isla-ronda"><span class="etiqueta" id="isla-ronda-txt">RONDA 1</span><b id="isla-zona">El Muelle</b></div>
-    <div id="isla-pista" class="isla-pista" aria-label="Lo que le queda a cada uno para llegar al faro"></div>
+    <div id="isla-pista" class="isla-pista" aria-label="Lo que le queda a cada uno para llegar a la cima del volcán"></div>
     <button id="btn-pausa-isla" class="b b-claro boton-pausa isla-pausa" aria-label="Menú de pausa">☰</button>
     <div id="isla-jugadores" class="panel mini isla-jugadores"></div>
     <div id="isla-mensaje" class="isla-mensaje" aria-live="polite"></div>
@@ -124,6 +130,13 @@
       <div class="voto-barra"><i id="voto-tiempo"></i></div>
     </div>
     <div id="isla-banner" class="isla-banner" aria-live="polite"></div>
+    <div id="isla-pide" class="isla-pide panel" hidden aria-live="polite">
+      <span class="etiqueta" id="pide-quien"></span>
+      <h2 id="pide-titulo"></h2>
+      <p id="pide-texto"></p>
+      <div id="pide-cuerpo"></div>
+      <i class="pide-tiempo"><i id="pide-tiempo"></i></i>
+    </div>
     <div class="isla-abajo">
       <button id="btn-vista-isla" class="b b-claro">Ver toda la isla <kbd>V</kbd></button>
       <div id="isla-objetos" class="isla-objetos" hidden></div>
@@ -293,12 +306,12 @@
         </ol>
       </div>
       <div class="pest" id="pest-isla" hidden>
-        <p>El otro modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala.</p>
-        <p><b>Cada ronda</b>: se vota entre tres minijuegos; gana el más votado y solo si hay empate gira la ruleta. Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1; si empatáis, mismos dados. Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
-        <p><b>Duelos</b>: si caes donde hay otro, minijuego 1 contra 1: el que gana avanza 3 y el otro retrocede 3. <b>Eventos</b> cada 3 rondas: ola gigante, viento, tiburón, remolino, lluvia de dados o regalos.</p>
-        <p><b>Las casillas</b>: verde +3 · roja −3 · amarilla, otro dado · morada, te cambias con el de delante · naranja, tormenta · turquesa, barco · rosa, tobogán · regalo, un objeto.</p>
-        <p><b>Objetos</b> (hasta 3; úsalos antes de tirar con los botones o con 1, 2, 3): dado extra, dados trucados, trampa y rayo.</p>
-        <p>Gana el primero que llegue al faro (o el que vaya más lejos tras 12 rondas). Pulsa <b>V</b> para ver toda la isla.</p>
+        <p>El otro modo de juego, al estilo de los tableros de fiesta de consola. El anfitrión lo elige en la sala con su duración: corta (8 rondas), normal (12) o larga (16).</p>
+        <p><b>Cada ronda</b>: se vota entre tres minijuegos (solo hay ruleta si hay empate). Según cómo quedes, tiras más dados: <b>1º</b> tira 3, <b>2º</b> tira 2, <b>3º</b> y <b>4º</b> tiran 1. Luego, por orden, cada uno tira (Espacio o el botón) y avanza.</p>
+        <p><b>Cruces</b>: en las colinas y en el río el camino se divide. Elige con <b>1</b> o <b>2</b>: el atajo es más corto pero tiene más peligros.</p>
+        <p><b>Casillas especiales</b>: desafío (para la aguja en la zona verde con Espacio), cofres, pregunta, tienda, apuesta, cañón, teletransporte, barco, tobogán, +3, −3, dado, cambio, tormenta y regalo. Para elegir, usa 1, 2, 3 o toca.</p>
+        <p><b>Retos</b>: duelos 1 contra 1 si caes donde hay otro, rondas de 2 contra 2 y de todos contra el líder, eventos cada 3 rondas y dados dobles en la última ronda.</p>
+        <p><b>Para ganar</b> hay que llegar a la cima del volcán y superar su desafío; si fallas, la lava te hace resbalar. Pulsa <b>V</b> para ver toda la isla.</p>
       </div>
       <div class="pest" id="pest-controles" hidden>
         <table class="tabla-controles">

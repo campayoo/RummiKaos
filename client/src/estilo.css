@@ -723,3 +723,50 @@ body.golpeado::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .isla-jugadores .jug { transition: background .3s, border-color .3s, transform .3s; }
 .isla-jugadores .jug.turno { transform: translateX(4px); }
 @media (prefers-reduced-motion: reduce) { .isla-mensaje.pop { animation: none; } .isla-pista .ficha-pista { transition: none; } }
+
+/* ---- sala: duración de la Isla Fiesta */
+.duraciones { display: flex; align-items: center; gap: 8px; margin: 10px 0 2px; flex-wrap: wrap; }
+.duraciones > span { font: 700 12px var(--texto); letter-spacing: .12em; text-transform: uppercase; color: var(--suave); margin-right: 4px; }
+.duracion { background: rgba(242, 230, 214, .04); border: 1px solid var(--linea); border-radius: 12px; padding: 7px 14px; color: var(--tinta); display: flex; flex-direction: column; align-items: flex-start; line-height: 1.15; }
+.duracion b { font: 800 17px var(--display); }
+.duracion small { font-size: 12px; color: var(--suave); }
+.duracion[aria-checked="true"] { border-color: var(--amarillo); background: rgba(227, 163, 59, .12); box-shadow: inset 0 0 0 1px var(--amarillo); }
+.duracion:disabled { cursor: default; opacity: .75; }
+
+/* ---- Isla Fiesta: el panel de elegir (camino, tienda, cofres, pregunta, apuesta) y el desafío */
+.isla-pide { position: absolute; left: 50%; bottom: 96px; transform: translateX(-50%); width: min(720px, 94vw); padding: 16px 20px 14px; text-align: center; z-index: 5; border-top: 4px solid var(--color, var(--amarillo)); animation: pide-entra .38s cubic-bezier(.3, 1.5, .5, 1); }
+@keyframes pide-entra { from { transform: translateX(-50%) translateY(30px) scale(.94); opacity: 0; } }
+.isla-pide h2 { margin: 2px 0 2px; font: 800 34px/1.05 var(--display); }
+.isla-pide p { margin: 0 0 12px; color: var(--suave); font-size: 15px; }
+.isla-pide.que-pregunta p { color: var(--tinta); font-size: 19px; font-weight: 700; }
+.pide-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.pide-opciones.dos { grid-template-columns: 1fr 1fr; }
+.pide-op { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 10px 12px; border-radius: 14px; border: 1px solid var(--linea); background: rgba(242, 230, 214, .06); color: var(--tinta); transition: transform .15s, background .15s, border-color .15s; }
+.pide-op b { font: 800 22px/1.1 var(--display); }
+.pide-op small { font-size: 12.5px; color: var(--suave); line-height: 1.3; }
+.pide-op .num { position: absolute; top: 6px; left: 8px; font: 800 13px var(--display); color: var(--suave); }
+.pide-op:not(:disabled):hover { transform: translateY(-3px); border-color: var(--amarillo); background: rgba(227, 163, 59, .12); }
+.pide-op:disabled { cursor: default; }
+.pide-op.mio, .pide-op.elegida { border-color: var(--amarillo); background: rgba(227, 163, 59, .2); box-shadow: inset 0 0 0 1px var(--amarillo); }
+.pide-op.bien { border-color: #4ac07a; background: rgba(74, 192, 122, .22); }
+.pide-op.mal { border-color: #d9483b; background: rgba(217, 72, 59, .22); }
+.pide-opciones.cofres .pide-op b { font-size: 44px; }
+.pide-opciones.cofres .pide-op.abierto { animation: cofre-abre .45s cubic-bezier(.3, 1.8, .5, 1); }
+@keyframes cofre-abre { 40% { transform: scale(1.18) rotate(-4deg); } }
+.moneda { width: 84px; height: 84px; margin: 12px auto 0; border-radius: 50%; display: grid; place-items: center; font: 800 18px var(--display); color: #5a3a00; background: radial-gradient(circle at 35% 30%, #fff2b0, #e8b830 55%, #b8862a); box-shadow: 0 6px 0 #8a6010, 0 12px 22px rgba(0,0,0,.4); }
+.moneda.gira { animation: moneda-gira .9s cubic-bezier(.2, .7, .3, 1); }
+@keyframes moneda-gira { 0% { transform: translateY(0) rotateX(0); } 50% { transform: translateY(-70px) rotateX(900deg); } 100% { transform: translateY(0) rotateX(1800deg); } }
+.moneda.bien { box-shadow: 0 6px 0 #8a6010, 0 0 0 5px #4ac07a; } .moneda.mal { box-shadow: 0 6px 0 #8a6010, 0 0 0 5px #d9483b; }
+.aguja-barra { position: relative; height: 34px; margin: 6px 0 12px; border-radius: 999px; background: linear-gradient(90deg, #3a1f1a, #2a2320 50%, #3a1f1a); border: 2px solid rgba(255,255,255,.15); overflow: hidden; cursor: pointer; touch-action: manipulation; }
+.aguja-zona { position: absolute; top: 0; bottom: 0; background: linear-gradient(180deg, #6ae09a, #2fae62); box-shadow: 0 0 18px rgba(74, 224, 140, .7); }
+.aguja { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 12px #fff; }
+.aguja.bien { background: #6ae09a; box-shadow: 0 0 20px #6ae09a; } .aguja.mal { background: #ff6a5a; box-shadow: 0 0 20px #ff6a5a; }
+.isla-pide.que-desafio { border-top-color: #ff6a2a; }
+.pide-parar { font-size: 22px; padding: 10px 40px; }
+.pide-tiempo { display: block; height: 4px; margin-top: 12px; border-radius: 2px; background: rgba(255,255,255,.08); overflow: hidden; }
+.pide-tiempo > i { display: block; height: 100%; width: 100%; background: var(--color, var(--amarillo)); }
+.isla-banner .vs .equipo { display: flex; gap: 6px; }
+.isla-banner .vs .equipo img { width: 84px; height: 84px; }
+@media (max-width: 560px) { .pide-opciones { grid-template-columns: 1fr; } .isla-pide { bottom: 84px; } .isla-pide h2 { font-size: 26px; } }
+@media (prefers-reduced-motion: reduce) { .moneda.gira, .isla-pide, .pide-opciones.cofres .pide-op.abierto { animation: none; } }
+.isla-jugadores .jug.lider img { box-shadow: 0 0 0 2px #d4ae56 !important; }

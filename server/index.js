@@ -109,6 +109,11 @@ io.on('connection', (socket) => {
     if (!sala || !yo || sala.partida || sala.anfitrion !== yo.id || !['rummikub', 'isla'].includes(m)) return resp({ error: 'No se puede cambiar el modo.' });
     sala.modo = m; resp({ ok: true }); salas.enviarSala(sala);
   }, 2);
+  // duración de la Isla Fiesta: corta, normal o larga
+  on('duracion', (d, resp) => {
+    if (!sala || !yo || sala.partida || sala.anfitrion !== yo.id || !['corta', 'normal', 'larga'].includes(d)) return resp({ error: 'No se puede cambiar la duración.' });
+    sala.duracion = d; resp({ ok: true }); salas.enviarSala(sala);
+  }, 2);
   // Isla Fiesta: tirar los dados cuando te toca
   on('isla', (d, resp) => {
     if (!enPartida() || sala.partida.modo !== 'isla' || !d || typeof d !== 'object') return resp({ error: 'Ahora no.' });
@@ -116,6 +121,8 @@ io.on('connection', (socket) => {
     if (d.accion === 'tirar') resp({ ok: sala.partida.tirar(yo.id) });
     else if (d.accion === 'votar') resp({ ok: sala.partida.votar(yo.id, k) });
     else if (d.accion === 'usar') resp({ ok: sala.partida.usar(yo.id, k) });
+    // contestar a lo que pide la isla: camino, cofre, objeto, respuesta, cara o cruz… o el error (ms) del desafío
+    else if (d.accion === 'responder' && typeof d.que === 'string') resp({ ok: sala.partida.responder(yo.id, d.que, d.que === 'desafio' ? (Number.isFinite(d.valor) ? Math.min(9999, Math.max(0, d.valor)) : 9999) : k) });
     else resp({ error: 'Ahora no.' });
   });
   on('jugar', (mesa, resp) => {
